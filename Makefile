@@ -1,0 +1,36 @@
+.PHONY: help install dev build typecheck lint clean db-generate db-migrate dev-web dev-api
+
+help: ## Show available targets
+	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-16s %s\n", $$1, $$2}'
+
+install: ## Install dependencies
+	pnpm install
+
+dev: ## Run all apps in dev mode
+	pnpm dev
+
+dev-web: ## Run web app only
+	pnpm --filter @english-learning/web dev
+
+dev-api: ## Run api only
+	pnpm --filter @english-learning/api dev
+
+build: ## Build all apps
+	pnpm build
+
+typecheck: ## Typecheck all workspaces
+	pnpm -r typecheck
+
+lint: ## Lint all workspaces
+	pnpm -r lint
+
+db-generate: ## Generate Drizzle migrations
+	pnpm --filter @english-learning/api db:generate
+
+db-migrate: ## Apply Drizzle migrations
+	pnpm --filter @english-learning/api db:migrate
+
+clean: ## Remove build artifacts and node_modules
+	rm -rf node_modules apps/*/node_modules packages/*/node_modules
+	rm -rf apps/web/dist apps/api/dist
+	rm -rf .turbo apps/*/.turbo packages/*/.turbo
