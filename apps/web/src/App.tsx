@@ -1,33 +1,85 @@
-import { useQuery } from "@tanstack/react-query";
-import { useAuth } from "@clerk/react";
-
-const API = import.meta.env.VITE_API_URL ?? "http://localhost:3000";
+import { useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { SignInButton, useAuth } from "@clerk/react";
+import { AnswerForm } from "./components/AnswerForm";
+import { getLessons, submitAnswer } from "./lib/api";
+import type { Lesson } from "@english-learning/shared";
 
 export default function App() {
   const { getToken, isSignedIn } = useAuth();
-  const { data, isLoading } = useQuery({
+  const queryClient = useQueryClient();
+  const [selectedLessonId, setSelectedLessonId] = useState<string | null>(null);
+  const [justSubmitted, setJustSubmitted] = useState(false);
+
+  const { data: lessons = [], isLoading, refetch } = useQuery({
     queryKey: ["lessons"],
     queryFn: async () => {
       const token = await getToken();
-      const res = await fetch(`${API}/api/lessons`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      if (!res.ok) throw new Error("Failed to load lessons");
-      return res.json();
+      return getLessons(token);
     },
     enabled: !!isSignedIn,
   });
 
-  if (!isSignedIn) return <p>Please sign in.</p>;
-  if (isLoading) return <p>Loading lessons…</p>;
+  const submitMutation = useMutation({
+    mutationFn: async (input: { lessonId: string; answer: string }) => {
+      const token = await getToken();
+      return submitAnswer(input.lessonId, input.answer, token);
+    },
+    onSuccess: () => {
+      setJustSubmitted(false);
+      queryClient.invalidateQueries({ queryKey: ["lessons"] });
+    },
+  });
+
+  if (!isSignedIn) {
+    return (
+      <main style={{ padding: 24 }}>
+        <h1>English Learning</h1>
+        <SignInButton mode="modal">
+          <button type="button">Sign in</button>
+        </SignInButton>
+      </main>
+    );
+  }
+
+  const selectedLesson = lessons.find((l) => l.id === selectedLessonId) ?? null;
+
+  if (selectedLesson) {
+    return (
+      <main style={{ padding: 24 }}>
+        <button type="button" onClick={() => setSelectedLessonId(null)}>
+          ← All lessons
+        </button>
+        <h1>{selectedLesson.title}</h1>
+        <p>Level: {selectedLesson.level}</p>
+        {selectedLesson.audioUrl && <audio controls src={selectedLesson.audioUrl} style={{ width: "100%" }} />}
+        {justSubmitted ? (
+          <p>Answer submitted — nice work!</p>
+        ) : (
+          <AnswerForm
+            lessonId={selectedLesson.id}
+            onSubmit={(data) => {
+              setJustSubmitted(true);
+              submitMutation.mutate({ lessonId: data.lessonId, answer: data.answer });
+            }}
+          />
+        )}
+      </main>
+    );
+  }
+
+  if (isLoading) return <main style={{ padding: 24 }}>Loading lessons…</main>;
 
   return (
     <main style={{ padding: 24 }}>
-      <h1>Lessons</h1>
+      <h1>English Learning</h1>
       <ul>
-        {(data ?? []).map((l: { id: string; title: string; level: string }) => (
+        {lessons.map((l: Lesson) => (
           <li key={l.id}>
-            {l.title} — {l.level}
+            <button type="button" onClick={() => { setSelectedLessonId(l.id); setJustSubmitted(false); }}>
+              {l.title} — {l.level}
+            </button>
+            {l.audioUrl && <audio controls src={l.audioUrl} style={{ width: "100%" }} />}
           </li>
         ))}
       </ul>

@@ -7,14 +7,22 @@
     "lint": "turbo run lint",
     "typecheck": "turbo run typecheck",
     "db:generate": "pnpm --filter @english-learning/api db:generate",
-    "db:migrate": "pnpm --filter @english-learning/api db:migrate"
+    "db:migrate": "pnpm --filter @english-learning/api db:migrate",
+    "format": "prettier --write \"**/*.{ts,tsx,json,md,yaml,yml}\""
   },
   "devDependencies": {
-    "turbo": "^2.3.0",
-    "typescript": "^5.7.0"
+    "turbo": "^2.11.0",
+    "typescript": "^5.9.3",
+    "prettier": "^3.3.0"
   },
   "packageManager": "pnpm@9.15.0",
   "engines": {
     "node": ">=20"
+  },
+  "pnpm": {
+    "overrides": {
+      "esbuild": ">=0.25.0",
+      "typescript": "5.9.3"
+    }
   }
 }

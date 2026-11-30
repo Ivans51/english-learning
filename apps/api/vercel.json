@@ -1,5 +1,5 @@
 {
   "buildCommand": "pnpm --filter @english-learning/api build",
-  "outputDirectory": "apps/api/dist",
+  "outputDirectory": "dist",
   "framework": null
 }
