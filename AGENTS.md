@@ -1,0 +1,42 @@
+# AGENTS.md
+
+## Commands
+
+- Install: `pnpm install` (pnpm 9.15.0; Node >=20). Do not use npm/yarn.
+- Dev (all): `pnpm dev` / `make dev` — API on :3000, web on :5173.
+- Dev single: `pnpm --filter @english-learning/web dev` or `.../api dev` (`make dev-web` / `make dev-api`).
+- Build all: `pnpm build` / `make build` (Turborepo). Single: `pnpm --filter @english-learning/<pkg> build`.
+- Typecheck: `pnpm typecheck` (turbo) or `make typecheck` (`pnpm -r typecheck`). Single: `pnpm --filter @english-learning/<pkg> typecheck`.
+- Lint: `pnpm lint` (turbo, web only) or `make lint`. Single: `pnpm --filter @english-learning/web lint`. API/shared have no lint script.
+- Format: `pnpm format` (root) or per-package `format`.
+- DB: `pnpm db:generate` / `pnpm db:migrate` (or `make db-generate` / `make db-migrate`); both delegate to `@english-learning/api`.
+- Clean: `make clean`.
+
+There is no test suite or test script in this repo.
+
+## Architecture
+
+- Monorepo: `apps/web` (React 19 + Vite), `apps/api` (Hono), `packages/shared` (Zod schemas + inferred types).
+- `packages/shared` is source-only: `main`/`types` point at `src/index.ts` and there is no build step. Edit it and consumers resolve the new source directly.
+- `apps/api` build is `tsc` only with `noEmit: true`; it does not produce `dist/`. Dev runs via `tsx watch src/dev.ts`. `start: node dist/index.js` is not usable as-is.
+- Web build is `tsc --noEmit && vite build`; output `apps/web/dist`.
+
+## Environment
+
+- Copy `apps/web/.env.example` → `apps/web/.env` and `apps/api/.env.example` → `apps/api/.env`.
+- API boots without `CLERK_SECRET_KEY`, `DATABASE_URL`, or storage creds; `/api/health` works, protected routes return 503/401. Good for partial local dev.
+- `dotenv` is loaded only through `apps/api/src/db/index.ts`; ensure `.env` exists before DB access.
+- Web uses Vite env (`VITE_*`); `VITE_API_URL` defaults to `http://localhost:3000`.
+
+## Gotchas
+
+- `db` is `null` when `DATABASE_URL` is unset (cast to non-null). Guard with `process.env.DATABASE_URL` before using it, matching existing routes.
+- Clerk middleware is registered only when `CLERK_SECRET_KEY` is set.
+- CORS origin defaults to `http://localhost:5173`.
+- API errors are consistently `{ error, code }`.
+- Neon Object Storage upload is currently a stub: `uploadMedia` only constructs a URL and `deleteMedia` is a no-op. Do not assume real S3 uploads.
+- Shared uses Zod v4 (`zod@^4.6.7`), not v3.
+- README claims Tailwind/shadcn and "Vite 6"; actual web deps have no Tailwind and Vite `^8.4.0`. Trust `package.json`.
+- Default working branch is `delvelop` (note spelling); `main` also exists.
+- Drizzle migrations are additive only; schema in `apps/api/src/db/schema.ts`, output `apps/api/drizzle`.
+- Lint is web-only and currently reports 2 unused symbols (`refetch` in `App.tsx`, `SubmitAnswer` in `api.ts`); `pnpm lint` is not green.
