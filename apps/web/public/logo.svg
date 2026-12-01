@@ -7,5 +7,5 @@
   </defs>
   <rect x="0" y="0" width="40" height="40" rx="10" fill="url(#g)"/>
   <text x="20" y="27" font-family="system-ui, -apple-system, sans-serif" font-size="20" font-weight="700" fill="#ffffff" text-anchor="middle">EL</text>
-  <text x="50" y="27" font-family="system-ui, -apple-system, sans-serif" font-size="18" font-weight="600" fill="#111827">English Learning</text>
+  <text x="50" y="27" font-family="system-ui, -apple-system, sans-serif" font-size="18" font-weight="600" fill="currentColor">English Learning</text>
 </svg>

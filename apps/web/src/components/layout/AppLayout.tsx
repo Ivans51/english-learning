@@ -1,9 +1,10 @@
 import { Link, NavLink, Outlet } from "react-router-dom";
 import { useClerk } from "@clerk/react";
 import { useQueryClient } from "@tanstack/react-query";
-import { APP_NAME, APP_LOGO_PATH } from "@english-learning/shared";
+import { APP_NAME } from "@english-learning/shared";
 import { Button } from "@/components/ui/button";
 import { ThemeToggle } from "@/components/shared/ThemeToggle";
+import { Logo } from "@/components/shared/Logo";
 
 const NAV_ITEMS = [
   { to: "/", label: "Lessons" },
@@ -30,8 +31,8 @@ export function AppLayout() {
   return (
     <div className="mx-auto flex min-h-screen w-full max-w-3xl flex-col gap-6 px-4 py-6">
       <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        <Link to="/" className="flex items-center gap-2 font-semibold">
-          <img src={APP_LOGO_PATH} alt={`${APP_NAME} logo`} className="h-6 w-auto" />
+        <Link to="/" className="flex items-center gap-2 font-semibold text-foreground">
+          <Logo className="h-6 w-auto" />
         </Link>
 
         <nav className="order-3 flex w-full items-center gap-1 text-sm sm:order-2 sm:w-auto">
