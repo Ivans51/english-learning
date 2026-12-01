@@ -12,6 +12,7 @@
     "format": "biome format --write .",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
+    "db:push": "drizzle-kit push",
     "db:seed": "tsx src/db/seed.ts",
     "smoke": "tsx src/smoke.ts",
     "test": "vitest run",

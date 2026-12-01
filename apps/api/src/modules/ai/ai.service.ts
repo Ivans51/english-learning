@@ -73,10 +73,9 @@ export async function generateWordExplanation(input: {
 }): Promise<WordExplanation> {
   await assertDailyQuota(input.userId);
 
-  const parts = [`Palabra o expresión: ${input.term}`];
-  if (input.translation)
-    parts.push(`Traducción conocida: ${input.translation}`);
-  if (input.category) parts.push(`Categoría: ${input.category}`);
+  const parts = [`Word or expression: ${input.term}`];
+  if (input.translation) parts.push(`Known translation: ${input.translation}`);
+  if (input.category) parts.push(`Category: ${input.category}`);
 
   const { data, tokens } = await completeJson({
     system: wordSystemPrompt(input.level),

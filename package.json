@@ -13,6 +13,7 @@
     "typecheck": "turbo run typecheck",
     "db:generate": "pnpm --filter @english-learning/api db:generate",
     "db:migrate": "pnpm --filter @english-learning/api db:migrate",
+    "db:push": "pnpm --filter @english-learning/api db:push",
     "db:seed": "pnpm --filter @english-learning/api db:seed",
     "smoke": "pnpm --filter @english-learning/api smoke"
   },

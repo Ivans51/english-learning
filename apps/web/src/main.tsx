@@ -6,6 +6,7 @@ import React from "react";
 import ReactDOM from "react-dom/client";
 import { BrowserRouter, useNavigate } from "react-router-dom";
 import { ThemeProvider } from "@/components/layout/ThemeProvider";
+import { ErrorBoundary } from "@/components/shared/ErrorBoundary";
 import App from "./App";
 import "./index.css";
 
@@ -44,15 +45,9 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
     <BrowserRouter>
       <Providers>
         <ThemeProvider>
-          <Sentry.ErrorBoundary
-            fallback={
-              <div className="flex min-h-screen items-center justify-center text-muted-foreground">
-                Something went wrong. The error has been reported.
-              </div>
-            }
-          >
+          <ErrorBoundary>
             <App />
-          </Sentry.ErrorBoundary>
+          </ErrorBoundary>
           <Analytics />
         </ThemeProvider>
       </Providers>

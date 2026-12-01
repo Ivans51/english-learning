@@ -103,7 +103,7 @@ All paths are relative to `/api`. Everything except `/health` requires a Clerk J
 
 | Method | Path                  | Body                                 | Description                                                       |
 | ------ | --------------------- | ------------------------------------ | ----------------------------------------------------------------- |
-| GET    | `/health`             | –                                    | Health check, returns `{ ok: true }`                              |
+| GET    | `/health`             | –                                    | Health check, returns `{ status, db }`                            |
 | GET    | `/lessons`            | –                                    | List lessons                                                      |
 | GET    | `/lessons/:id`        | –                                    | Lesson + audio URL                                                |
 | POST   | `/progress`           | `submitAnswerSchema`                 | Submit answer, return next lesson                                 |

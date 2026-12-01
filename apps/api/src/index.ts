@@ -40,7 +40,13 @@ app.use(
       c.json({ error: "Request body too large", code: "BODY_TOO_LARGE" }, 413),
   }),
 );
-app.use("/api/*", rateLimit());
+app.use(
+  "/api/*",
+  rateLimit({
+    windowMs: env.RATE_LIMIT_WINDOW_MS,
+    max: env.RATE_LIMIT_MAX,
+  }),
+);
 
 // Clerk JWT verification. Without a secret the API still boots so /api/health
 // keeps working; protected routes then answer 503 NO_CLERK.

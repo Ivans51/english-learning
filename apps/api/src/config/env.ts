@@ -4,9 +4,11 @@ import { z } from "zod";
 /**
  * Single source of truth for environment configuration.
  *
- * Every optional secret is *optional* here: the API must boot with no Clerk, no
- * Neon and no Mistral key so `pnpm dev` and `/api/health` work out of the box.
- * Only a malformed value (e.g. `PORT=abc`) fails fast, with a readable message.
+ * Secrets are optional in development/test so the API boots with zero config
+ * (`pnpm dev`, `/api/health`, the Vitest suite). In production (Vercel / when
+ * `NODE_ENV=production`) the deployment-critical secrets are required: a
+ * missing key fails at boot with a readable message instead of surfacing as a
+ * weird error to students.
  */
 
 /** Unset and blank (`FOO=`) both mean "not configured". */
@@ -15,6 +17,13 @@ const optionalString = z
   .optional()
   .transform((value) => value?.trim() || undefined);
 
+const requiredInProduction = z.string().trim().min(1);
+
+const isProduction =
+  process.env.NODE_ENV === "production" || process.env.VERCEL === "1";
+
+const secretSchema = isProduction ? requiredInProduction : optionalString;
+
 const envSchema = z.object({
   PORT: z.coerce.number().int().positive().default(3000),
   CORS_ORIGIN: optionalString.transform(
@@ -22,14 +31,14 @@ const envSchema = z.object({
   ),
 
   // Neon
-  DATABASE_URL: optionalString,
+  DATABASE_URL: secretSchema,
 
   // Clerk
   CLERK_PUBLISHABLE_KEY: optionalString,
-  CLERK_SECRET_KEY: optionalString,
+  CLERK_SECRET_KEY: secretSchema,
 
   // Mistral (AI explanations)
-  MISTRAL_API_KEY: optionalString,
+  MISTRAL_API_KEY: secretSchema,
   /** Free-tier guard: max new AI generations per user per day. */
   AI_DAILY_LIMIT: z.coerce.number().int().positive().default(10),
 
@@ -43,6 +52,13 @@ const envSchema = z.object({
   NEON_OBJECT_STORAGE_ACCESS_KEY_ID: optionalString,
   NEON_OBJECT_STORAGE_SECRET_ACCESS_KEY: optionalString,
   NEON_OBJECT_STORAGE_ENDPOINT: optionalString,
+
+  // Rate limiting (per-IP fixed window)
+  RATE_LIMIT_WINDOW_MS: z.coerce.number().int().positive().default(60_000),
+  RATE_LIMIT_MAX: z.coerce.number().int().min(0).default(60),
+  /** Stricter per-minute cap applied only to AI-generating routes. */
+  AI_RATE_LIMIT_WINDOW_MS: z.coerce.number().int().positive().default(60_000),
+  AI_RATE_LIMIT_MAX: z.coerce.number().int().min(0).default(10),
 });
 
 export type Env = z.infer<typeof envSchema>;
@@ -62,3 +78,4 @@ export const env: Env = loadEnv();
 export const isDbConfigured = () => Boolean(env.DATABASE_URL);
 export const isClerkConfigured = () => Boolean(env.CLERK_SECRET_KEY);
 export const isMistralConfigured = () => Boolean(env.MISTRAL_API_KEY);
+export const isProductionEnv = () => isProduction;

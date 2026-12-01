@@ -42,6 +42,9 @@ db-generate: ## Generate Drizzle migrations
 db-migrate: ## Apply Drizzle migrations
 	pnpm --filter @english-learning/api db:migrate
 
+db-push: ## Push schema directly (dev only)
+	pnpm --filter @english-learning/api db:push
+
 db-seed: ## Seed categories, words and topics (idempotent)
 	pnpm --filter @english-learning/api db:seed
 
