@@ -1,5 +1,5 @@
-import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@clerk/react";
+import { useQuery } from "@tanstack/react-query";
 import { getTopics } from "../topics.api";
 
 /** Grammar topics (Has vs Have…), titles only. */

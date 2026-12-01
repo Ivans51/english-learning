@@ -12,7 +12,11 @@ interface RateLimitOptions {
   max?: number;
 }
 
-function resolveNumber(value: string | undefined, fallback: number, min: number): number {
+function resolveNumber(
+  value: string | undefined,
+  fallback: number,
+  min: number,
+): number {
   const n = Number(value);
   if (!Number.isFinite(n)) return fallback;
   return Math.max(min, Math.trunc(n));
@@ -30,14 +34,18 @@ function resolveNumber(value: string | undefined, fallback: number, min: number)
  */
 export function rateLimit(options: RateLimitOptions = {}): MiddlewareHandler {
   const windowMs = resolveNumber(
-    options.windowMs !== undefined ? String(options.windowMs) : process.env.RATE_LIMIT_WINDOW_MS,
+    options.windowMs !== undefined
+      ? String(options.windowMs)
+      : process.env.RATE_LIMIT_WINDOW_MS,
     60_000,
-    1000
+    1000,
   );
   const max = resolveNumber(
-    options.max !== undefined ? String(options.max) : process.env.RATE_LIMIT_MAX,
+    options.max !== undefined
+      ? String(options.max)
+      : process.env.RATE_LIMIT_MAX,
     60,
-    0
+    0,
   );
 
   // Disabled.

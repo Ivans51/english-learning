@@ -1,14 +1,20 @@
 import type { Lesson } from "@english-learning/shared";
+import { AudioButton } from "@/components/shared/AudioButton";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { AudioButton } from "@/components/shared/AudioButton";
 
 /**
  * Presentational lesson card: receives plain data and callbacks only —
  * no Clerk, TanStack Query, or API knowledge (the "dumb screen" rule).
  */
-export function LessonCard({ lesson, onSelect }: { lesson: Lesson; onSelect: (lessonId: string) => void }) {
+export function LessonCard({
+  lesson,
+  onSelect,
+}: {
+  lesson: Lesson;
+  onSelect: (lessonId: string) => void;
+}) {
   return (
     <Card>
       <CardHeader className="flex-row items-center justify-between space-y-0">

@@ -34,15 +34,28 @@ const NOTICES: Record<string, Notice> = {
  * Turns the API's AI error codes into something a person can act on, instead
  * of an empty screen.
  */
-export function AiErrorNotice({ error, onRetry }: { error?: ApiError | null; onRetry?: () => void }) {
+export function AiErrorNotice({
+  error,
+  onRetry,
+}: {
+  error?: ApiError | null;
+  onRetry?: () => void;
+}) {
   if (!error) return null;
   const notice = NOTICES[error.code ?? ""] ?? NOTICES.AI_UNKNOWN;
 
   return (
-    <div className={`rounded-md border p-4 text-sm ${notice.className}`} role="status">
+    <div
+      className={`rounded-md border p-4 text-sm ${notice.className}`}
+      role="status"
+    >
       <p className="font-medium">{notice.title}</p>
       <p className="mt-1 text-muted-foreground">{notice.body}</p>
-      {error.code && !NOTICES[error.code] && <p className="mt-1 font-mono text-xs text-muted-foreground">{error.code}</p>}
+      {error.code && !NOTICES[error.code] && (
+        <p className="mt-1 font-mono text-xs text-muted-foreground">
+          {error.code}
+        </p>
+      )}
       {onRetry && (
         <Button variant="outline" size="sm" className="mt-3" onClick={onRetry}>
           Try again

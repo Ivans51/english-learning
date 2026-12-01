@@ -6,7 +6,11 @@ export async function getLessons(token: string | null): Promise<Lesson[]> {
   return (await res.json()) as Lesson[];
 }
 
-export async function submitAnswer(lessonId: string, answer: string, token: string | null) {
+export async function submitAnswer(
+  lessonId: string,
+  answer: string,
+  token: string | null,
+) {
   const res = await apiFetch("/api/progress", token, {
     method: "POST",
     headers: { "Content-Type": "application/json" },

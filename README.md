@@ -10,14 +10,14 @@ English-learning web platform built as a pnpm + Turborepo monorepo.
 
 ## Stack
 
-| Concern | Choice |
-|---|---|
-| Frontend | React 19, Vite 6, TypeScript, Tailwind, shadcn-style components, TanStack Query, React Hook Form + Zod |
-| Auth | Clerk (`@clerk/react` on web, `@hono/clerk-auth` on API, JWT verification server-side) |
-| Backend | Hono, `@hono/clerk-auth`, `@hono/zod-validator`, Drizzle ORM, `@neondatabase/serverless` (Neon PostgreSQL), `@neondatabase/object-storage` (Neon Object Storage) |
-| DB | Neon PostgreSQL (Drizzle migrations via `drizzle-kit`) |
-| Media | Neon Object Storage; only URLs stored in Postgres |
-| Tooling | pnpm workspaces, Turborepo, Makefile, ESLint, Prettier, TypeScript |
+| Concern  | Choice                                                                                                                                                           |
+| -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Frontend | React 19, Vite 6, TypeScript, Tailwind, shadcn-style components, TanStack Query, React Hook Form + Zod                                                           |
+| Auth     | Clerk (`@clerk/react` on web, `@hono/clerk-auth` on API, JWT verification server-side)                                                                           |
+| Backend  | Hono, `@hono/clerk-auth`, `@hono/zod-validator`, Drizzle ORM, `@neondatabase/serverless` (Neon PostgreSQL), `@neondatabase/object-storage` (Neon Object Storage) |
+| DB       | Neon PostgreSQL (Drizzle migrations via `drizzle-kit`)                                                                                                           |
+| Media    | Neon Object Storage; only URLs stored in Postgres                                                                                                                |
+| Tooling  | pnpm workspaces, Turborepo, Makefile, Biome, TypeScript                                                                                                          |
 
 ## Getting started
 
@@ -33,8 +33,10 @@ cp apps/api/.env.example apps/api/.env
 make dev            # or: pnpm dev
 
 # 4. Quality checks
+make check          # Biome + tsc for all workspaces
+make lint           # Biome lint
+make format         # Biome format (write)
 make typecheck      # tsc for all workspaces
-make lint           # eslint for web, api and shared
 make build          # turbo build
 
 # 5. Database migrations (after configuring DATABASE_URL)
@@ -62,36 +64,36 @@ make db-migrate
 
 ## Scripts
 
-| Command | Description |
-|---|---|
-| `pnpm install` | Install workspace dependencies |
-| `pnpm dev` | Run web + api dev servers via Turborepo |
-| `pnpm build` | Build all workspaces |
-| `pnpm lint` | Lint all workspaces |
-| `pnpm typecheck` | Typecheck all workspaces |
-| `make db-generate` / `make db-migrate` | Drizzle migration workflow |
-| `make db-seed` | Seed categories, words and topics (idempotent) |
-| `make smoke` | Run the API service-layer smoke check (needs `DATABASE_URL`) |
+| Command                                | Description                                                  |
+| -------------------------------------- | ------------------------------------------------------------ |
+| `pnpm install`                         | Install workspace dependencies                               |
+| `pnpm dev`                             | Run web + api dev servers via Turborepo                      |
+| `pnpm build`                           | Build all workspaces                                         |
+| `pnpm lint`                            | Lint all workspaces                                          |
+| `pnpm typecheck`                       | Typecheck all workspaces                                     |
+| `make db-generate` / `make db-migrate` | Drizzle migration workflow                                   |
+| `make db-seed`                         | Seed categories, words and topics (idempotent)               |
+| `make smoke`                           | Run the API service-layer smoke check (needs `DATABASE_URL`) |
 
 ## API endpoints
 
 All paths are relative to `/api`. Everything except `/health` requires a Clerk JWT.
 
-| Method | Path | Body | Description |
-|---|---|---|---|
-| GET | `/health` | – | Health check, returns `{ ok: true }` |
-| GET | `/lessons` | – | List lessons |
-| GET | `/lessons/:id` | – | Lesson + audio URL |
-| POST | `/progress` | `submitAnswerSchema` | Submit answer, return next lesson |
-| GET | `/profile` | – | Profile: `clerkUserId`, `streak`, level, daily goal |
-| PATCH | `/profile` | `updateProfileSchema` | Update display name, English level, daily goal |
-| GET | `/categories` | – | Word categories (Verbos frasales, Viajes…) |
-| GET | `/words?category=&q=` | – | Words (global + yours), filtered by category slug and search |
-| POST | `/words` | `createWordSchema` | Register a word for the signed-in user |
-| POST | `/words/:id/explain` | – | AI explanation, cache-first (Neon before Mistral) |
-| GET | `/topics` | – | Topic titles only — no explanation generated |
-| GET | `/topics/:slug` | – | Topic + explanation, generated and cached on first call |
-| POST | `/media` | multipart: `file` (+ optional `key`) | Upload audio/image to Neon Object Storage, returns `{ key, url }` |
+| Method | Path                  | Body                                 | Description                                                       |
+| ------ | --------------------- | ------------------------------------ | ----------------------------------------------------------------- |
+| GET    | `/health`             | –                                    | Health check, returns `{ ok: true }`                              |
+| GET    | `/lessons`            | –                                    | List lessons                                                      |
+| GET    | `/lessons/:id`        | –                                    | Lesson + audio URL                                                |
+| POST   | `/progress`           | `submitAnswerSchema`                 | Submit answer, return next lesson                                 |
+| GET    | `/profile`            | –                                    | Profile: `clerkUserId`, `streak`, level, daily goal               |
+| PATCH  | `/profile`            | `updateProfileSchema`                | Update display name, English level, daily goal                    |
+| GET    | `/categories`         | –                                    | Word categories (Verbos frasales, Viajes…)                        |
+| GET    | `/words?category=&q=` | –                                    | Words (global + yours), filtered by category slug and search      |
+| POST   | `/words`              | `createWordSchema`                   | Register a word for the signed-in user                            |
+| POST   | `/words/:id/explain`  | –                                    | AI explanation, cache-first (Neon before Mistral)                 |
+| GET    | `/topics`             | –                                    | Topic titles only — no explanation generated                      |
+| GET    | `/topics/:slug`       | –                                    | Topic + explanation, generated and cached on first call           |
+| POST   | `/media`              | multipart: `file` (+ optional `key`) | Upload audio/image to Neon Object Storage, returns `{ key, url }` |
 
 Errors always come back as `{ error, code }`. AI failures are `AI_NOT_CONFIGURED` (503, no key), `AI_QUOTA_EXCEEDED` (429) or `AI_FAILED` (502); a failed generation is never cached.
 

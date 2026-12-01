@@ -4,18 +4,20 @@
   "scripts": {
     "build": "turbo run build",
     "dev": "turbo run dev",
-    "lint": "turbo run lint",
+    "check": "biome check . && pnpm typecheck",
+    "lint": "biome lint .",
+    "format": "biome format --write .",
+    "format:check": "biome format .",
     "typecheck": "turbo run typecheck",
     "db:generate": "pnpm --filter @english-learning/api db:generate",
     "db:migrate": "pnpm --filter @english-learning/api db:migrate",
     "db:seed": "pnpm --filter @english-learning/api db:seed",
-    "smoke": "pnpm --filter @english-learning/api smoke",
-    "format": "prettier --write \"**/*.{ts,tsx,json,md,yaml,yml}\""
+    "smoke": "pnpm --filter @english-learning/api smoke"
   },
   "devDependencies": {
+    "@biomejs/biome": "^2.6.9",
     "turbo": "^2.11.0",
-    "typescript": "^5.9.3",
-    "prettier": "^3.3.0"
+    "typescript": "^5.9.3"
   },
   "packageManager": "pnpm@9.15.0",
   "engines": {

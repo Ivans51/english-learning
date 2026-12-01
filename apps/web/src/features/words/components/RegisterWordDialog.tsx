@@ -1,7 +1,11 @@
+import {
+  type Category,
+  type CreateWordInput,
+  createWordSchema,
+} from "@english-learning/shared";
+import { zodResolver } from "@hookform/resolvers/zod";
 import { useEffect } from "react";
 import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { createWordSchema, type Category, type CreateWordInput } from "@english-learning/shared";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -57,7 +61,9 @@ export function RegisterWordDialog({
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Register a word</DialogTitle>
-          <DialogDescription>It will be saved to your own list, visible only to you.</DialogDescription>
+          <DialogDescription>
+            It will be saved to your own list, visible only to you.
+          </DialogDescription>
         </DialogHeader>
 
         <form onSubmit={submit} className="space-y-3">
@@ -66,22 +72,36 @@ export function RegisterWordDialog({
               Word or expression
             </label>
             <Input id="word-term" placeholder="give up" {...register("term")} />
-            {errors.term && <p className="text-sm text-destructive">{errors.term.message}</p>}
+            {errors.term && (
+              <p className="text-sm text-destructive">{errors.term.message}</p>
+            )}
           </div>
 
           <div className="space-y-1">
             <label htmlFor="word-translation" className="text-sm font-medium">
               Translation
             </label>
-            <Input id="word-translation" placeholder="rendirse" {...register("translation")} />
-            {errors.translation && <p className="text-sm text-destructive">{errors.translation.message}</p>}
+            <Input
+              id="word-translation"
+              placeholder="rendirse"
+              {...register("translation")}
+            />
+            {errors.translation && (
+              <p className="text-sm text-destructive">
+                {errors.translation.message}
+              </p>
+            )}
           </div>
 
           <div className="space-y-1">
             <label htmlFor="word-phonetic" className="text-sm font-medium">
               Phonetic (optional)
             </label>
-            <Input id="word-phonetic" placeholder="/ɡɪv ʌp/" {...register("phonetic")} />
+            <Input
+              id="word-phonetic"
+              placeholder="/ɡɪv ʌp/"
+              {...register("phonetic")}
+            />
           </div>
 
           <div className="space-y-1">
@@ -100,7 +120,11 @@ export function RegisterWordDialog({
                 </option>
               ))}
             </select>
-            {errors.categoryId && <p className="text-sm text-destructive">{errors.categoryId.message}</p>}
+            {errors.categoryId && (
+              <p className="text-sm text-destructive">
+                {errors.categoryId.message}
+              </p>
+            )}
           </div>
 
           {error && <p className="text-sm text-destructive">{error}</p>}

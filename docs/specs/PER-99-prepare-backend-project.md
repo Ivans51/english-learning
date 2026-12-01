@@ -29,11 +29,12 @@
 
 `apps/api` is a single 106-line `index.ts`: CORS setup, Clerk middleware, the auth guard, and seven route handlers all in one file, importing directly from `db/` and `storage.ts`. Every route repeats the same three-line prelude (`getAuth` → 401, `DATABASE_URL` → 503). There is no place to put the platform's actual domains — users, categories, words, topics — and no adapter boundary for the two external services (Mistral, Neon Object Storage) that are about to be introduced.
 
-This plan restructures the API into a modular-by-domain layout so each piece can be replaced independently: **platform logic lives in `modules/`, external services live in `lib/` and `db/`, cross-cutting rules live in `middlewares/` and `config/`**. On top of that structure it adds the six entities the product needs (users, categories, words, user_word_progress, topics, ai_usage_logs) and the cache-first AI pipeline: *Neon first, Mistral only on a miss, JSON validated with Zod before it ever reaches Postgres*.
+This plan restructures the API into a modular-by-domain layout so each piece can be replaced independently: **platform logic lives in `modules/`, external services live in `lib/` and `db/`, cross-cutting rules live in `middlewares/` and `config/`**. On top of that structure it adds the six entities the product needs (users, categories, words, user_word_progress, topics, ai_usage_logs) and the cache-first AI pipeline: _Neon first, Mistral only on a miss, JSON validated with Zod before it ever reaches Postgres_.
 
 ## 2. Goals & Non-Goals
 
 ### Goals
+
 - [ ] Target folder layout: `config/`, `db/`, `lib/`, `middlewares/`, `modules/*` (issue's tree, plus homes for the code that already exists).
 - [ ] `index.ts` reduced to composition only: CORS → Clerk → error handler → auth guard → route mounts.
 - [ ] `config/env.ts` validates env with Zod; dotenv loaded in exactly one place; the API still boots with no secrets (current behavior preserved).
@@ -56,8 +57,9 @@ This plan restructures the API into a modular-by-domain layout so each piece can
 - [ ] Web code consumes only `@english-learning/shared` types — no duplicated interfaces.
 
 ### Non-Goals
+
 - **No redesign of the existing pages**: lessons, sign-in and sign-up keep their current look; this issue adds screens, it does not restyle.
-- Redesigning the legacy `lessons` / `progress` domain — those handlers are only *moved*, not rethought.
+- Redesigning the legacy `lessons` / `progress` domain — those handlers are only _moved_, not rethought.
 - Spaced repetition, audio transcription, caching layers beyond the Neon-first read, rate limiting infrastructure.
 - Changing `apps/api`'s broken `start: node dist/index.js` (`noEmit: true`) — out of scope; dev stays `tsx watch`.
 - Test suite (none exists in this repo — see §8 verification).
@@ -65,17 +67,17 @@ This plan restructures the API into a modular-by-domain layout so each piece can
 
 ## 3. Current State (evidence)
 
-| Area | Today |
-|---|---|
-| Entry | `src/index.ts` = CORS + Clerk + guard + 7 routes; `src/dev.ts` serves it |
-| Env | `process.env.X` read inline ~15×; `dotenv` only imported through `db/index.ts` |
-| DB | `db/index.ts` exports `db` cast non-null when `DATABASE_URL` is missing (known gotcha) |
-| Schema | `lessons`, `progress`, `profiles` only |
-| Services | none — handlers query Drizzle directly |
-| Mistral | not installed (`apps/api/package.json` has no `@mistralai/mistralai`) |
-| Storage | `storage.ts` / `storage-client.ts` at `src/` root; `uploadMedia` is a URL stub, `deleteMedia` a no-op |
+| Area         | Today                                                                                                                      |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------- |
+| Entry        | `src/index.ts` = CORS + Clerk + guard + 7 routes; `src/dev.ts` serves it                                                   |
+| Env          | `process.env.X` read inline ~15×; `dotenv` only imported through `db/index.ts`                                             |
+| DB           | `db/index.ts` exports `db` cast non-null when `DATABASE_URL` is missing (known gotcha)                                     |
+| Schema       | `lessons`, `progress`, `profiles` only                                                                                     |
+| Services     | none — handlers query Drizzle directly                                                                                     |
+| Mistral      | not installed (`apps/api/package.json` has no `@mistralai/mistralai`)                                                      |
+| Storage      | `storage.ts` / `storage-client.ts` at `src/` root; `uploadMedia` is a URL stub, `deleteMedia` a no-op                      |
 | Web contract | `GET /api/lessons`, `GET /api/lessons/:id`, `POST /api/progress`, `GET /api/profile`, `POST /api/media`, `GET /api/health` |
-| Verified | Neon DB referenced by `apps/api/.env` has **zero tables** — no data to migrate; `MISTRAL_API_KEY` is not set yet |
+| Verified     | Neon DB referenced by `apps/api/.env` has **zero tables** — no data to migrate; `MISTRAL_API_KEY` is not set yet           |
 
 Constraints inherited from `AGENTS.md`: Zod **v4**, pnpm only, API build is `tsc --noEmit`, migrations are additive, lint is web-only and already carries 2 known unused-symbol warnings.
 
@@ -147,7 +149,7 @@ apps/web/src/
 
 Data flow stays `page → feature hook (TanStack Query) → feature .api.ts → Hono API`, with the Clerk token obtained inside the hook (`useAuth().getToken`), never inside a component.
 
-**Mount convention** (API): each module exports `const routes = new Hono()` with paths *relative to `/api`* (`/profile`, `/words`, `/topics/:slug`), and `index.ts` mounts them all with `app.route("/api", routes)`. One place decides the prefix; modules never hard-code `/api`.
+**Mount convention** (API): each module exports `const routes = new Hono()` with paths _relative to `/api`_ (`/profile`, `/words`, `/topics/:slug`), and `index.ts` mounts them all with `app.route("/api", routes)`. One place decides the prefix; modules never hard-code `/api`.
 
 **Middleware order in `index.ts`** (replaces today's ad-hoc checks):
 
@@ -163,18 +165,19 @@ Data flow stays `page → feature hook (TanStack Query) → feature .api.ts → 
 
 Six new tables in `db/schema.ts` (Drizzle + Postgres). `lessons`, `progress` stay untouched; `profiles` is replaced by `users`.
 
-| Table | Columns | Notes |
-|---|---|---|
-| **users** | `id` uuid PK · `clerk_id` text **unique** · `display_name` text · `english_level` text `A1…C2` · `native_language` text default `es` · `daily_goal_words` int default 10 · `streak` int default 0 · `created_at`/`updated_at` | Replaces `profiles` (its `streak` column moves here). Every Mistral call reads `english_level`. |
-| **categories** | `id` uuid PK · `slug` text **unique** · `name` text · `description` text | Slug powers `/api/words?category=phrasal-verbs` and React filters. |
-| **words** | `id` uuid PK · `user_id` uuid NULL → users · `category_id` uuid NULL → categories · `term` · `translation` · `phonetic` · `audio_url` · `ai_explanation` **jsonb** · `created_at` | `user_id IS NULL` = global catalog; a UUID = the student's own word. |
-| **user_word_progress** | `id` uuid PK · `user_id` · `word_id` · `status` text `new\|learning\|mastered` · `times_reviewed` int · `is_favorite` bool · `last_reviewed_at` · **UNIQUE(user_id, word_id)** | Two students can hold different states for the same global word. |
-| **topics** | `id` uuid PK · `slug` text **unique** · `title` · `level` text `A1…C2` · `summary` · `content_ai` **jsonb** · `created_by_user_id` uuid NULL | `NULL` creator = official topic; non-null = future student-generated topic. |
-| **ai_usage_logs** | `id` uuid PK · `user_id` → users · `action` text `word\|topic` · `model` text · `tokens_used` int · `created_at` | Daily count = the free-tier quota guard. |
+| Table                  | Columns                                                                                                                                                                                                                       | Notes                                                                                           |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| **users**              | `id` uuid PK · `clerk_id` text **unique** · `display_name` text · `english_level` text `A1…C2` · `native_language` text default `es` · `daily_goal_words` int default 10 · `streak` int default 0 · `created_at`/`updated_at` | Replaces `profiles` (its `streak` column moves here). Every Mistral call reads `english_level`. |
+| **categories**         | `id` uuid PK · `slug` text **unique** · `name` text · `description` text                                                                                                                                                      | Slug powers `/api/words?category=phrasal-verbs` and React filters.                              |
+| **words**              | `id` uuid PK · `user_id` uuid NULL → users · `category_id` uuid NULL → categories · `term` · `translation` · `phonetic` · `audio_url` · `ai_explanation` **jsonb** · `created_at`                                             | `user_id IS NULL` = global catalog; a UUID = the student's own word.                            |
+| **user_word_progress** | `id` uuid PK · `user_id` · `word_id` · `status` text `new\|learning\|mastered` · `times_reviewed` int · `is_favorite` bool · `last_reviewed_at` · **UNIQUE(user_id, word_id)**                                                | Two students can hold different states for the same global word.                                |
+| **topics**             | `id` uuid PK · `slug` text **unique** · `title` · `level` text `A1…C2` · `summary` · `content_ai` **jsonb** · `created_by_user_id` uuid NULL                                                                                  | `NULL` creator = official topic; non-null = future student-generated topic.                     |
+| **ai_usage_logs**      | `id` uuid PK · `user_id` → users · `action` text `word\|topic` · `model` text · `tokens_used` int · `created_at`                                                                                                              | Daily count = the free-tier quota guard.                                                        |
 
 Also export `relations()` for each table so services can use `db.query.topics.findFirst(...)` instead of manual joins.
 
 **Migration strategy** (verified: the target database is empty, no migration has ever been applied):
+
 - Leave `drizzle/0000_material_energizer.sql` untouched — `AGENTS.md` says migrations are additive.
 - Generate `0001_*.sql`: six `CREATE TABLE` statements **plus** `DROP TABLE profiles` (it has no rows anywhere; `/api/profile` moves to `users` in the same PR).
 - Strictly-additive alternative if you prefer not to drop anything: keep `profiles` as a deprecated table and ignore it. Recommended to drop it — two profile tables is exactly the confusion this issue exists to remove.
@@ -194,14 +197,22 @@ Also export `relations()` for each table so services can use `db.query.topics.fi
 
 ```ts
 // modules/ai/ai.service.ts (shape, not final code)
-export async function explainTopic(input: { slug: string; title: string; level: Level }, user: User) {
-  await assertQuota(user.id, "topic");                 // 429 when exhausted
+export async function explainTopic(
+  input: { slug: string; title: string; level: Level },
+  user: User,
+) {
+  await assertQuota(user.id, "topic"); // 429 when exhausted
   const raw = await completeJson({
-    system: topicSystemPrompt(input.level),            // ai.prompts.ts
+    system: topicSystemPrompt(input.level), // ai.prompts.ts
     user: `Explica: ${input.title}`,
-    schema: topicExplanationSchema,                   // ai.schemas.ts (Zod)
+    schema: topicExplanationSchema, // ai.schemas.ts (Zod)
   });
-  await logUsage({ userId: user.id, action: "topic", model: MODEL, tokens: raw.usage });
+  await logUsage({
+    userId: user.id,
+    action: "topic",
+    model: MODEL,
+    tokens: raw.usage,
+  });
   return topicExplanationSchema.parse(raw.content);
 }
 ```
@@ -209,32 +220,37 @@ export async function explainTopic(input: { slug: string; title: string; level: 
 ```ts
 // modules/topics/topics.service.ts — read Neon first, generate only on a miss
 export async function getTopicBySlug(slug: string, user: User) {
-  const topic = await getDb().query.topics.findFirst({ where: eq(topics.slug, slug) });
+  const topic = await getDb().query.topics.findFirst({
+    where: eq(topics.slug, slug),
+  });
   if (!topic) return null;
-  if (topic.contentAi) return topic;                            // cached
+  if (topic.contentAi) return topic; // cached
   const content = await explainTopic(topic, user);
-  await getDb().update(topics).set({ contentAi: content }).where(eq(topics.id, topic.id));
+  await getDb()
+    .update(topics)
+    .set({ contentAi: content })
+    .where(eq(topics.id, topic.id));
   return { ...topic, contentAi: content };
 }
 ```
 
 ## 7. Endpoints
 
-| Method | Path | Module | Auth | DB | Notes |
-|---|---|---|---|---|---|
-| GET | `/api/health` | health | no | no | unchanged |
-| GET | `/api/lessons` | lessons | ✓ | ✓ | moved as-is |
-| GET | `/api/lessons/:id` | lessons | ✓ | ✓ | moved as-is |
-| POST | `/api/progress` | progress | ✓ | ✓ | moved as-is (`submitAnswerSchema`) |
-| GET | `/api/profile` | users | ✓ | ✓ | get-or-create; **superset** of today's `{ clerkUserId, streak }` so `lib/api.ts` keeps working |
-| PATCH | `/api/profile` | users | ✓ | ✓ | `{ displayName?, englishLevel?, dailyGoalWords? }` |
-| GET | `/api/categories` | categories | ✓ | ✓ | ordered by name |
-| GET | `/api/words` | words | ✓ | ✓ | `?category=<slug>&q=<search>`; global words **or** the caller's own |
-| POST | `/api/words` | words | ✓ | ✓ | `{ term, translation?, phonetic?, categoryId? }` → owned by the caller |
-| POST | `/api/words/:id/explain` | words+ai | ✓ | ✓ | cache-first; returns `ai_explanation` |
-| GET | `/api/topics` | topics | ✓ | ✓ | list, no generation |
-| GET | `/api/topics/:slug` | topics | ✓ | ✓ | cache-first: generates and persists on a miss |
-| POST | `/api/media` | media | ✓ | no | moved as-is (stub storage) |
+| Method | Path                     | Module     | Auth | DB  | Notes                                                                                          |
+| ------ | ------------------------ | ---------- | ---- | --- | ---------------------------------------------------------------------------------------------- |
+| GET    | `/api/health`            | health     | no   | no  | unchanged                                                                                      |
+| GET    | `/api/lessons`           | lessons    | ✓    | ✓   | moved as-is                                                                                    |
+| GET    | `/api/lessons/:id`       | lessons    | ✓    | ✓   | moved as-is                                                                                    |
+| POST   | `/api/progress`          | progress   | ✓    | ✓   | moved as-is (`submitAnswerSchema`)                                                             |
+| GET    | `/api/profile`           | users      | ✓    | ✓   | get-or-create; **superset** of today's `{ clerkUserId, streak }` so `lib/api.ts` keeps working |
+| PATCH  | `/api/profile`           | users      | ✓    | ✓   | `{ displayName?, englishLevel?, dailyGoalWords? }`                                             |
+| GET    | `/api/categories`        | categories | ✓    | ✓   | ordered by name                                                                                |
+| GET    | `/api/words`             | words      | ✓    | ✓   | `?category=<slug>&q=<search>`; global words **or** the caller's own                            |
+| POST   | `/api/words`             | words      | ✓    | ✓   | `{ term, translation?, phonetic?, categoryId? }` → owned by the caller                         |
+| POST   | `/api/words/:id/explain` | words+ai   | ✓    | ✓   | cache-first; returns `ai_explanation`                                                          |
+| GET    | `/api/topics`            | topics     | ✓    | ✓   | list, no generation                                                                            |
+| GET    | `/api/topics/:slug`      | topics     | ✓    | ✓   | cache-first: generates and persists on a miss                                                  |
+| POST   | `/api/media`             | media      | ✓    | no  | moved as-is (stub storage)                                                                     |
 
 All errors keep the house shape `{ error, code }`, thrown as `HttpError(503, "NO_DB", …)` and rendered by the single `app.onError`.
 
@@ -251,7 +267,7 @@ All errors keep the house shape `{ error, code }`, thrown as `HttpError(503, "NO
 Order matters: structure first, behavior second, new domains third — every step leaves the app running.
 
 1. `config/env.ts` + move `dotenv` import into it; `db/index.ts` imports `env`.
-2. Create `modules/{health,lessons,progress,media}` and move the handlers verbatim; `index.ts` shrinks to composition. *Verify: typecheck + smoke, no route changed.*
+2. Create `modules/{health,lessons,progress,media}` and move the handlers verbatim; `index.ts` shrinks to composition. _Verify: typecheck + smoke, no route changed._
 3. Add `middlewares/auth.middleware.ts`; delete the duplicated preambles; `db` becomes `getDb()`.
 4. `db/schema.ts`: six tables + relations → `pnpm db:generate` → review SQL → `pnpm db:migrate`.
 5. `packages/shared` contracts.
@@ -275,21 +291,21 @@ Order matters: structure first, behavior second, new domains third — every ste
 5. `pnpm db:seed` twice — second run inserts nothing (counts stay 6 / 11 / 3).
 6. `pnpm dev` + curl matrix:
 
-| Case | Expect |
-|---|---|
-| `GET /api/health` | `200 { ok: true }` |
-| `GET /api/lessons` (no Clerk key) | `503 NO_CLERK` |
-| `GET /api/lessons` (Clerk key, no token) | `401 UNAUTHORIZED` |
-| `GET /api/profile` (valid token) | creates the user row, returns it (contains `streak`, `clerkUserId`) |
-| `PATCH /api/profile { englishLevel: "A2" }` | persisted |
-| `GET /api/categories` | seeded categories |
-| `GET /api/words?category=phrasal-verbs` | only that category |
-| `POST /api/words { term: "give up" }` | owned by caller; second call returns both |
-| `GET /api/topics/has-vs-have` **without** Mistral key | `503 AI_NOT_CONFIGURED`, no `content_ai` written |
-| same **with** key, first call | generated `content_ai`, one `ai_usage_logs` row |
-| same, second call | cached (no new log row) |
-| 11th generation in a day | `429 AI_QUOTA_EXCEEDED` |
-| `POST /api/media` without storage creds | `503 NO_STORAGE` |
+| Case                                                  | Expect                                                              |
+| ----------------------------------------------------- | ------------------------------------------------------------------- |
+| `GET /api/health`                                     | `200 { ok: true }`                                                  |
+| `GET /api/lessons` (no Clerk key)                     | `503 NO_CLERK`                                                      |
+| `GET /api/lessons` (Clerk key, no token)              | `401 UNAUTHORIZED`                                                  |
+| `GET /api/profile` (valid token)                      | creates the user row, returns it (contains `streak`, `clerkUserId`) |
+| `PATCH /api/profile { englishLevel: "A2" }`           | persisted                                                           |
+| `GET /api/categories`                                 | seeded categories                                                   |
+| `GET /api/words?category=phrasal-verbs`               | only that category                                                  |
+| `POST /api/words { term: "give up" }`                 | owned by caller; second call returns both                           |
+| `GET /api/topics/has-vs-have` **without** Mistral key | `503 AI_NOT_CONFIGURED`, no `content_ai` written                    |
+| same **with** key, first call                         | generated `content_ai`, one `ai_usage_logs` row                     |
+| same, second call                                     | cached (no new log row)                                             |
+| 11th generation in a day                              | `429 AI_QUOTA_EXCEEDED`                                             |
+| `POST /api/media` without storage creds               | `503 NO_STORAGE`                                                    |
 7. Web smoke (`pnpm dev`): sign-in, lesson list, lesson detail, answer submit — all still work, plus:
    - `/profile` loads the signed-in user (row auto-created on first visit) and PATCHing the level persists after a refresh;
    - `/words` shows seeded categories as a filter; picking one narrows the list; searching narrows it further; registering a word adds a card visible only to that user;
@@ -298,18 +314,18 @@ Order matters: structure first, behavior second, new domains third — every ste
 
 ### Results (2026-12-01)
 
-| Check | Result |
-|---|---|
-| `pnpm typecheck` | clean — 3/3 packages |
-| `pnpm build` | clean — api `tsc`, web `vite build` |
-| `pnpm lint` | clean — no errors (the two pre-existing unused-symbol warnings are gone) |
-| `pnpm db:generate` | `drizzle/0001_flaky_sheva_callister.sql` (0000 untouched) |
-| `pnpm db:migrate` | 8 tables, `profiles` dropped |
-| `pnpm db:seed` ×2 | idempotent — 6 categories, 11 words, 3 topics |
-| `pnpm smoke` | 19/19 checks pass (services, cache-first AI, quota, 404/401/503 paths, cleanup) |
-| live `GET /api/health` | `200 { ok: true }` |
-| live `GET /api/words` (no token) | `401 { error, code }` |
-| CORS preflight | `204`, `access-control-allow-origin` echoed |
+| Check                            | Result                                                                          |
+| -------------------------------- | ------------------------------------------------------------------------------- |
+| `pnpm typecheck`                 | clean — 3/3 packages                                                            |
+| `pnpm build`                     | clean — api `tsc`, web `vite build`                                             |
+| `pnpm lint`                      | clean — no errors (the two pre-existing unused-symbol warnings are gone)        |
+| `pnpm db:generate`               | `drizzle/0001_flaky_sheva_callister.sql` (0000 untouched)                       |
+| `pnpm db:migrate`                | 8 tables, `profiles` dropped                                                    |
+| `pnpm db:seed` ×2                | idempotent — 6 categories, 11 words, 3 topics                                   |
+| `pnpm smoke`                     | 19/19 checks pass (services, cache-first AI, quota, 404/401/503 paths, cleanup) |
+| live `GET /api/health`           | `200 { ok: true }`                                                              |
+| live `GET /api/words` (no token) | `401 { error, code }`                                                           |
+| CORS preflight                   | `204`, `access-control-allow-origin` echoed                                     |
 
 Still manual (needs a signed-in browser): the authenticated curl matrix rows and the web smoke in step 7.
 

@@ -17,7 +17,8 @@ export class HttpError extends Error {
 }
 
 /** Thrown by `getDb()` when `DATABASE_URL` is missing — the API keeps booting. */
-export const noDbError = () => new HttpError(503, "NO_DB", "DATABASE_URL not configured");
+export const noDbError = () =>
+  new HttpError(503, "NO_DB", "DATABASE_URL not configured");
 
 /** Thrown when a Mistral call is attempted without `MISTRAL_API_KEY`. */
 export const aiNotConfiguredError = () =>

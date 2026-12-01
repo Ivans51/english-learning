@@ -1,5 +1,5 @@
-import type { z } from "zod";
 import { Mistral } from "@mistralai/mistralai";
+import type { z } from "zod";
 import { env } from "../config/env";
 import { aiFailedError, aiNotConfiguredError } from "./errors";
 
@@ -34,7 +34,9 @@ export interface CompleteJsonInput<T> {
   schema: z.ZodType<T>;
 }
 
-export async function completeJson<T>(input: CompleteJsonInput<T>): Promise<JsonCompletion<T>> {
+export async function completeJson<T>(
+  input: CompleteJsonInput<T>,
+): Promise<JsonCompletion<T>> {
   let content: string | undefined;
   let tokens: number | undefined;
 

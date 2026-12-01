@@ -1,7 +1,10 @@
-import { createMiddleware } from "hono/factory";
 import { getAuth } from "@hono/clerk-auth";
+import { createMiddleware } from "hono/factory";
 import { env } from "../config/env";
-import { getOrCreateByClerkId, type UserRow } from "../modules/users/users.service";
+import {
+  getOrCreateByClerkId,
+  type UserRow,
+} from "../modules/users/users.service";
 
 /** Variables every API request handler can rely on. */
 export type AuthEnv = {

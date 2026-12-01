@@ -1,6 +1,6 @@
-import { eq } from "drizzle-orm";
 import type { UpdateProfileInput, User } from "@english-learning/shared";
 import { levelSchema } from "@english-learning/shared";
+import { eq } from "drizzle-orm";
 import { getDb } from "../../db";
 import { users } from "../../db/schema";
 import { HttpError } from "../../lib/errors";
@@ -8,7 +8,8 @@ import { HttpError } from "../../lib/errors";
 export type UserRow = typeof users.$inferSelect;
 
 /** Neon only stores text for the level; map anything unexpected back to A1. */
-const toLevel = (value: string) => (levelSchema.safeParse(value).success ? (value as User["englishLevel"]) : "A1");
+const toLevel = (value: string) =>
+  levelSchema.safeParse(value).success ? (value as User["englishLevel"]) : "A1";
 
 /**
  * Get-or-create: Clerk tells us *who* signed in, this row stores what Clerk
@@ -24,12 +25,19 @@ export async function getOrCreateByClerkId(clerkId: string): Promise<UserRow> {
     .returning();
   if (created) return created;
 
-  const [existing] = await db.select().from(users).where(eq(users.clerkId, clerkId));
-  if (!existing) throw new HttpError(500, "INTERNAL", "User could not be loaded");
+  const [existing] = await db
+    .select()
+    .from(users)
+    .where(eq(users.clerkId, clerkId));
+  if (!existing)
+    throw new HttpError(500, "INTERNAL", "User could not be loaded");
   return existing;
 }
 
-export async function updateProfile(clerkId: string, patch: UpdateProfileInput): Promise<UserRow> {
+export async function updateProfile(
+  clerkId: string,
+  patch: UpdateProfileInput,
+): Promise<UserRow> {
   const db = getDb();
   const [updated] = await db
     .update(users)

@@ -17,7 +17,9 @@ const optionalString = z
 
 const envSchema = z.object({
   PORT: z.coerce.number().int().positive().default(3000),
-  CORS_ORIGIN: optionalString.transform((value) => value ?? "http://localhost:5173"),
+  CORS_ORIGIN: optionalString.transform(
+    (value) => value ?? "http://localhost:5173",
+  ),
 
   // Neon
   DATABASE_URL: optionalString,
@@ -44,7 +46,9 @@ function loadEnv(): Env {
   const parsed = envSchema.safeParse(process.env);
   if (parsed.success) return parsed.data;
 
-  const issues = parsed.error.issues.map((issue) => `  ${issue.path.join(".")}: ${issue.message}`).join("\n");
+  const issues = parsed.error.issues
+    .map((issue) => `  ${issue.path.join(".")}: ${issue.message}`)
+    .join("\n");
   throw new Error(`Invalid environment configuration:\n${issues}`);
 }
 

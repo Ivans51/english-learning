@@ -1,12 +1,12 @@
 import { useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
+import { AudioButton } from "@/components/shared/AudioButton";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { AudioButton } from "@/components/shared/AudioButton";
+import { AnswerForm } from "@/features/lessons/components/AnswerForm";
 import { useLessons } from "@/features/lessons/hooks/useLessons";
 import { useSubmitAnswer } from "@/features/lessons/hooks/useSubmitAnswer";
-import { AnswerForm } from "@/features/lessons/components/AnswerForm";
 
 export default function LessonDetailPage() {
   const { lessonId } = useParams();

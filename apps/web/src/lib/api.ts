@@ -17,7 +17,7 @@ async function apiJson(res: Response): Promise<unknown> {
 export async function apiFetch(
   path: string,
   token: string | null,
-  init: RequestInit = {}
+  init: RequestInit = {},
 ): Promise<Response> {
   const headers = new Headers(init.headers);
   if (token) headers.set("Authorization", `Bearer ${token}`);
@@ -25,7 +25,10 @@ export async function apiFetch(
   if (!res.ok) {
     const err = new Error(`${res.status} ${res.statusText}`) as ApiError;
     err.status = res.status;
-    const body = (await apiJson(res)) as { error?: string; code?: string } | null;
+    const body = (await apiJson(res)) as {
+      error?: string;
+      code?: string;
+    } | null;
     err.code = body?.code;
     // Prefer the server's own message ("You already have this word") over the
     // bare status line ("409 Conflict") — that is what reaches the UI.

@@ -9,7 +9,9 @@ export const lessonSchema = z.object({
   audioUrl: z
     .string()
     .url()
-    .refine((u) => /^https?:\/\//i.test(u), { message: "audioUrl must use http(s)" })
+    .refine((u) => /^https?:\/\//i.test(u), {
+      message: "audioUrl must use http(s)",
+    })
     .optional(),
 });
 

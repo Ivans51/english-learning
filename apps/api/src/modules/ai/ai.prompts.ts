@@ -16,7 +16,8 @@ const LEVEL_GUIDANCE: Record<Level, string> = {
   C2: "Entra en los detalles: matices pragmáticos, variantes regionales y usos idiomáticos.",
 };
 
-const JSON_ONLY = "Responde SOLO con un objeto JSON válido. Sin markdown, sin ```json, sin comentarios y sin texto antes o después.";
+const JSON_ONLY =
+  "Responde SOLO con un objeto JSON válido. Sin markdown, sin ```json, sin comentarios y sin texto antes o después.";
 
 /** Prompt for `words.ai_explanation`. */
 export function wordSystemPrompt(level: Level): string {

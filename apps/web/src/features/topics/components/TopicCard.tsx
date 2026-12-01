@@ -3,7 +3,13 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 /** List card: titles and level only — the explanation is fetched on open. */
-export function TopicCard({ topic, onOpen }: { topic: Topic; onOpen: (slug: string) => void }) {
+export function TopicCard({
+  topic,
+  onOpen,
+}: {
+  topic: Topic;
+  onOpen: (slug: string) => void;
+}) {
   return (
     <Card>
       <CardHeader className="flex-row items-center justify-between space-y-0">
@@ -11,9 +17,13 @@ export function TopicCard({ topic, onOpen }: { topic: Topic; onOpen: (slug: stri
         <Badge variant="secondary">{topic.level}</Badge>
       </CardHeader>
       <CardContent className="space-y-3">
-        {topic.summary && <p className="text-sm text-muted-foreground">{topic.summary}</p>}
+        {topic.summary && (
+          <p className="text-sm text-muted-foreground">{topic.summary}</p>
+        )}
         <p className="text-xs text-muted-foreground">
-          {topic.contentAi ? "Explanation ready" : "Explanation generated the first time you open it"}
+          {topic.contentAi
+            ? "Explanation ready"
+            : "Explanation generated the first time you open it"}
         </p>
         <button
           type="button"

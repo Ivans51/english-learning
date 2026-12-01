@@ -7,8 +7,9 @@
 - Dev single: `pnpm --filter @english-learning/web dev` or `.../api dev` (`make dev-web` / `make dev-api`).
 - Build all: `pnpm build` / `make build` (Turborepo). Single: `pnpm --filter @english-learning/<pkg> build`.
 - Typecheck: `pnpm typecheck` (turbo) or `make typecheck` (`pnpm -r typecheck`). Single: `pnpm --filter @english-learning/<pkg> typecheck`.
-- Lint: `pnpm lint` (turbo, web only) or `make lint`. Single: `pnpm --filter @english-learning/web lint`. API/shared have no lint script.
-- Format: `pnpm format` (root) or per-package `format`.
+- Lint: `pnpm lint` (Biome, whole monorepo) or `make lint`. Single: `pnpm --filter @english-learning/<pkg> lint`.
+- Format: `pnpm format` (Biome, whole monorepo) or per-package `format`. Check only: `pnpm format:check`.
+- Check: `pnpm check` (Biome + `tsc --noEmit` for web/api/shared) or `make check`. Run this before pushing.
 - DB: `pnpm db:generate` / `pnpm db:migrate` / `pnpm db:seed` (or `make db-generate` / `make db-migrate` / `make db-seed`); all three delegate to `@english-learning/api`.
 - API smoke: `pnpm smoke` (or `make smoke`) — runs `apps/api/src/smoke.ts`, a script-level check of the API service layer against the seeded DB (creates and removes its own test user). Use it after touching `apps/api/src`.
 - Clean: `make clean`.
@@ -40,4 +41,4 @@ There is no test suite or test script in this repo.
 - README claims Tailwind/shadcn and "Vite 6"; actual web deps have no Tailwind and Vite `^8.4.0`. Trust `package.json`.
 - Default working branch is `delvelop` (note spelling); `main` also exists.
 - Drizzle migrations are additive only; schema in `apps/api/src/db/schema.ts`, output `apps/api/drizzle`.
-- Lint is web-only and currently reports 2 unused symbols (`refetch` in `App.tsx`, `SubmitAnswer` in `api.ts`); `pnpm lint` is not green.
+- Linting/formatting is done with Biome (single `biome.json` at repo root); `pnpm check` must be green before pushing. The two legacy unused symbols were removed during the Biome migration.

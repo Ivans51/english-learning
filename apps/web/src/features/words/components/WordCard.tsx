@@ -27,11 +27,13 @@ export function WordCard({
       <CardContent className="space-y-3">
         <div>
           {word.translation && <p>{word.translation}</p>}
-          {word.phonetic && <p className="text-sm text-muted-foreground">{word.phonetic}</p>}
+          {word.phonetic && (
+            <p className="text-sm text-muted-foreground">{word.phonetic}</p>
+          )}
         </div>
 
         {word.aiExplanation ? (
-          <WordExplanation explanation={word.aiExplanation} />
+          <WordExplanationBlock explanation={word.aiExplanation} />
         ) : (
           <Button
             variant="outline"
@@ -47,7 +49,11 @@ export function WordCard({
   );
 }
 
-function WordExplanation({ explanation }: { explanation: WordExplanation }) {
+function WordExplanationBlock({
+  explanation,
+}: {
+  explanation: WordExplanation;
+}) {
   return (
     <div className="space-y-3 border-t pt-3 text-sm">
       <p>{explanation.definition}</p>
@@ -57,10 +63,15 @@ function WordExplanation({ explanation }: { explanation: WordExplanation }) {
         <div className="space-y-2">
           <p className="font-medium">Examples</p>
           {explanation.examples.map((example, i) => (
+            // biome-ignore lint/suspicious/noArrayIndexKey: static generated list with no stable id
             <div key={i} className="rounded-md bg-muted/50 p-2">
               <p>{example.en}</p>
               <p className="text-muted-foreground">{example.es}</p>
-              {example.note && <p className="mt-1 text-xs text-muted-foreground">{example.note}</p>}
+              {example.note && (
+                <p className="mt-1 text-xs text-muted-foreground">
+                  {example.note}
+                </p>
+              )}
             </div>
           ))}
         </div>
@@ -71,6 +82,7 @@ function WordExplanation({ explanation }: { explanation: WordExplanation }) {
           <p className="font-medium">Usage</p>
           <ul className="list-disc pl-5 text-muted-foreground">
             {explanation.usageNotes.map((note, i) => (
+              // biome-ignore lint/suspicious/noArrayIndexKey: static generated list with no stable id
               <li key={i}>{note}</li>
             ))}
           </ul>
@@ -82,6 +94,7 @@ function WordExplanation({ explanation }: { explanation: WordExplanation }) {
           <p className="font-medium text-destructive">Common mistakes</p>
           <ul className="list-disc pl-5 text-muted-foreground">
             {explanation.commonMistakes.map((mistake, i) => (
+              // biome-ignore lint/suspicious/noArrayIndexKey: static generated list with no stable id
               <li key={i}>{mistake}</li>
             ))}
           </ul>

@@ -22,9 +22,12 @@ export const updateProfileSchema = z
     englishLevel: levelSchema.optional(),
     dailyGoalWords: z.number().int().min(1).max(200).optional(),
   })
-  .refine((value) => Object.values(value).some((field) => field !== undefined), {
-    message: "At least one field is required",
-  });
+  .refine(
+    (value) => Object.values(value).some((field) => field !== undefined),
+    {
+      message: "At least one field is required",
+    },
+  );
 
 export type User = z.infer<typeof userSchema>;
 export type UpdateProfileInput = z.infer<typeof updateProfileSchema>;

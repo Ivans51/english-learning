@@ -1,8 +1,8 @@
-import { Hono } from "hono";
 import { createWordSchema, wordsQuerySchema } from "@english-learning/shared";
+import { Hono } from "hono";
 import { z } from "zod";
-import { withUser, type AuthEnv } from "../../middlewares/auth.middleware";
 import { jsonValidator, queryValidator } from "../../lib/validate";
+import { type AuthEnv, withUser } from "../../middlewares/auth.middleware";
 import { explainWord, listWords, registerWord } from "./words.service";
 
 export const routes = new Hono<AuthEnv>();

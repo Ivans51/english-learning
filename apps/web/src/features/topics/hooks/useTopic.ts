@@ -1,5 +1,5 @@
-import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@clerk/react";
+import { useQuery } from "@tanstack/react-query";
 import { getTopic } from "../topics.api";
 
 /**
@@ -11,7 +11,10 @@ export function useTopic(slug: string | undefined) {
 
   return useQuery({
     queryKey: ["topic", userId, slug],
-    queryFn: async () => getTopic(slug!, await getToken()),
+    queryFn: async () => {
+      if (!slug) throw new Error("missing slug");
+      return getTopic(slug, await getToken());
+    },
     enabled: !!isSignedIn && Boolean(slug),
     retry: false,
   });

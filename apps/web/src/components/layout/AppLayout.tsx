@@ -1,8 +1,9 @@
-import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import { useClerk } from "@clerk/react";
 import { useQueryClient } from "@tanstack/react-query";
-import { Logo } from "@/components/shared/Logo";
 import { BookOpen, FileText, Languages, User } from "lucide-react";
+import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
+import { Logo } from "@/components/shared/Logo";
+import { ThemeToggle } from "@/components/shared/ThemeToggle";
 import { Button } from "@/components/ui/button";
 import {
   Sidebar,
@@ -19,7 +20,6 @@ import {
   SidebarProvider,
   SidebarTrigger,
 } from "@/components/ui/sidebar";
-import { ThemeToggle } from "@/components/shared/ThemeToggle";
 import { TooltipProvider } from "@/components/ui/tooltip";
 
 const NAV_ITEMS = [
@@ -45,7 +45,10 @@ export function AppLayout() {
 
   return (
     <TooltipProvider>
-      <SidebarProvider defaultOpen style={{ "--sidebar-width": "16rem" } as any}>
+      <SidebarProvider
+        defaultOpen
+        style={{ "--sidebar-width": "16rem" } as { [key: string]: string }}
+      >
         <Sidebar collapsible="offcanvas" variant="sidebar">
           <SidebarHeader className="p-4">
             <SidebarMenu>
@@ -86,7 +89,9 @@ export function AppLayout() {
           </SidebarContent>
 
           <SidebarFooter>
-            <p className="px-2 text-xs text-muted-foreground">English Learning</p>
+            <p className="px-2 text-xs text-muted-foreground">
+              English Learning
+            </p>
           </SidebarFooter>
         </Sidebar>
 
@@ -95,7 +100,11 @@ export function AppLayout() {
             <SidebarTrigger />
             <div className="ml-auto flex items-center gap-2">
               <ThemeToggle />
-              <Button variant="outline" size="sm" onClick={() => void handleSignOut()}>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => void handleSignOut()}
+              >
                 Log out
               </Button>
             </div>

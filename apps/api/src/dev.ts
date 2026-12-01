@@ -10,7 +10,7 @@ server.on("error", (err: NodeJS.ErrnoException) => {
   if (err.code === "EADDRINUSE") {
     console.error(
       `\nPort ${port} is already in use. Stop the other process or set PORT=<n>.\n` +
-        `Find it with: lsof -ti:${port} | xargs kill -9\n`
+        `Find it with: lsof -ti:${port} | xargs kill -9\n`,
     );
   } else {
     console.error("API server error:", err);

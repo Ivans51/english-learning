@@ -16,6 +16,7 @@ The result: a left sidebar with the app logo, the four navigation items, and (on
 ## 2. Goals & Non-Goals
 
 ### Goals
+
 - [ ] Install shadcn's `Sidebar` component (and its registry dependencies) into `apps/web/src/components/ui/`.
 - [ ] Replace the horizontal nav in `AppLayout` with a vertical `Sidebar`-based navigation driven by the existing `NAV_ITEMS`.
 - [ ] Keep all four routes reachable with correct active-state highlighting.
@@ -24,6 +25,7 @@ The result: a left sidebar with the app logo, the four navigation items, and (on
 - [ ] Keep `pnpm typecheck`, `pnpm lint`, and `pnpm --filter @english-learning/web build` green (no new runtime deps beyond what `shadcn add sidebar` pulls in; those are already present or added as ui files).
 
 ### Non-Goals
+
 - Changing routes, page content, or feature code.
 - Adding new navigation entries or grouping/sections beyond the existing four items.
 - Persisting sidebar open/closed state to the backend or user profile (shadcn's cookie-based state is sufficient).
@@ -150,7 +152,9 @@ export function AppLayout() {
           </SidebarContent>
 
           <SidebarFooter>
-            <p className="px-2 text-xs text-muted-foreground">English Learning</p>
+            <p className="px-2 text-xs text-muted-foreground">
+              English Learning
+            </p>
           </SidebarFooter>
         </Sidebar>
 
@@ -159,7 +163,11 @@ export function AppLayout() {
             <SidebarTrigger />
             <div className="ml-auto flex items-center gap-2">
               <ThemeToggle />
-              <Button variant="outline" size="sm" onClick={() => void handleSignOut()}>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => void handleSignOut()}
+              >
                 Log out
               </Button>
             </div>
@@ -177,6 +185,7 @@ export function AppLayout() {
 ```
 
 Notes:
+
 - `TooltipProvider` is required because `SidebarMenuButton` with `tooltip` renders a Radix `Tooltip`.
 - `SidebarProvider` supplies the context used by `Sidebar`, `SidebarTrigger`, and `useSidebar`.
 - `SidebarInset` renders a `<main>`; the inner `div` keeps the existing `max-w-3xl` content width so pages do not stretch edge-to-edge on large screens.
@@ -209,6 +218,7 @@ Notes:
 Order: install component → rewrite `AppLayout` → typecheck/lint/build → manual smoke.
 
 Verification (no test suite exists in this repo):
+
 1. `pnpm --filter @english-learning/web typecheck` — clean.
 2. `pnpm --filter @english-learning/web lint` — no new warnings (only pre-existing `refetch`/`SubmitAnswer`).
 3. `pnpm --filter @english-learning/web build` — green.

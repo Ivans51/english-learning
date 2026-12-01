@@ -11,7 +11,9 @@ import * as schema from "./schema";
  * routes must go through `getDb()`, which turns that into a 503 `NO_DB`
  * response instead of a crash.
  */
-export const db = env.DATABASE_URL ? drizzle(neon(env.DATABASE_URL), { schema }) : null;
+export const db = env.DATABASE_URL
+  ? drizzle(neon(env.DATABASE_URL), { schema })
+  : null;
 
 export type Db = NonNullable<typeof db>;
 

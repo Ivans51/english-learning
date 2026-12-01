@@ -1,6 +1,6 @@
-import { isNull, sql } from "drizzle-orm";
 import type { TopicContent, WordExplanation } from "@english-learning/shared";
-import { db } from "./index";
+import { isNull, sql } from "drizzle-orm";
+import { db, getDb } from "./index";
 import { categories, topics, words } from "./schema";
 
 /**
@@ -19,12 +19,36 @@ interface CategorySeed {
 }
 
 const CATEGORY_SEED: CategorySeed[] = [
-  { slug: "phrasal-verbs", name: "Verbos frasales", description: "give up, look after, hang out…" },
-  { slug: "travel", name: "Viajes", description: "Aeropuertos, hoteles, direcciones" },
-  { slug: "business", name: "Negocios", description: "Reuniones, facturas, plazos" },
-  { slug: "connectors", name: "Conectores", description: "Sin embargo, por lo tanto, además" },
-  { slug: "daily-life", name: "Vida cotidiana", description: "Comida, casa, rutina" },
-  { slug: "food", name: "Comida", description: "Restaurantes, ingredientes, pedidos" },
+  {
+    slug: "phrasal-verbs",
+    name: "Verbos frasales",
+    description: "give up, look after, hang out…",
+  },
+  {
+    slug: "travel",
+    name: "Viajes",
+    description: "Aeropuertos, hoteles, direcciones",
+  },
+  {
+    slug: "business",
+    name: "Negocios",
+    description: "Reuniones, facturas, plazos",
+  },
+  {
+    slug: "connectors",
+    name: "Conectores",
+    description: "Sin embargo, por lo tanto, además",
+  },
+  {
+    slug: "daily-life",
+    name: "Vida cotidiana",
+    description: "Comida, casa, rutina",
+  },
+  {
+    slug: "food",
+    name: "Comida",
+    description: "Restaurantes, ingredientes, pedidos",
+  },
 ];
 
 interface WordSeed {
@@ -42,7 +66,8 @@ const WORD_SEED: WordSeed[] = [
     phonetic: "/ɡɪv ʌp/",
     category: "phrasal-verbs",
     aiExplanation: {
-      definition: "Dejar de intentar algo; renunciar. Con un objeto concreto también significa 'ceder algo'.",
+      definition:
+        "Dejar de intentar algo; renunciar. Con un objeto concreto también significa 'ceder algo'.",
       partOfSpeech: "phrasal verb",
       examples: [
         {
@@ -86,8 +111,12 @@ const WORD_SEED: WordSeed[] = [
           note: "Tercera persona singular: look after → looks after.",
         },
       ],
-      usageNotes: ["Inseparable: se dice 'look after the kids', nunca 'look the kids after'."],
-      commonMistakes: ["No es 'look for' (buscar) ni 'look up' (buscar en un diccionario)."],
+      usageNotes: [
+        "Inseparable: se dice 'look after the kids', nunca 'look the kids after'.",
+      ],
+      commonMistakes: [
+        "No es 'look for' (buscar) ni 'look up' (buscar en un diccionario).",
+      ],
     },
   },
   {
@@ -114,7 +143,8 @@ const WORD_SEED: WordSeed[] = [
     phonetic: "/ˈɪnvɔɪs/",
     category: "business",
     aiExplanation: {
-      definition: "Documento que un vendedor envía al comprador pidiendo el pago de algo.",
+      definition:
+        "Documento que un vendedor envía al comprador pidiendo el pago de algo.",
       partOfSpeech: "sustantivo",
       examples: [
         {
@@ -128,8 +158,12 @@ const WORD_SEED: WordSeed[] = [
           note: "Pasivo: el pago ya se hizo.",
         },
       ],
-      usageNotes: ["Se paga 'invoice' (el documento); el dinero es el 'payment'."],
-      commonMistakes: ["No es 'bill' en contextos formales: en inglés comercial se usa 'invoice'."],
+      usageNotes: [
+        "Se paga 'invoice' (el documento); el dinero es el 'payment'.",
+      ],
+      commonMistakes: [
+        "No es 'bill' en contextos formales: en inglés comercial se usa 'invoice'.",
+      ],
     },
   },
   {
@@ -150,7 +184,8 @@ const WORD_SEED: WordSeed[] = [
     phonetic: "/ˌnevəðəˈles/",
     category: "connectors",
     aiExplanation: {
-      definition: "Conector que introduce una idea que no cambia lo dicho antes ('aun así').",
+      definition:
+        "Conector que introduce una idea que no cambia lo dicho antes ('aun así').",
       partOfSpeech: "conector",
       examples: [
         {
@@ -168,7 +203,9 @@ const WORD_SEED: WordSeed[] = [
         "Se escribe como una sola palabra: never the less no existe.",
         "Formal: en conversación se usa 'still' o 'even so'.",
       ],
-      commonMistakes: ["Se escribe en una sola palabra: 'never the less' (tres palabras) es incorrecto."],
+      commonMistakes: [
+        "Se escribe en una sola palabra: 'never the less' (tres palabras) es incorrecto.",
+      ],
     },
   },
   {
@@ -209,8 +246,16 @@ const TOPIC_SEED: TopicSeed[] = [
         "En negaciones: 'I don't have' y 'She doesn't have'.",
       ],
       examples: [
-        { en: "We have a meeting at 10.", es: "Tenemos una reunión a las 10.", note: "Con 'we' se usa have." },
-        { en: "He has a new phone.", es: "Él tiene un teléfono nuevo.", note: "Con 'he' se usa has." },
+        {
+          en: "We have a meeting at 10.",
+          es: "Tenemos una reunión a las 10.",
+          note: "Con 'we' se usa have.",
+        },
+        {
+          en: "He has a new phone.",
+          es: "Él tiene un teléfono nuevo.",
+          note: "Con 'he' se usa has.",
+        },
         {
           en: "Does she have time?",
           es: "¿Tiene tiempo ella?",
@@ -238,8 +283,16 @@ const TOPIC_SEED: TopicSeed[] = [
         "Sin preposición: this morning, next week, last night.",
       ],
       examples: [
-        { en: "We meet on Friday.", es: "Nos vemos el viernes.", note: "Día de la semana → on." },
-        { en: "The class starts at 9.", es: "La clase empieza a las 9.", note: "Hora exacta → at." },
+        {
+          en: "We meet on Friday.",
+          es: "Nos vemos el viernes.",
+          note: "Día de la semana → on.",
+        },
+        {
+          en: "The class starts at 9.",
+          es: "La clase empieza a las 9.",
+          note: "Hora exacta → at.",
+        },
         { en: "I was born in March.", es: "Nací en marzo.", note: "Mes → in." },
       ],
       commonMistakes: [
@@ -257,22 +310,29 @@ const TOPIC_SEED: TopicSeed[] = [
 ];
 
 async function seedCategories(): Promise<Map<string, string>> {
-  const dbx = db!;
-  await dbx.insert(categories).values(CATEGORY_SEED).onConflictDoNothing({ target: categories.slug });
+  const dbx = getDb();
+  await dbx
+    .insert(categories)
+    .values(CATEGORY_SEED)
+    .onConflictDoNothing({ target: categories.slug });
 
-  const rows = await dbx.select({ id: categories.id, slug: categories.slug }).from(categories);
+  const rows = await dbx
+    .select({ id: categories.id, slug: categories.slug })
+    .from(categories);
   return new Map(rows.map((row) => [row.slug, row.id]));
 }
 
 async function seedWords(categoryIds: Map<string, string>): Promise<void> {
-  const dbx = db!;
+  const dbx = getDb();
   const existing = await dbx
     .select({ term: words.term })
     .from(words)
     .where(isNull(words.userId))
     .then((rows) => new Set(rows.map((row) => row.term.toLowerCase())));
 
-  const missing = WORD_SEED.filter((word) => !existing.has(word.term.toLowerCase()));
+  const missing = WORD_SEED.filter(
+    (word) => !existing.has(word.term.toLowerCase()),
+  );
   if (missing.length === 0) return;
 
   await dbx.insert(words).values(
@@ -283,12 +343,12 @@ async function seedWords(categoryIds: Map<string, string>): Promise<void> {
       translation: word.translation,
       phonetic: word.phonetic,
       aiExplanation: word.aiExplanation ?? null,
-    }))
+    })),
   );
 }
 
 async function seedTopics(): Promise<void> {
-  const dbx = db!;
+  const dbx = getDb();
   for (const topic of TOPIC_SEED) {
     await dbx
       .insert(topics)
@@ -317,10 +377,16 @@ async function main(): Promise<void> {
   const [{ count: categoryCount }] = await db
     .select({ count: sql<number>`count(*)::int` })
     .from(categories);
-  const [{ count: wordCount }] = await db.select({ count: sql<number>`count(*)::int` }).from(words);
-  const [{ count: topicCount }] = await db.select({ count: sql<number>`count(*)::int` }).from(topics);
+  const [{ count: wordCount }] = await db
+    .select({ count: sql<number>`count(*)::int` })
+    .from(words);
+  const [{ count: topicCount }] = await db
+    .select({ count: sql<number>`count(*)::int` })
+    .from(topics);
 
-  console.log(`Seed complete: ${categoryCount} categories, ${wordCount} words, ${topicCount} topics.`);
+  console.log(
+    `Seed complete: ${categoryCount} categories, ${wordCount} words, ${topicCount} topics.`,
+  );
 }
 
 main().catch((err) => {

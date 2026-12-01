@@ -1,18 +1,26 @@
-import { Navigate, Route, Routes } from "react-router-dom";
 import { useAuth } from "@clerk/react";
+import { Navigate, Route, Routes } from "react-router-dom";
 import { AppLayout } from "@/components/layout/AppLayout";
-import LessonsPage from "@/pages/LessonsPage";
 import LessonDetailPage from "@/pages/LessonDetailPage";
-import WordsPage from "@/pages/WordsPage";
-import TopicsPage from "@/pages/TopicsPage";
-import TopicDetailPage from "@/pages/TopicDetailPage";
+import LessonsPage from "@/pages/LessonsPage";
 import ProfilePage from "@/pages/ProfilePage";
 import SignInPage from "@/pages/SignInPage";
 import SignUpPage from "@/pages/SignUpPage";
+import TopicDetailPage from "@/pages/TopicDetailPage";
+import TopicsPage from "@/pages/TopicsPage";
+import WordsPage from "@/pages/WordsPage";
 
 /** Routes only — data fetching lives in feature hooks, UI in pages/components. */
 export default function App() {
-  const { isSignedIn } = useAuth();
+  const { isLoaded, isSignedIn } = useAuth();
+
+  if (!isLoaded) {
+    return (
+      <div className="flex min-h-screen items-center justify-center text-muted-foreground">
+        Loading…
+      </div>
+    );
+  }
 
   if (!isSignedIn) {
     return (

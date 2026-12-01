@@ -1,6 +1,6 @@
 import { Hono } from "hono";
 import { z } from "zod";
-import { withUser, type AuthEnv } from "../../middlewares/auth.middleware";
+import { type AuthEnv, withUser } from "../../middlewares/auth.middleware";
 import { getTopicBySlug, listTopics } from "./topics.service";
 
 export const routes = new Hono<AuthEnv>();

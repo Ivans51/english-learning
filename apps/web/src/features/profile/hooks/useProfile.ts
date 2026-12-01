@@ -1,5 +1,5 @@
-import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@clerk/react";
+import { useQuery } from "@tanstack/react-query";
 import { getProfile } from "../profile.api";
 
 /** The signed-in user's profile — level, daily goal, streak. */

@@ -39,10 +39,12 @@ export interface UploadedMedia {
   url: string;
 }
 
-export async function uploadMedia(input: UploadMediaInput): Promise<UploadedMedia> {
+export async function uploadMedia(
+  input: UploadMediaInput,
+): Promise<UploadedMedia> {
   if (!isStorageConfigured()) {
     throw new Error(
-      "Neon Object Storage is not configured. Set NEON_OBJECT_STORAGE_BUCKET, NEON_OBJECT_STORAGE_ACCESS_KEY_ID and NEON_OBJECT_STORAGE_SECRET_ACCESS_KEY (optionally NEON_OBJECT_STORAGE_ENDPOINT) before uploading media."
+      "Neon Object Storage is not configured. Set NEON_OBJECT_STORAGE_BUCKET, NEON_OBJECT_STORAGE_ACCESS_KEY_ID and NEON_OBJECT_STORAGE_SECRET_ACCESS_KEY (optionally NEON_OBJECT_STORAGE_ENDPOINT) before uploading media.",
     );
   }
 
@@ -51,7 +53,8 @@ export async function uploadMedia(input: UploadMediaInput): Promise<UploadedMedi
 }
 
 export function mediaUrl(key: string): string {
-  const base = config.endpoint ?? `https://${config.bucket}.objects.neon.storage`;
+  const base =
+    config.endpoint ?? `https://${config.bucket}.objects.neon.storage`;
   return `${base.replace(/\/$/, "")}/${encodeURIComponent(key)}`;
 }
 

@@ -1,5 +1,9 @@
+import type {
+  Level,
+  TopicContent,
+  WordExplanation,
+} from "@english-learning/shared";
 import { and, count, eq, gte } from "drizzle-orm";
-import type { Level, TopicContent, WordExplanation } from "@english-learning/shared";
 import { env } from "../../config/env";
 import { getDb } from "../../db";
 import { aiUsageLogs } from "../../db/schema";
@@ -25,7 +29,12 @@ export async function assertDailyQuota(userId: string): Promise<void> {
   const [row] = await getDb()
     .select({ value: count() })
     .from(aiUsageLogs)
-    .where(and(eq(aiUsageLogs.userId, userId), gte(aiUsageLogs.createdAt, startOfLocalDay())));
+    .where(
+      and(
+        eq(aiUsageLogs.userId, userId),
+        gte(aiUsageLogs.createdAt, startOfLocalDay()),
+      ),
+    );
 
   if ((row?.value ?? 0) >= env.AI_DAILY_LIMIT) throw quotaExceededError();
 }
@@ -34,11 +43,20 @@ export async function assertDailyQuota(userId: string): Promise<void> {
  * Counts a *successful* generation. Failures are logged, never thrown: a
  * successful explanation must not be lost because the usage row wouldn't insert.
  */
-async function recordUsage(userId: string, action: AiAction, tokens?: number): Promise<void> {
+async function recordUsage(
+  userId: string,
+  action: AiAction,
+  tokens?: number,
+): Promise<void> {
   try {
     await getDb()
       .insert(aiUsageLogs)
-      .values({ userId, action, model: MISTRAL_MODEL, tokensUsed: tokens ?? null });
+      .values({
+        userId,
+        action,
+        model: MISTRAL_MODEL,
+        tokensUsed: tokens ?? null,
+      });
   } catch (err) {
     console.error("failed to record ai usage:", err);
   }
@@ -54,7 +72,8 @@ export async function generateWordExplanation(input: {
   await assertDailyQuota(input.userId);
 
   const parts = [`Palabra o expresión: ${input.term}`];
-  if (input.translation) parts.push(`Traducción conocida: ${input.translation}`);
+  if (input.translation)
+    parts.push(`Traducción conocida: ${input.translation}`);
   if (input.category) parts.push(`Categoría: ${input.category}`);
 
   const { data, tokens } = await completeJson({

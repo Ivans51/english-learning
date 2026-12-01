@@ -13,6 +13,7 @@ Starting a new English-learning web platform from scratch. No codebase, schema, 
 ## 2. Goals & Non-Goals
 
 ### Goals
+
 - [ ] Monorepo with `apps/web`, `apps/api`, `packages/shared` (pnpm + Turborepo).
 - [ ] Shared Zod schemas consumed by web and API.
 - [ ] Hono REST API on Vercel with Clerk JWT verification + Zod validation.
@@ -21,6 +22,7 @@ Starting a new English-learning web platform from scratch. No codebase, schema, 
 - [ ] React + Vite + TS web client: Clerk auth, TanStack Query, React Hook Form + Zod.
 
 ### Non-Goals
+
 Mobile apps, admin panel, monetization, AI features, i18n, real-time/WebSockets (v1 is REST only).
 
 ## 3. High-Level Architecture
@@ -61,12 +63,12 @@ Define Zod once, infer TS types, import in both apps. Example: `lessonSchema`, `
 
 ### 4.4 API contracts (base /api)
 
-| Method | Route | Auth | Body | Description |
-|---|---|---|---|---|
-| GET | /api/lessons | JWT | — | list lessons |
-| GET | /api/lessons/:id | JWT | — | lesson + audio URL |
-| POST | /api/progress | JWT | submitAnswerSchema | submit answer, next lesson |
-| GET | /api/profile | JWT | — | profile/streak |
+| Method | Route            | Auth | Body               | Description                |
+| ------ | ---------------- | ---- | ------------------ | -------------------------- |
+| GET    | /api/lessons     | JWT  | —                  | list lessons               |
+| GET    | /api/lessons/:id | JWT  | —                  | lesson + audio URL         |
+| POST   | /api/progress    | JWT  | submitAnswerSchema | submit answer, next lesson |
+| GET    | /api/profile     | JWT  | —                  | profile/streak             |
 
 Middleware order: clerk-auth → zod-validator → handler (Drizzle).
 

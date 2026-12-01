@@ -1,6 +1,6 @@
 import { SignIn } from "@clerk/react";
-import { AuthSwitcher, hiddenFooter } from "@/features/auth/authShared";
 import { ThemeToggle } from "@/components/shared/ThemeToggle";
+import { AuthSwitcher, hiddenFooter } from "@/features/auth/authShared";
 
 export default function SignInPage() {
   return (

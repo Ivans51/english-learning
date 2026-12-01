@@ -1,6 +1,6 @@
-import { asc, eq } from "drizzle-orm";
 import type { Level, Topic } from "@english-learning/shared";
 import { levelSchema } from "@english-learning/shared";
+import { asc, eq } from "drizzle-orm";
 import { getDb } from "../../db";
 import { topics } from "../../db/schema";
 import { HttpError } from "../../lib/errors";
@@ -9,7 +9,8 @@ import type { UserRow } from "../users/users.service";
 
 type TopicRow = typeof topics.$inferSelect;
 
-const toLevel = (value: string): Level => (levelSchema.safeParse(value).success ? (value as Level) : "A1");
+const toLevel = (value: string): Level =>
+  levelSchema.safeParse(value).success ? (value as Level) : "A1";
 
 function toPublicTopic(row: TopicRow): Topic {
   return {
@@ -35,7 +36,10 @@ export async function listTopics(): Promise<Topic[]> {
  * validate with Zod, save, return. Failures are never written, so the next
  * request simply tries again.
  */
-export async function getTopicBySlug(user: UserRow, slug: string): Promise<Topic> {
+export async function getTopicBySlug(
+  user: UserRow,
+  slug: string,
+): Promise<Topic> {
   const db = getDb();
   const [topic] = await db.select().from(topics).where(eq(topics.slug, slug));
   if (!topic) throw new HttpError(404, "NOT_FOUND", "Topic not found");
@@ -48,7 +52,10 @@ export async function getTopicBySlug(user: UserRow, slug: string): Promise<Topic
     userLevel: toLevel(user.englishLevel),
   });
 
-  await db.update(topics).set({ contentAi: content }).where(eq(topics.id, topic.id));
+  await db
+    .update(topics)
+    .set({ contentAi: content })
+    .where(eq(topics.id, topic.id));
 
   return toPublicTopic({ ...topic, contentAi: content });
 }

@@ -1,7 +1,7 @@
 import { useNavigate } from "react-router-dom";
-import type { ApiError } from "@/lib/api";
 import { TopicCard } from "@/features/topics/components/TopicCard";
 import { useTopics } from "@/features/topics/hooks/useTopics";
+import type { ApiError } from "@/lib/api";
 
 export default function TopicsPage() {
   const navigate = useNavigate();
@@ -11,7 +11,9 @@ export default function TopicsPage() {
     return (
       <div className="space-y-1">
         <p className="text-destructive">Could not load topics.</p>
-        <p className="text-sm text-muted-foreground">{(error as ApiError).message}</p>
+        <p className="text-sm text-muted-foreground">
+          {(error as ApiError).message}
+        </p>
       </div>
     );
   }
@@ -21,7 +23,9 @@ export default function TopicsPage() {
   }
 
   if (topics.length === 0) {
-    return <p className="text-muted-foreground">No topics yet — check back soon.</p>;
+    return (
+      <p className="text-muted-foreground">No topics yet — check back soon.</p>
+    );
   }
 
   return (
@@ -35,7 +39,10 @@ export default function TopicsPage() {
       <ul className="grid gap-4 sm:grid-cols-2">
         {topics.map((topic) => (
           <li key={topic.id}>
-            <TopicCard topic={topic} onOpen={(slug) => navigate(`/topics/${slug}`)} />
+            <TopicCard
+              topic={topic}
+              onOpen={(slug) => navigate(`/topics/${slug}`)}
+            />
           </li>
         ))}
       </ul>

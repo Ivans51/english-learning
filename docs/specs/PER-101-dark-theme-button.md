@@ -14,6 +14,7 @@ The web app already ships a complete dark palette: `apps/web/src/index.css` defi
 ## 2. Goals & Non-Goals
 
 ### Goals
+
 - [ ] Add a reusable `ThemeToggle` button (sun/moon icon) that switches between light and dark.
 - [ ] Apply the theme by toggling the `dark` class on `document.documentElement`, so both the CSS variables (`.dark`) and Tailwind `dark:` utilities take effect.
 - [ ] Persist the choice in `localStorage` and restore it on load, with no flash of the wrong theme (inline script in `index.html`).
@@ -22,6 +23,7 @@ The web app already ships a complete dark palette: `apps/web/src/index.css` defi
 - [ ] Keep `pnpm typecheck`, `pnpm lint`, and `pnpm --filter @english-learning/web build` green (no new runtime deps).
 
 ### Non-Goals
+
 - Persisting the theme to the user profile / backend (would require a DB migration + shared schema + API route; out of scope for "add a button"; localStorage is sufficient and survives reloads). Can be revisited if cross-device sync is required.
 - Theming Clerk's own components (SignIn/SignUp) beyond the app shell — Clerk has its own appearance system; not required for this issue.
 - A three-state "system / light / dark" selector — v1 is a simple two-state toggle; system preference is only used as the initial default.
@@ -30,6 +32,7 @@ The web app already ships a complete dark palette: `apps/web/src/index.css` defi
 ## 3. High-Level Approach
 
 Introduce a small theme layer:
+
 1. `apps/web/src/lib/theme.ts` — pure helpers: resolve initial theme (stored → system → light), apply to `<html>`, storage key.
 2. `apps/web/src/components/layout/ThemeProvider.tsx` — React context holding `theme` + `toggleTheme`/`setTheme`, applying the class in an effect, syncing `localStorage`.
 3. `apps/web/src/components/shared/ThemeToggle.tsx` — shadcn `Button` with a `Sun`/`Moon` icon from `lucide-react`, consuming the context.
@@ -48,7 +51,9 @@ export const THEME_STORAGE_KEY = "theme";
 
 export function getSystemTheme(): Theme {
   if (typeof window === "undefined") return "light";
-  return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+  return window.matchMedia("(prefers-color-scheme: dark)").matches
+    ? "dark"
+    : "light";
 }
 
 export function getStoredTheme(): Theme | null {
@@ -71,8 +76,20 @@ export function applyTheme(theme: Theme): void {
 ### 4.2 New file: `apps/web/src/components/layout/ThemeProvider.tsx`
 
 ```tsx
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
-import { THEME_STORAGE_KEY, applyTheme, resolveInitialTheme, type Theme } from "@/lib/theme";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useState,
+  type ReactNode,
+} from "react";
+import {
+  THEME_STORAGE_KEY,
+  applyTheme,
+  resolveInitialTheme,
+  type Theme,
+} from "@/lib/theme";
 
 interface ThemeContextValue {
   theme: Theme;
@@ -128,9 +145,15 @@ export function ThemeToggle() {
       variant="outline"
       size="sm"
       onClick={toggleTheme}
-      aria-label={theme === "dark" ? "Switch to light theme" : "Switch to dark theme"}
+      aria-label={
+        theme === "dark" ? "Switch to light theme" : "Switch to dark theme"
+      }
     >
-      {theme === "dark" ? <Sun className="size-4" /> : <Moon className="size-4" />}
+      {theme === "dark" ? (
+        <Sun className="size-4" />
+      ) : (
+        <Moon className="size-4" />
+      )}
     </Button>
   );
 }
@@ -168,7 +191,7 @@ import { ThemeToggle } from "@/components/shared/ThemeToggle";
   <Button variant="outline" size="sm" onClick={() => void handleSignOut()}>
     Log out
   </Button>
-</div>
+</div>;
 ```
 
 ### 4.6 Edit `apps/web/index.html` (no-flash)
@@ -194,6 +217,7 @@ Add an inline script in `<head>` before the module script so the correct class i
 `SignInPage` and `SignUpPage` do not use `AppLayout`. For consistency, optionally render `<ThemeToggle />` in a small header on those pages. Marked optional; can be added in the same PR without risk. If included, place it top-right of the page container.
 
 ### 4.8 Files touched
+
 - Create: `apps/web/src/lib/theme.ts`
 - Create: `apps/web/src/components/layout/ThemeProvider.tsx`
 - Create: `apps/web/src/components/shared/ThemeToggle.tsx`
@@ -225,6 +249,7 @@ No DB migration, no API/shared changes.
 Order: create `lib/theme.ts` → `ThemeProvider` → `ThemeToggle` → wire `main.tsx` → `AppLayout` → `index.html` inline script → (optional) auth pages → verify.
 
 Verification (no test suite exists in this repo):
+
 1. `pnpm --filter @english-learning/web typecheck` — clean.
 2. `pnpm --filter @english-learning/web lint` — no new warnings (only pre-existing `refetch`/`SubmitAnswer`).
 3. `pnpm --filter @english-learning/web build` — green.

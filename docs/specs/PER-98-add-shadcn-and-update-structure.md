@@ -14,6 +14,7 @@ The web app (`apps/web`) currently has no styling system and a flat, growing-cha
 ## 2. Goals & Non-Goals
 
 ### Goals
+
 - [x] Tailwind CSS v4 wired into Vite (`@tailwindcss/vite`) with `src/index.css` theme variables.
 - [x] shadcn/ui initialized (`components.json`, `cn()` util, path alias `@/*`).
 - [x] First shadcn components installed on demand: `button`, `input`, `textarea`, `card`, `badge`, `dialog`.
@@ -23,6 +24,7 @@ The web app (`apps/web`) currently has no styling system and a flat, growing-cha
 - [x] Existing UI migrated to the new structure without behavior changes.
 
 ### Non-Goals
+
 - Building features that don't exist yet (`words`, `topics`, `profile`) — the structure is set up with the existing lessons feature as the pattern; empty feature folders are not created.
 - Installing all ~40 shadcn components (install only when a component is actually needed).
 - Visual redesign / new screens, backend or API changes, mobile layout (Sidebar/MobileBottomNav are future `components/layout/` additions, not in this issue).
@@ -69,14 +71,14 @@ apps/web/src/
 
 ### 4.3 Migration mapping (existing → target)
 
-| Current | Target |
-|---|---|
-| `App.tsx` (routing + queries + inline JSX) | `App.tsx` (routes only) + `pages/LessonsPage.tsx`, `pages/LessonDetailPage.tsx` |
-| `App.tsx` `useQuery(["lessons"])` / `useMutation(submit)` | `features/lessons/hooks/useLessons.ts`, `useSubmitAnswer.ts` |
-| `lib/api.ts` (`getLessons`, `submitAnswer`) | `features/lessons/lessons.api.ts` |
-| `components/AnswerForm.tsx` | `features/lessons/components/AnswerForm.tsx` (shadcn `Textarea` + `Button`) |
-| Duplicated `<audio controls>` (2 places) | `components/shared/AudioButton.tsx` |
-| Inline `<button>`/`<h1>`/`<ul>` list items | shadcn `Button` / `Card` (`CardHeader`/`CardContent` composition) |
+| Current                                                                | Target                                                                                                  |
+| ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `App.tsx` (routing + queries + inline JSX)                             | `App.tsx` (routes only) + `pages/LessonsPage.tsx`, `pages/LessonDetailPage.tsx`                         |
+| `App.tsx` `useQuery(["lessons"])` / `useMutation(submit)`              | `features/lessons/hooks/useLessons.ts`, `useSubmitAnswer.ts`                                            |
+| `lib/api.ts` (`getLessons`, `submitAnswer`)                            | `features/lessons/lessons.api.ts`                                                                       |
+| `components/AnswerForm.tsx`                                            | `features/lessons/components/AnswerForm.tsx` (shadcn `Textarea` + `Button`)                             |
+| Duplicated `<audio controls>` (2 places)                               | `components/shared/AudioButton.tsx`                                                                     |
+| Inline `<button>`/`<h1>`/`<ul>` list items                             | shadcn `Button` / `Card` (`CardHeader`/`CardContent` composition)                                       |
 | `views/SignInView.tsx`, `views/SignUpView.tsx`, `views/authShared.tsx` | `pages/SignInPage.tsx`, `pages/SignUpPage.tsx` (shared bits → `features/auth/` or `components/shared/`) |
 
 ### 4.4 Component rules applied during migration
@@ -105,6 +107,7 @@ apps/web/src/
 Order: tooling → init → install components → create folders → move files → split `App.tsx` → restyle → verify.
 
 Verification (no test suite exists in this repo):
+
 1. `pnpm typecheck` — clean (alias + moved imports resolve).
 2. `pnpm lint` — no new warnings.
 3. `pnpm --filter @english-learning/web build` — green.

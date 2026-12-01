@@ -7,11 +7,12 @@
     "build": "tsc",
     "start": "node dist/index.js",
     "typecheck": "tsc --noEmit",
+    "lint": "biome lint .",
+    "format": "biome format --write .",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
     "db:seed": "tsx src/db/seed.ts",
-    "smoke": "tsx src/smoke.ts",
-    "format": "prettier --write \"**/*.{ts,tsx,json,md}\""
+    "smoke": "tsx src/smoke.ts"
   },
   "dependencies": {
     "@clerk/backend": "^2.34.0",
@@ -29,7 +30,6 @@
   "devDependencies": {
     "@types/node": "^22.0.0",
     "drizzle-kit": "^0.31.11",
-    "prettier": "^3.3.0",
     "tsx": "^4.23.15",
     "typescript": "^5.9.3"
   }

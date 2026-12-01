@@ -1,11 +1,11 @@
 import { useNavigate, useParams } from "react-router-dom";
-import type { ApiError } from "@/lib/api";
+import { AiErrorNotice } from "@/components/shared/AiErrorNotice";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { AiErrorNotice } from "@/components/shared/AiErrorNotice";
 import { TopicExplanation } from "@/features/topics/components/TopicExplanation";
 import { useTopic } from "@/features/topics/hooks/useTopic";
+import type { ApiError } from "@/lib/api";
 
 export default function TopicDetailPage() {
   const { slug } = useParams();
@@ -31,7 +31,10 @@ export default function TopicDetailPage() {
     return (
       <div className="space-y-4">
         {back}
-        <AiErrorNotice error={error as ApiError} onRetry={() => void refetch()} />
+        <AiErrorNotice
+          error={error as ApiError}
+          onRetry={() => void refetch()}
+        />
       </div>
     );
   }

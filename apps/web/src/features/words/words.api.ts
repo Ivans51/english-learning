@@ -1,7 +1,14 @@
-import type { CreateWordInput, Word, WordsQuery } from "@english-learning/shared";
+import type {
+  CreateWordInput,
+  Word,
+  WordsQuery,
+} from "@english-learning/shared";
 import { apiFetch } from "@/lib/api";
 
-export async function getWords(query: WordsQuery, token: string | null): Promise<Word[]> {
+export async function getWords(
+  query: WordsQuery,
+  token: string | null,
+): Promise<Word[]> {
   const params = new URLSearchParams();
   if (query.category) params.set("category", query.category);
   if (query.q) params.set("q", query.q);
@@ -12,7 +19,10 @@ export async function getWords(query: WordsQuery, token: string | null): Promise
 }
 
 /** "Registrar palabras" — the word becomes owned by the signed-in student. */
-export async function createWord(input: CreateWordInput, token: string | null): Promise<Word> {
+export async function createWord(
+  input: CreateWordInput,
+  token: string | null,
+): Promise<Word> {
   const res = await apiFetch("/api/words", token, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -22,7 +32,12 @@ export async function createWord(input: CreateWordInput, token: string | null): 
 }
 
 /** Asks the server for the cached AI explanation (generated on first call). */
-export async function explainWord(wordId: string, token: string | null): Promise<Word> {
-  const res = await apiFetch(`/api/words/${wordId}/explain`, token, { method: "POST" });
+export async function explainWord(
+  wordId: string,
+  token: string | null,
+): Promise<Word> {
+  const res = await apiFetch(`/api/words/${wordId}/explain`, token, {
+    method: "POST",
+  });
   return (await res.json()) as Word;
 }

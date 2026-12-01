@@ -1,6 +1,11 @@
-import { useForm } from "react-hook-form";
+import {
+  levelSchema,
+  type UpdateProfileInput,
+  type User,
+  updateProfileSchema,
+} from "@english-learning/shared";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { levelSchema, updateProfileSchema, type UpdateProfileInput, type User } from "@english-learning/shared";
+import { useForm } from "react-hook-form";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
@@ -41,7 +46,11 @@ export function ProfileForm({
           Display name
         </label>
         <Input id="profile-name" {...register("displayName")} />
-        {errors.displayName && <p className="text-sm text-destructive">{errors.displayName.message}</p>}
+        {errors.displayName && (
+          <p className="text-sm text-destructive">
+            {errors.displayName.message}
+          </p>
+        )}
       </div>
 
       <div className="space-y-1">
@@ -62,7 +71,11 @@ export function ProfileForm({
         <p className="text-xs text-muted-foreground">
           Explanations are written at this level.
         </p>
-        {errors.englishLevel && <p className="text-sm text-destructive">{errors.englishLevel.message}</p>}
+        {errors.englishLevel && (
+          <p className="text-sm text-destructive">
+            {errors.englishLevel.message}
+          </p>
+        )}
       </div>
 
       <div className="space-y-1">
@@ -77,7 +90,9 @@ export function ProfileForm({
           {...register("dailyGoalWords", { valueAsNumber: true })}
         />
         {errors.dailyGoalWords && (
-          <p className="text-sm text-destructive">{errors.dailyGoalWords.message}</p>
+          <p className="text-sm text-destructive">
+            {errors.dailyGoalWords.message}
+          </p>
         )}
       </div>
 

@@ -5,6 +5,7 @@ export default defineConfig({
   out: "./drizzle",
   dialect: "postgresql",
   dbCredentials: {
+    // biome-ignore lint/style/noNonNullAssertion: drizzle-kit requires a string URL; env is validated by the operator
     url: process.env.DATABASE_URL!,
   },
 });

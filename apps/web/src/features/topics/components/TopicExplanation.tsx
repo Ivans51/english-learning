@@ -19,6 +19,7 @@ export function TopicExplanation({ content }: { content: TopicContent }) {
           <CardContent>
             <ol className="list-decimal space-y-1 pl-5 text-sm">
               {content.rules.map((rule, i) => (
+                // biome-ignore lint/suspicious/noArrayIndexKey: static generated list with no stable id
                 <li key={i}>{rule}</li>
               ))}
             </ol>
@@ -33,10 +34,15 @@ export function TopicExplanation({ content }: { content: TopicContent }) {
           </CardHeader>
           <CardContent className="space-y-3">
             {content.examples.map((example, i) => (
+              // biome-ignore lint/suspicious/noArrayIndexKey: static generated list with no stable id
               <div key={i} className="rounded-md bg-muted/50 p-3 text-sm">
                 <p className="font-medium">{example.en}</p>
                 <p className="text-muted-foreground">{example.es}</p>
-                {example.note && <p className="mt-1 text-xs text-muted-foreground">{example.note}</p>}
+                {example.note && (
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    {example.note}
+                  </p>
+                )}
               </div>
             ))}
           </CardContent>
@@ -46,11 +52,14 @@ export function TopicExplanation({ content }: { content: TopicContent }) {
       {content.commonMistakes.length > 0 && (
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm text-destructive">Common mistakes</CardTitle>
+            <CardTitle className="text-sm text-destructive">
+              Common mistakes
+            </CardTitle>
           </CardHeader>
           <CardContent>
             <ul className="list-disc space-y-1 pl-5 text-sm text-muted-foreground">
               {content.commonMistakes.map((mistake, i) => (
+                // biome-ignore lint/suspicious/noArrayIndexKey: static generated list with no stable id
                 <li key={i}>{mistake}</li>
               ))}
             </ul>

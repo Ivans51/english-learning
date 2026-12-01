@@ -1,4 +1,4 @@
-.PHONY: help install dev build typecheck lint clean db-generate db-migrate db-seed smoke dev-web dev-api
+.PHONY: help install dev build check typecheck lint format clean db-generate db-migrate db-seed smoke dev-web dev-api
 
 help: ## Show available targets
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-16s %s\n", $$1, $$2}'
@@ -21,8 +21,14 @@ build: ## Build all apps
 typecheck: ## Typecheck all workspaces
 	pnpm -r typecheck
 
-lint: ## Lint all workspaces
-	pnpm -r lint
+check: ## Run Biome + typecheck for all workspaces
+	pnpm check
+
+lint: ## Lint all workspaces (Biome)
+	pnpm lint
+
+format: ## Format all workspaces (Biome)
+	pnpm format
 
 db-generate: ## Generate Drizzle migrations
 	pnpm --filter @english-learning/api db:generate

@@ -1,21 +1,21 @@
+import { clerkMiddleware } from "@hono/clerk-auth";
 import { Hono } from "hono";
+import { bodyLimit } from "hono/body-limit";
 import { cors } from "hono/cors";
 import { secureHeaders } from "hono/secure-headers";
-import { bodyLimit } from "hono/body-limit";
-import { clerkMiddleware } from "@hono/clerk-auth";
 import type { ContentfulStatusCode } from "hono/utils/http-status";
 import { env } from "./config/env";
 import { HttpError } from "./lib/errors";
-import { rateLimit } from "./middlewares/rate-limit";
 import { requireAuth } from "./middlewares/auth.middleware";
+import { rateLimit } from "./middlewares/rate-limit";
+import { routes as categoryRoutes } from "./modules/categories/categories.routes";
 import { routes as healthRoutes } from "./modules/health/health.routes";
 import { routes as lessonRoutes } from "./modules/lessons/lessons.routes";
-import { routes as progressRoutes } from "./modules/progress/progress.routes";
 import { routes as mediaRoutes } from "./modules/media/media.routes";
-import { routes as userRoutes } from "./modules/users/users.routes";
-import { routes as categoryRoutes } from "./modules/categories/categories.routes";
-import { routes as wordRoutes } from "./modules/words/words.routes";
+import { routes as progressRoutes } from "./modules/progress/progress.routes";
 import { routes as topicRoutes } from "./modules/topics/topics.routes";
+import { routes as userRoutes } from "./modules/users/users.routes";
+import { routes as wordRoutes } from "./modules/words/words.routes";
 
 /**
  * Composition only: cross-cutting middleware, the error contract, and the
@@ -33,8 +33,9 @@ app.use(
   "/api/*",
   bodyLimit({
     maxSize: 12 * 1024 * 1024,
-    onError: (c) => c.json({ error: "Request body too large", code: "BODY_TOO_LARGE" }, 413),
-  })
+    onError: (c) =>
+      c.json({ error: "Request body too large", code: "BODY_TOO_LARGE" }, 413),
+  }),
 );
 app.use("/api/*", rateLimit());
 
@@ -50,10 +51,16 @@ app.use("/api/*", requireAuth);
 // ─── 2. Error contract: { error, code } everywhere ───────────────────────────
 app.onError((err, c) => {
   if (err instanceof HttpError) {
-    return c.json({ error: err.message, code: err.code }, err.status as ContentfulStatusCode);
+    return c.json(
+      { error: err.message, code: err.code },
+      err.status as ContentfulStatusCode,
+    );
   }
   console.error("unhandled error:", err);
-  return c.json({ error: "Internal server error", code: "INTERNAL_ERROR" }, 500);
+  return c.json(
+    { error: "Internal server error", code: "INTERNAL_ERROR" },
+    500,
+  );
 });
 
 // ─── 3. Routes (each module sees paths relative to /api) ─────────────────────

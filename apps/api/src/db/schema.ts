@@ -1,6 +1,15 @@
-import { boolean, integer, jsonb, pgTable, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
-import { relations } from "drizzle-orm";
 import type { TopicContent, WordExplanation } from "@english-learning/shared";
+import { relations } from "drizzle-orm";
+import {
+  boolean,
+  integer,
+  jsonb,
+  pgTable,
+  text,
+  timestamp,
+  uniqueIndex,
+  uuid,
+} from "drizzle-orm/pg-core";
 
 // ─── Existing domain (PER-96) ───────────────────────────────────────────────
 
@@ -82,7 +91,12 @@ export const userWordProgress = pgTable(
     isFavorite: boolean("is_favorite").notNull().default(false),
     lastReviewedAt: timestamp("last_reviewed_at"),
   },
-  (table) => [uniqueIndex("user_word_progress_user_word_unique").on(table.userId, table.wordId)]
+  (table) => [
+    uniqueIndex("user_word_progress_user_word_unique").on(
+      table.userId,
+      table.wordId,
+    ),
+  ],
 );
 
 // ─── Grammar topics ──────────────────────────────────────────────────────────
@@ -119,7 +133,10 @@ export const lessonsRelations = relations(lessons, ({ many }) => ({
 }));
 
 export const progressRelations = relations(progress, ({ one }) => ({
-  lesson: one(lessons, { fields: [progress.lessonId], references: [lessons.id] }),
+  lesson: one(lessons, {
+    fields: [progress.lessonId],
+    references: [lessons.id],
+  }),
 }));
 
 export const usersRelations = relations(users, ({ many }) => ({
@@ -135,17 +152,32 @@ export const categoriesRelations = relations(categories, ({ many }) => ({
 
 export const wordsRelations = relations(words, ({ one, many }) => ({
   owner: one(users, { fields: [words.userId], references: [users.id] }),
-  category: one(categories, { fields: [words.categoryId], references: [categories.id] }),
+  category: one(categories, {
+    fields: [words.categoryId],
+    references: [categories.id],
+  }),
   progress: many(userWordProgress),
 }));
 
-export const userWordProgressRelations = relations(userWordProgress, ({ one }) => ({
-  user: one(users, { fields: [userWordProgress.userId], references: [users.id] }),
-  word: one(words, { fields: [userWordProgress.wordId], references: [words.id] }),
-}));
+export const userWordProgressRelations = relations(
+  userWordProgress,
+  ({ one }) => ({
+    user: one(users, {
+      fields: [userWordProgress.userId],
+      references: [users.id],
+    }),
+    word: one(words, {
+      fields: [userWordProgress.wordId],
+      references: [words.id],
+    }),
+  }),
+);
 
 export const topicsRelations = relations(topics, ({ one }) => ({
-  creator: one(users, { fields: [topics.createdByUserId], references: [users.id] }),
+  creator: one(users, {
+    fields: [topics.createdByUserId],
+    references: [users.id],
+  }),
 }));
 
 export const aiUsageLogsRelations = relations(aiUsageLogs, ({ one }) => ({

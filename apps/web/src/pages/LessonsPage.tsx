@@ -1,7 +1,7 @@
 import { useNavigate } from "react-router-dom";
-import type { ApiError } from "@/lib/api";
-import { useLessons } from "@/features/lessons/hooks/useLessons";
 import { LessonCard } from "@/features/lessons/components/LessonCard";
+import { useLessons } from "@/features/lessons/hooks/useLessons";
+import type { ApiError } from "@/lib/api";
 
 export default function LessonsPage() {
   const { data: lessons = [], isLoading, error } = useLessons();
@@ -17,20 +17,27 @@ export default function LessonsPage() {
     return (
       <div className="space-y-1">
         <p className="text-destructive">Could not load lessons.</p>
-        <p className="text-sm text-muted-foreground">{(error as ApiError).message}</p>
+        <p className="text-sm text-muted-foreground">
+          {(error as ApiError).message}
+        </p>
       </div>
     );
   }
 
   if (lessons.length === 0) {
-    return <p className="text-muted-foreground">No lessons yet — check back soon.</p>;
+    return (
+      <p className="text-muted-foreground">No lessons yet — check back soon.</p>
+    );
   }
 
   return (
     <ul className="grid gap-4 sm:grid-cols-2">
       {lessons.map((lesson) => (
         <li key={lesson.id}>
-          <LessonCard lesson={lesson} onSelect={(id) => navigate(`/lessons/${id}`)} />
+          <LessonCard
+            lesson={lesson}
+            onSelect={(id) => navigate(`/lessons/${id}`)}
+          />
         </li>
       ))}
     </ul>
