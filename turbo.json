@@ -16,6 +16,9 @@
     "typecheck": {
       "dependsOn": ["^build"]
     },
-    "format": {}
+    "format": {},
+    "test": {
+      "dependsOn": ["^build"]
+    }
   }
 }

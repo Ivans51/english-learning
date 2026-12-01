@@ -1,4 +1,4 @@
-.PHONY: help install dev build check typecheck lint format clean db-generate db-migrate db-seed smoke dev-web dev-api
+.PHONY: help install dev build check typecheck lint format test test-watch clean db-generate db-migrate db-seed smoke dev-web dev-api
 
 help: ## Show available targets
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-16s %s\n", $$1, $$2}'
@@ -29,6 +29,12 @@ lint: ## Lint all workspaces (Biome)
 
 format: ## Format all workspaces (Biome)
 	pnpm format
+
+test: ## Run all tests (Vitest)
+	pnpm test
+
+test-watch: ## Run tests in watch mode
+	pnpm test:watch
 
 db-generate: ## Generate Drizzle migrations
 	pnpm --filter @english-learning/api db:generate

@@ -5,6 +5,8 @@
     "build": "turbo run build",
     "dev": "turbo run dev",
     "check": "biome check . && pnpm typecheck",
+    "test": "turbo run test",
+    "test:watch": "pnpm -r test:watch",
     "lint": "biome lint .",
     "format": "biome format --write .",
     "format:check": "biome format .",

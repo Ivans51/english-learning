@@ -8,6 +8,7 @@
 - Build all: `pnpm build` / `make build` (Turborepo). Single: `pnpm --filter @english-learning/<pkg> build`.
 - Typecheck: `pnpm typecheck` (turbo) or `make typecheck` (`pnpm -r typecheck`). Single: `pnpm --filter @english-learning/<pkg> typecheck`.
 - Lint: `pnpm lint` (Biome, whole monorepo) or `make lint`. Single: `pnpm --filter @english-learning/<pkg> lint`.
+- Test: `pnpm test` (turbo) or `pnpm -r test`. Single: `pnpm --filter @english-learning/<pkg> test`. Watch: `pnpm --filter @english-learning/<pkg> test:watch`.
 - Format: `pnpm format` (Biome, whole monorepo) or per-package `format`. Check only: `pnpm format:check`.
 - Check: `pnpm check` (Biome + `tsc --noEmit` for web/api/shared) or `make check`. Run this before pushing.
 - DB: `pnpm db:generate` / `pnpm db:migrate` / `pnpm db:seed` (or `make db-generate` / `make db-migrate` / `make db-seed`); all three delegate to `@english-learning/api`.
