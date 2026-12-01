@@ -1,7 +1,8 @@
+import { env } from "../config/env";
 import type { StorageClientConfig } from "./storage-client";
 
 /**
- * Neon Object Storage integration for audio/images.
+ * Neon Object Storage integration for audio/images (external-service adapter).
  *
  * Design: only object keys + public URLs are persisted in Postgres (e.g.
  * `lessons.audio_url`). Media files themselves live in Neon Object Storage and
@@ -13,10 +14,10 @@ import type { StorageClientConfig } from "./storage-client";
  */
 
 const config: StorageClientConfig = {
-  bucket: process.env.NEON_OBJECT_STORAGE_BUCKET ?? "",
-  accessKeyId: process.env.NEON_OBJECT_STORAGE_ACCESS_KEY_ID ?? "",
-  secretAccessKey: process.env.NEON_OBJECT_STORAGE_SECRET_ACCESS_KEY ?? "",
-  endpoint: process.env.NEON_OBJECT_STORAGE_ENDPOINT,
+  bucket: env.NEON_OBJECT_STORAGE_BUCKET ?? "",
+  accessKeyId: env.NEON_OBJECT_STORAGE_ACCESS_KEY_ID ?? "",
+  secretAccessKey: env.NEON_OBJECT_STORAGE_SECRET_ACCESS_KEY ?? "",
+  endpoint: env.NEON_OBJECT_STORAGE_ENDPOINT,
 };
 
 export function isStorageConfigured(): boolean {

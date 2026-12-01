@@ -1,13 +1,25 @@
 import { useNavigate } from "react-router-dom";
+import type { ApiError } from "@/lib/api";
 import { useLessons } from "@/features/lessons/hooks/useLessons";
 import { LessonCard } from "@/features/lessons/components/LessonCard";
 
 export default function LessonsPage() {
-  const { data: lessons = [], isLoading } = useLessons();
+  const { data: lessons = [], isLoading, error } = useLessons();
   const navigate = useNavigate();
 
   if (isLoading) {
     return <p>Loading lessons…</p>;
+  }
+
+  // A failed fetch is not an empty list. Without this branch a dead API or a
+  // 429 rendered "No lessons yet", hiding the actual problem.
+  if (error) {
+    return (
+      <div className="space-y-1">
+        <p className="text-destructive">Could not load lessons.</p>
+        <p className="text-sm text-muted-foreground">{(error as ApiError).message}</p>
+      </div>
+    );
   }
 
   if (lessons.length === 0) {

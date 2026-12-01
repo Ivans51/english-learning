@@ -1,0 +1,62 @@
+import type { TopicContent } from "@english-learning/shared";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+
+/**
+ * The generated explanation, rendered as cards: rule → examples → mistakes.
+ * This is exactly the shape `mistral-small-latest` is asked for, already
+ * validated by Zod on the server before it was stored.
+ */
+export function TopicExplanation({ content }: { content: TopicContent }) {
+  return (
+    <div className="space-y-4">
+      <p>{content.summary}</p>
+
+      {content.rules.length > 0 && (
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm">Rules</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <ol className="list-decimal space-y-1 pl-5 text-sm">
+              {content.rules.map((rule, i) => (
+                <li key={i}>{rule}</li>
+              ))}
+            </ol>
+          </CardContent>
+        </Card>
+      )}
+
+      {content.examples.length > 0 && (
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm">Examples</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            {content.examples.map((example, i) => (
+              <div key={i} className="rounded-md bg-muted/50 p-3 text-sm">
+                <p className="font-medium">{example.en}</p>
+                <p className="text-muted-foreground">{example.es}</p>
+                {example.note && <p className="mt-1 text-xs text-muted-foreground">{example.note}</p>}
+              </div>
+            ))}
+          </CardContent>
+        </Card>
+      )}
+
+      {content.commonMistakes.length > 0 && (
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm text-destructive">Common mistakes</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <ul className="list-disc space-y-1 pl-5 text-sm text-muted-foreground">
+              {content.commonMistakes.map((mistake, i) => (
+                <li key={i}>{mistake}</li>
+              ))}
+            </ul>
+          </CardContent>
+        </Card>
+      )}
+    </div>
+  );
+}

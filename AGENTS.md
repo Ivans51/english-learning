@@ -9,7 +9,8 @@
 - Typecheck: `pnpm typecheck` (turbo) or `make typecheck` (`pnpm -r typecheck`). Single: `pnpm --filter @english-learning/<pkg> typecheck`.
 - Lint: `pnpm lint` (turbo, web only) or `make lint`. Single: `pnpm --filter @english-learning/web lint`. API/shared have no lint script.
 - Format: `pnpm format` (root) or per-package `format`.
-- DB: `pnpm db:generate` / `pnpm db:migrate` (or `make db-generate` / `make db-migrate`); both delegate to `@english-learning/api`.
+- DB: `pnpm db:generate` / `pnpm db:migrate` / `pnpm db:seed` (or `make db-generate` / `make db-migrate` / `make db-seed`); all three delegate to `@english-learning/api`.
+- API smoke: `pnpm smoke` (or `make smoke`) — runs `apps/api/src/smoke.ts`, a script-level check of the API service layer against the seeded DB (creates and removes its own test user). Use it after touching `apps/api/src`.
 - Clean: `make clean`.
 
 There is no test suite or test script in this repo.

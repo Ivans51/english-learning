@@ -1,4 +1,8 @@
-import { pgTable, uuid, text, timestamp, integer } from "drizzle-orm/pg-core";
+import { boolean, integer, jsonb, pgTable, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import { relations } from "drizzle-orm";
+import type { TopicContent, WordExplanation } from "@english-learning/shared";
+
+// ─── Existing domain (PER-96) ───────────────────────────────────────────────
 
 export const lessons = pgTable("lessons", {
   id: uuid("id").defaultRandom().primaryKey(),
@@ -11,13 +15,139 @@ export const lessons = pgTable("lessons", {
 export const progress = pgTable("progress", {
   id: uuid("id").defaultRandom().primaryKey(),
   clerkUserId: text("clerk_user_id").notNull(),
-  lessonId: uuid("lesson_id").references(() => lessons.id).notNull(),
+  lessonId: uuid("lesson_id")
+    .references(() => lessons.id)
+    .notNull(),
   score: integer("score"),
   completedAt: timestamp("completed_at").defaultNow().notNull(),
 });
 
-export const profiles = pgTable("profiles", {
-  clerkUserId: text("clerk_user_id").primaryKey(),
-  streak: integer("streak").default(0).notNull(),
+// ─── Users ───────────────────────────────────────────────────────────────────
+// Clerk owns login, sessions and JWTs — this table only stores the profile
+// Clerk doesn't have (level, native language, daily goal). Replaces `profiles`.
+
+export const users = pgTable("users", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  clerkId: text("clerk_id").notNull().unique(),
+  displayName: text("display_name").notNull().default(""),
+  englishLevel: text("english_level").notNull().default("A1"),
+  nativeLanguage: text("native_language").notNull().default("es"),
+  dailyGoalWords: integer("daily_goal_words").notNull().default(10),
+  streak: integer("streak").notNull().default(0),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
+
+// ─── Categories ──────────────────────────────────────────────────────────────
+
+export const categories = pgTable("categories", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  slug: text("slug").notNull().unique(),
+  name: text("name").notNull(),
+  description: text("description"),
+});
+
+// ─── Words ───────────────────────────────────────────────────────────────────
+// `user_id` NULL = official catalog word (everyone sees it); a UUID = a word a
+// student registered (only they see it).
+
+export const words = pgTable("words", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  userId: uuid("user_id").references(() => users.id),
+  categoryId: uuid("category_id").references(() => categories.id),
+  term: text("term").notNull(),
+  translation: text("translation"),
+  phonetic: text("phonetic"),
+  audioUrl: text("audio_url"),
+  /** Mistral's explanation, generated once and then served from Neon. */
+  aiExplanation: jsonb("ai_explanation").$type<WordExplanation | null>(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+// ─── Per-student word state ──────────────────────────────────────────────────
+// Two students can hold different states for the same global word.
+
+export const userWordProgress = pgTable(
+  "user_word_progress",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id),
+    wordId: uuid("word_id")
+      .notNull()
+      .references(() => words.id),
+    status: text("status").notNull().default("new"), // new | learning | mastered
+    timesReviewed: integer("times_reviewed").notNull().default(0),
+    isFavorite: boolean("is_favorite").notNull().default(false),
+    lastReviewedAt: timestamp("last_reviewed_at"),
+  },
+  (table) => [uniqueIndex("user_word_progress_user_word_unique").on(table.userId, table.wordId)]
+);
+
+// ─── Grammar topics ──────────────────────────────────────────────────────────
+
+export const topics = pgTable("topics", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  slug: text("slug").notNull().unique(),
+  title: text("title").notNull(),
+  level: text("level").notNull().default("A1"),
+  summary: text("summary"),
+  /** Mistral's explanation, generated once and then served from Neon. */
+  contentAi: jsonb("content_ai").$type<TopicContent | null>(),
+  /** NULL = official topic; set when a student asks for a topic of their own. */
+  createdByUserId: uuid("created_by_user_id").references(() => users.id),
+});
+
+// ─── AI usage (free-tier guard) ──────────────────────────────────────────────
+
+export const aiUsageLogs = pgTable("ai_usage_logs", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  userId: uuid("user_id")
+    .notNull()
+    .references(() => users.id),
+  action: text("action").notNull(), // word | topic
+  model: text("model").notNull(),
+  tokensUsed: integer("tokens_used"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+// ─── Relations (lets services use db.query.* with joins) ─────────────────────
+
+export const lessonsRelations = relations(lessons, ({ many }) => ({
+  progress: many(progress),
+}));
+
+export const progressRelations = relations(progress, ({ one }) => ({
+  lesson: one(lessons, { fields: [progress.lessonId], references: [lessons.id] }),
+}));
+
+export const usersRelations = relations(users, ({ many }) => ({
+  words: many(words),
+  wordProgress: many(userWordProgress),
+  topics: many(topics),
+  aiUsageLogs: many(aiUsageLogs),
+}));
+
+export const categoriesRelations = relations(categories, ({ many }) => ({
+  words: many(words),
+}));
+
+export const wordsRelations = relations(words, ({ one, many }) => ({
+  owner: one(users, { fields: [words.userId], references: [users.id] }),
+  category: one(categories, { fields: [words.categoryId], references: [categories.id] }),
+  progress: many(userWordProgress),
+}));
+
+export const userWordProgressRelations = relations(userWordProgress, ({ one }) => ({
+  user: one(users, { fields: [userWordProgress.userId], references: [users.id] }),
+  word: one(words, { fields: [userWordProgress.wordId], references: [words.id] }),
+}));
+
+export const topicsRelations = relations(topics, ({ one }) => ({
+  creator: one(users, { fields: [topics.createdByUserId], references: [users.id] }),
+}));
+
+export const aiUsageLogsRelations = relations(aiUsageLogs, ({ one }) => ({
+  user: one(users, { fields: [aiUsageLogs.userId], references: [users.id] }),
+}));

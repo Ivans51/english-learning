@@ -1,4 +1,4 @@
-.PHONY: help install dev build typecheck lint clean db-generate db-migrate dev-web dev-api
+.PHONY: help install dev build typecheck lint clean db-generate db-migrate db-seed smoke dev-web dev-api
 
 help: ## Show available targets
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-16s %s\n", $$1, $$2}'
@@ -29,6 +29,12 @@ db-generate: ## Generate Drizzle migrations
 
 db-migrate: ## Apply Drizzle migrations
 	pnpm --filter @english-learning/api db:migrate
+
+db-seed: ## Seed categories, words and topics (idempotent)
+	pnpm --filter @english-learning/api db:seed
+
+smoke: ## Run the API service-layer smoke check
+	pnpm --filter @english-learning/api smoke
 
 clean: ## Remove build artifacts and node_modules
 	rm -rf node_modules apps/*/node_modules packages/*/node_modules

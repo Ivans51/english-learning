@@ -51,6 +51,9 @@ make db-migrate
 - `DATABASE_URL` — Neon PostgreSQL connection string (PostgreSQL + Neon serverless driver)
 - `NEON_OBJECT_STORAGE_BUCKET`, `NEON_OBJECT_STORAGE_ACCESS_KEY_ID`, `NEON_OBJECT_STORAGE_SECRET_ACCESS_KEY` — Neon Object Storage credentials
 - `CORS_ORIGIN` — Web origin allowed by the API (default `http://localhost:5173`)
+- `MISTRAL_API_KEY` — Mistral key for AI explanations. Optional: without it the API boots and cached content still works, but explain endpoints answer `503 AI_NOT_CONFIGURED`
+- `AI_DAILY_LIMIT` — max new AI generations per user per day (default `10`)
+- `RATE_LIMIT_WINDOW_MS` / `RATE_LIMIT_MAX` — per-IP rate limit window and cap (default `60000` / `60`; set `RATE_LIMIT_MAX=0` to disable)
 
 **apps/web/.env** (see `apps/web/.env.example`):
 
@@ -67,17 +70,30 @@ make db-migrate
 | `pnpm lint` | Lint all workspaces |
 | `pnpm typecheck` | Typecheck all workspaces |
 | `make db-generate` / `make db-migrate` | Drizzle migration workflow |
+| `make db-seed` | Seed categories, words and topics (idempotent) |
+| `make smoke` | Run the API service-layer smoke check (needs `DATABASE_URL`) |
 
 ## API endpoints
 
-| Method | Path | Auth | Body | Description |
-|---|---|---|---|---|
-| GET | `/api/health` | – | – | Health check, returns `{ ok: true }` |
-| GET | `/api/lessons` | JWT | – | List lessons |
-| GET | `/api/lessons/:id` | JWT | – | Lesson + audio URL |
-| POST | `/api/progress` | JWT | `submitAnswerSchema` | Submit answer, return next lesson |
-| GET | `/api/profile` | JWT | – | Profile / streak |
-| POST | `/api/media` | JWT | multipart: `file` (+ optional `key`) | Upload audio/image to Neon Object Storage, returns `{ key, url }` |
+All paths are relative to `/api`. Everything except `/health` requires a Clerk JWT.
+
+| Method | Path | Body | Description |
+|---|---|---|---|
+| GET | `/health` | – | Health check, returns `{ ok: true }` |
+| GET | `/lessons` | – | List lessons |
+| GET | `/lessons/:id` | – | Lesson + audio URL |
+| POST | `/progress` | `submitAnswerSchema` | Submit answer, return next lesson |
+| GET | `/profile` | – | Profile: `clerkUserId`, `streak`, level, daily goal |
+| PATCH | `/profile` | `updateProfileSchema` | Update display name, English level, daily goal |
+| GET | `/categories` | – | Word categories (Verbos frasales, Viajes…) |
+| GET | `/words?category=&q=` | – | Words (global + yours), filtered by category slug and search |
+| POST | `/words` | `createWordSchema` | Register a word for the signed-in user |
+| POST | `/words/:id/explain` | – | AI explanation, cache-first (Neon before Mistral) |
+| GET | `/topics` | – | Topic titles only — no explanation generated |
+| GET | `/topics/:slug` | – | Topic + explanation, generated and cached on first call |
+| POST | `/media` | multipart: `file` (+ optional `key`) | Upload audio/image to Neon Object Storage, returns `{ key, url }` |
+
+Errors always come back as `{ error, code }`. AI failures are `AI_NOT_CONFIGURED` (503, no key), `AI_QUOTA_EXCEEDED` (429) or `AI_FAILED` (502); a failed generation is never cached.
 
 Only media URLs are stored in Postgres (e.g. `lessons.audio_url`).
 
@@ -86,12 +102,20 @@ Only media URLs are stored in Postgres (e.g. `lessons.audio_url`).
 ```
 english-learning/
 ├── apps/
-│   ├── web/           # React + Vite frontend
-│   └── api/           # Hono + Drizzle backend
+│   ├── web/                # React + Vite frontend
+│   │   └── src/features/   # one folder per domain: .api.ts, hooks/, components/
+│   └── api/                # Hono + Drizzle backend
+│       └── src/
+│           ├── index.ts    # composition only: middleware, error contract, mounts
+│           ├── config/     # env.ts (Zod-validated env)
+│           ├── db/         # schema.ts, index.ts (getDb), seed.ts
+│           ├── lib/        # adapters: errors, mistral, storage, validate
+│           ├── middlewares/ # auth (requireAuth, withUser), rate-limit
+│           └── modules/    # health, lessons, progress, media, users,
+│                           # categories, words, topics, ai
 ├── packages/
-│   └── shared/        # Zod schemas + inferred types
-├── docs/
-├── specs/
+│   └── shared/             # Zod schemas + inferred types (both sides)
+├── docs/specs/
 ├── Makefile
 ├── turbo.json
 └── pnpm-workspace.yaml
