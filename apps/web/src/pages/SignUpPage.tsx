@@ -1,8 +1,9 @@
 import { SignUp } from "@clerk/react";
 import { ThemeToggle } from "@/components/shared/ThemeToggle";
-import { AuthSwitcher, hiddenFooter } from "@/features/auth/authShared";
+import { AuthSwitcher, useClerkAppearance } from "@/features/auth/authShared";
 
 export default function SignUpPage() {
+  const appearance = useClerkAppearance();
   return (
     <main className="mx-auto w-full max-w-md">
       <div className="mb-4 flex items-center justify-between">
@@ -13,7 +14,7 @@ export default function SignUpPage() {
         path="/sign-up"
         signInUrl="/sign-in"
         forceRedirectUrl="/"
-        appearance={hiddenFooter}
+        appearance={appearance}
         fallback={<p>Loading sign up…</p>}
       />
       <AuthSwitcher to="/sign-in" label="Already have an account? Sign in" />
