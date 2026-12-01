@@ -1,58 +1,112 @@
-import { Link, NavLink, Outlet } from "react-router-dom";
+import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import { useClerk } from "@clerk/react";
 import { useQueryClient } from "@tanstack/react-query";
-import { APP_NAME } from "@english-learning/shared";
-import { Button } from "@/components/ui/button";
-import { ThemeToggle } from "@/components/shared/ThemeToggle";
 import { Logo } from "@/components/shared/Logo";
+import { BookOpen, FileText, Languages, User } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import {
+  Sidebar,
+  SidebarContent,
+  SidebarFooter,
+  SidebarGroup,
+  SidebarGroupContent,
+  SidebarGroupLabel,
+  SidebarHeader,
+  SidebarInset,
+  SidebarMenu,
+  SidebarMenuButton,
+  SidebarMenuItem,
+  SidebarProvider,
+  SidebarTrigger,
+} from "@/components/ui/sidebar";
+import { ThemeToggle } from "@/components/shared/ThemeToggle";
+import { TooltipProvider } from "@/components/ui/tooltip";
 
 const NAV_ITEMS = [
-  { to: "/", label: "Lessons" },
-  { to: "/words", label: "Words" },
-  { to: "/topics", label: "Topics" },
-  { to: "/profile", label: "Profile" },
+  { to: "/", label: "Lessons", icon: BookOpen },
+  { to: "/words", label: "Words", icon: Languages },
+  { to: "/topics", label: "Topics", icon: FileText },
+  { to: "/profile", label: "Profile", icon: User },
 ];
 
-const navClass = ({ isActive }: { isActive: boolean }) =>
-  `rounded-md px-2 py-1 transition ${
-    isActive ? "bg-muted font-medium" : "text-muted-foreground hover:bg-muted hover:text-foreground"
-  }`;
-
-/** App shell: logo/header on top, routed page content below. */
+/** App shell: vertical sidebar navigation + routed page content. */
 export function AppLayout() {
   const { signOut } = useClerk();
   const queryClient = useQueryClient();
+  const location = useLocation();
 
   const handleSignOut = async () => {
     queryClient.clear();
     await signOut();
   };
 
+  const isActive = (to: string) =>
+    to === "/" ? location.pathname === "/" : location.pathname.startsWith(to);
+
   return (
-    <div className="mx-auto flex min-h-screen w-full max-w-3xl flex-col gap-6 px-4 py-6">
-      <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        <Link to="/" className="flex items-center gap-2 font-semibold text-foreground">
-          <Logo className="h-6 w-auto" />
-        </Link>
+    <TooltipProvider>
+      <SidebarProvider defaultOpen style={{ "--sidebar-width": "16rem" } as any}>
+        <Sidebar collapsible="offcanvas" variant="sidebar">
+          <SidebarHeader className="p-4">
+            <SidebarMenu>
+              <SidebarMenuItem>
+                <Link to="/" className="block w-full">
+                  <Logo className="h-auto w-32" />
+                </Link>
+              </SidebarMenuItem>
+            </SidebarMenu>
+          </SidebarHeader>
 
-        <nav className="order-3 flex w-full items-center gap-1 text-sm sm:order-2 sm:w-auto">
-          {NAV_ITEMS.map((item) => (
-            <NavLink key={item.to} to={item.to} end={item.to === "/"} className={navClass}>
-              {item.label}
-            </NavLink>
-          ))}
-        </nav>
+          <SidebarContent>
+            <SidebarGroup>
+              <SidebarGroupLabel>Navigation</SidebarGroupLabel>
+              <SidebarGroupContent>
+                <SidebarMenu>
+                  {NAV_ITEMS.map((item) => (
+                    <SidebarMenuItem key={item.to}>
+                      <SidebarMenuButton
+                        asChild
+                        isActive={isActive(item.to)}
+                        tooltip={item.label}
+                      >
+                        <NavLink
+                          to={item.to}
+                          end={item.to === "/"}
+                          className="flex items-center gap-2"
+                        >
+                          <item.icon className="size-4" />
+                          <span>{item.label}</span>
+                        </NavLink>
+                      </SidebarMenuButton>
+                    </SidebarMenuItem>
+                  ))}
+                </SidebarMenu>
+              </SidebarGroupContent>
+            </SidebarGroup>
+          </SidebarContent>
 
-        <div className="order-2 flex items-center gap-2 sm:order-3">
-          <ThemeToggle />
-          <Button variant="outline" size="sm" onClick={() => void handleSignOut()}>
-            Log out
-          </Button>
-        </div>
-      </header>
-      <main className="flex-1">
-        <Outlet />
-      </main>
-    </div>
+          <SidebarFooter>
+            <p className="px-2 text-xs text-muted-foreground">English Learning</p>
+          </SidebarFooter>
+        </Sidebar>
+
+        <SidebarInset>
+          <header className="flex h-14 shrink-0 items-center gap-2 border-b px-4">
+            <SidebarTrigger />
+            <div className="ml-auto flex items-center gap-2">
+              <ThemeToggle />
+              <Button variant="outline" size="sm" onClick={() => void handleSignOut()}>
+                Log out
+              </Button>
+            </div>
+          </header>
+          <main className="flex-1 p-4 md:p-6">
+            <div className="mx-auto w-full max-w-3xl">
+              <Outlet />
+            </div>
+          </main>
+        </SidebarInset>
+      </SidebarProvider>
+    </TooltipProvider>
   );
 }
