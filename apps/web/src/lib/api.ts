@@ -1,3 +1,4 @@
+import * as Sentry from "@sentry/react";
 export const API = import.meta.env.VITE_API_URL ?? "";
 
 export interface ApiError extends Error {
@@ -21,7 +22,15 @@ export async function apiFetch(
 ): Promise<Response> {
   const headers = new Headers(init.headers);
   if (token) headers.set("Authorization", `Bearer ${token}`);
-  const res = await fetch(`${API}${path}`, { ...init, headers });
+  let res: Response;
+  try {
+    res = await fetch(`${API}${path}`, { ...init, headers });
+  } catch (err) {
+    Sentry.captureException(err, {
+      extra: { path, method: init.method ?? "GET" },
+    });
+    throw err;
+  }
   if (!res.ok) {
     const err = new Error(`${res.status} ${res.statusText}`) as ApiError;
     err.status = res.status;
@@ -33,6 +42,11 @@ export async function apiFetch(
     // Prefer the server's own message ("You already have this word") over the
     // bare status line ("409 Conflict") — that is what reaches the UI.
     if (body?.error) err.message = body.error;
+    if (res.status >= 500) {
+      Sentry.captureException(err, {
+        extra: { path, status: res.status, code: err.code },
+      });
+    }
     throw err;
   }
   return res;

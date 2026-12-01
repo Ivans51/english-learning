@@ -9,6 +9,7 @@ import { getDb } from "../../db";
 import { aiUsageLogs } from "../../db/schema";
 import { quotaExceededError } from "../../lib/errors";
 import { completeJson, MISTRAL_MODEL } from "../../lib/mistral";
+import { captureException } from "../../lib/sentry";
 import { topicSystemPrompt, wordSystemPrompt } from "./ai.prompts";
 import { topicContentSchema, wordExplanationSchema } from "./ai.schemas";
 
@@ -58,6 +59,7 @@ async function recordUsage(
         tokensUsed: tokens ?? null,
       });
   } catch (err) {
+    captureException(err, { stage: "ai.recordUsage" });
     console.error("failed to record ai usage:", err);
   }
 }

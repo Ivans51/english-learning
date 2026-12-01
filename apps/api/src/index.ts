@@ -6,6 +6,7 @@ import { secureHeaders } from "hono/secure-headers";
 import type { ContentfulStatusCode } from "hono/utils/http-status";
 import { env } from "./config/env";
 import { HttpError } from "./lib/errors";
+import { captureException, initSentry } from "./lib/sentry";
 import { requireAuth } from "./middlewares/auth.middleware";
 import { rateLimit } from "./middlewares/rate-limit";
 import { routes as categoryRoutes } from "./modules/categories/categories.routes";
@@ -22,6 +23,8 @@ import { routes as wordRoutes } from "./modules/words/words.routes";
  * route mounts. Domain logic lives in `modules/`, external services in `lib/`
  * and `db/`.
  */
+initSentry();
+
 const app = new Hono();
 
 // ─── 1. Cross-cutting middleware ─────────────────────────────────────────────
@@ -51,11 +54,13 @@ app.use("/api/*", requireAuth);
 // ─── 2. Error contract: { error, code } everywhere ───────────────────────────
 app.onError((err, c) => {
   if (err instanceof HttpError) {
+    if (err.status >= 500) captureException(err, { path: c.req.path });
     return c.json(
       { error: err.message, code: err.code },
       err.status as ContentfulStatusCode,
     );
   }
+  captureException(err, { path: c.req.path });
   console.error("unhandled error:", err);
   return c.json(
     { error: "Internal server error", code: "INTERNAL_ERROR" },

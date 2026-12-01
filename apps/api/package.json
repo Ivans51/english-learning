@@ -25,6 +25,7 @@
     "@hono/zod-validator": "^0.9.1",
     "@mistralai/mistralai": "^4.0.0",
     "@neondatabase/serverless": "^1.2.2",
+    "@sentry/node": "^11.21.0",
     "dotenv": "^16.4.0",
     "drizzle-orm": "^0.45.4",
     "hono": "^4.13.23",

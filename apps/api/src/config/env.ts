@@ -33,6 +33,11 @@ const envSchema = z.object({
   /** Free-tier guard: max new AI generations per user per day. */
   AI_DAILY_LIMIT: z.coerce.number().int().positive().default(10),
 
+  // Sentry (optional error tracking)
+  SENTRY_DSN: optionalString,
+  SENTRY_ENVIRONMENT: optionalString,
+  SENTRY_TRACES_SAMPLE_RATE: z.coerce.number().min(0).max(1).default(0),
+
   // Neon Object Storage (media)
   NEON_OBJECT_STORAGE_BUCKET: optionalString,
   NEON_OBJECT_STORAGE_ACCESS_KEY_ID: optionalString,

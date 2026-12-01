@@ -62,6 +62,28 @@ make db-migrate
 - `VITE_CLERK_PUBLISHABLE_KEY` — Clerk publishable key
 - `VITE_API_URL` — Backend base URL (default `http://localhost:3000`)
 
+## Observability (PER-103)
+
+Free-tier tooling only; every piece is optional and gated on env vars, so the
+app boots with zero config.
+
+- **Sentry** (free Developer plan): set `SENTRY_DSN` (API) and
+  `VITE_SENTRY_DSN` (web). Unhandled errors, React render crashes and Mistral
+  JSON/schema failures are captured with file/line and emailed; 4xx/expected
+  `HttpError`s are dropped to protect the 5k-error monthly quota.
+  `SENTRY_TRACES_SAMPLE_RATE` defaults to `0`.
+- **Uptime**: `GET /api/health` runs `SELECT 1` against Neon and returns
+  `{ status, db }` (`connected` / `not_configured` / `disconnected` → 503).
+  Point a free UptimeRobot monitor at it (expect HTTP 200 + keyword
+  `connected`) for downtime alerts.
+- **Mistral cost/quota**: `ai_usage_logs` records `userId, action, model,
+  tokensUsed` per generation. Query Neon directly, e.g.
+  `SELECT date_trunc('day', created_at) AS day, action, model, count(*) AS
+  generations, sum(tokens_used) AS tokens FROM ai_usage_logs GROUP BY 1,2,3
+  ORDER BY 1 DESC;`
+- **Vercel Web Analytics** (free Hobby): mounted in the web bundle; records
+  page views automatically on the deployed Vercel URL.
+
 ## Scripts
 
 | Command                                | Description                                                  |
