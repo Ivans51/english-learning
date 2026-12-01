@@ -1,10 +1,14 @@
 import { SignIn } from "@clerk/react";
 import { AuthSwitcher, hiddenFooter } from "@/features/auth/authShared";
+import { ThemeToggle } from "@/components/shared/ThemeToggle";
 
 export default function SignInPage() {
   return (
     <main className="mx-auto w-full max-w-md">
-      <h2 className="mb-4 text-xl font-semibold">Sign in</h2>
+      <div className="mb-4 flex items-center justify-between">
+        <h2 className="text-xl font-semibold">Sign in</h2>
+        <ThemeToggle />
+      </div>
       <SignIn
         path="/sign-in"
         signUpUrl="/sign-up"
