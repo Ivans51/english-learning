@@ -4,6 +4,7 @@ import { BrowserRouter, useNavigate } from "react-router-dom";
 import { ClerkProvider } from "@clerk/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import App from "./App";
+import "./index.css";
 
 const queryClient = new QueryClient();
 

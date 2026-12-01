@@ -1,5 +1,3 @@
-import type { Lesson } from "@english-learning/shared";
-
 export const API = import.meta.env.VITE_API_URL ?? "http://localhost:3000";
 
 export interface ApiError extends Error {
@@ -15,6 +13,7 @@ async function apiJson(res: Response): Promise<unknown> {
   }
 }
 
+/** Generic JSON fetch client: adds the auth token and normalizes errors to ApiError. */
 export async function apiFetch(
   path: string,
   token: string | null,
@@ -31,20 +30,6 @@ export async function apiFetch(
     throw err;
   }
   return res;
-}
-
-export async function getLessons(token: string | null): Promise<Lesson[]> {
-  const res = await apiFetch("/api/lessons", token);
-  return (await res.json()) as Lesson[];
-}
-
-export async function submitAnswer(lessonId: string, answer: string, token: string | null) {
-  const res = await apiFetch("/api/progress", token, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ lessonId, answer }),
-  });
-  return (await res.json()) as { ok: boolean; nextLesson: Lesson | null };
 }
 
 export async function getProfile(token: string | null): Promise<{ clerkUserId: string; streak: number }> {

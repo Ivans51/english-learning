@@ -1,10 +1,10 @@
 import { SignUp } from "@clerk/react";
-import { AuthSwitcher, hiddenFooter } from "./authShared";
+import { AuthSwitcher, hiddenFooter } from "@/features/auth/authShared";
 
-export default function SignUpView() {
+export default function SignUpPage() {
   return (
-    <main style={{ padding: 24, maxWidth: 420, margin: "0 auto" }}>
-      <h1 style={{ marginBottom: 16 }}>Sign up</h1>
+    <main className="mx-auto w-full max-w-md">
+      <h2 className="mb-4 text-xl font-semibold">Sign up</h2>
       <SignUp
         path="/sign-up"
         signInUrl="/sign-in"

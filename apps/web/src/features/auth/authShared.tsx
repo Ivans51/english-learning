@@ -5,8 +5,8 @@ export const hiddenFooter = { elements: { footerAction: { display: "none" } } };
 
 export function AuthSwitcher({ to, label }: { to: string; label: string }) {
   return (
-    <p style={{ marginTop: 16, textAlign: "center" }}>
-      <Link to={to} style={{ color: "#2563eb" }}>
+    <p className="mt-4 text-center">
+      <Link to={to} className="text-primary underline-offset-4 hover:underline">
         {label}
       </Link>
     </p>
