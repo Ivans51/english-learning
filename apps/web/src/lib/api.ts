@@ -1,4 +1,4 @@
-import type { Lesson, SubmitAnswer } from "@english-learning/shared";
+import type { Lesson } from "@english-learning/shared";
 
 export const API = import.meta.env.VITE_API_URL ?? "http://localhost:3000";
 
