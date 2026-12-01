@@ -1,5 +1,5 @@
 import type { TopicContent, WordExplanation } from "@english-learning/shared";
-import { relations } from "drizzle-orm";
+import { relations, sql } from "drizzle-orm";
 import {
   boolean,
   integer,
@@ -54,24 +54,38 @@ export const categories = pgTable("categories", {
   slug: text("slug").notNull().unique(),
   name: text("name").notNull(),
   description: text("description"),
+  icon: text("icon"),
+  sortOrder: integer("sort_order").notNull().default(0),
 });
 
 // ─── Words ───────────────────────────────────────────────────────────────────
 // `user_id` NULL = official catalog word (everyone sees it); a UUID = a word a
 // student registered (only they see it).
 
-export const words = pgTable("words", {
-  id: uuid("id").defaultRandom().primaryKey(),
-  userId: uuid("user_id").references(() => users.id),
-  categoryId: uuid("category_id").references(() => categories.id),
-  term: text("term").notNull(),
-  translation: text("translation"),
-  phonetic: text("phonetic"),
-  audioUrl: text("audio_url"),
-  /** Mistral's explanation, generated once and then served from Neon. */
-  aiExplanation: jsonb("ai_explanation").$type<WordExplanation | null>(),
-  createdAt: timestamp("created_at").defaultNow().notNull(),
-});
+export const words = pgTable(
+  "words",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    userId: uuid("user_id").references(() => users.id),
+    categoryId: uuid("category_id").references(() => categories.id),
+    term: text("term").notNull(),
+    translation: text("translation"),
+    phonetic: text("phonetic"),
+    audioUrl: text("audio_url"),
+    /** CEFR level A1..C2, optional. */
+    level: text("level"),
+    /** Curated display order within the catalog. */
+    sortOrder: integer("sort_order").notNull().default(0),
+    /** Mistral's explanation, generated once and then served from Neon. */
+    aiExplanation: jsonb("ai_explanation").$type<WordExplanation | null>(),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex("words_global_category_term_unique")
+      .on(table.categoryId, table.term)
+      .where(sql`${table.userId} IS NULL`),
+  ],
+);
 
 // ─── Per-student word state ──────────────────────────────────────────────────
 // Two students can hold different states for the same global word.

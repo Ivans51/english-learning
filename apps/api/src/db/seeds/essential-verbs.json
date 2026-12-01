@@ -1,0 +1,86 @@
+[
+  {
+    "term": "make",
+    "translation": "hacer / fabricar",
+    "phonetic": "/meɪk/",
+    "level": "A1",
+    "sortOrder": 1
+  },
+  {
+    "term": "do",
+    "translation": "hacer (actividades)",
+    "phonetic": "/duː/",
+    "level": "A1",
+    "sortOrder": 2
+  },
+  {
+    "term": "take",
+    "translation": "tomar / llevar",
+    "phonetic": "/teɪk/",
+    "level": "A1",
+    "sortOrder": 3
+  },
+  {
+    "term": "know",
+    "translation": "saber / conocer",
+    "phonetic": "/noʊ/",
+    "level": "A1",
+    "sortOrder": 4
+  },
+  {
+    "term": "think",
+    "translation": "pensar",
+    "phonetic": "/θɪŋk/",
+    "level": "A1",
+    "sortOrder": 5
+  },
+  {
+    "term": "get",
+    "translation": "obtener / conseguir",
+    "phonetic": "/ɡet/",
+    "level": "A1",
+    "sortOrder": 6
+  },
+  {
+    "term": "go",
+    "translation": "ir",
+    "phonetic": "/ɡoʊ/",
+    "level": "A1",
+    "sortOrder": 7
+  },
+  {
+    "term": "come",
+    "translation": "venir",
+    "phonetic": "/kʌm/",
+    "level": "A1",
+    "sortOrder": 8
+  },
+  {
+    "term": "see",
+    "translation": "ver",
+    "phonetic": "/siː/",
+    "level": "A1",
+    "sortOrder": 9
+  },
+  {
+    "term": "want",
+    "translation": "querer",
+    "phonetic": "/wɑːnt/",
+    "level": "A1",
+    "sortOrder": 10
+  },
+  {
+    "term": "need",
+    "translation": "necesitar",
+    "phonetic": "/niːd/",
+    "level": "A1",
+    "sortOrder": 11
+  },
+  {
+    "term": "use",
+    "translation": "usar / utilizar",
+    "phonetic": "/juːz/",
+    "level": "A1",
+    "sortOrder": 12
+  }
+]

@@ -1,0 +1,93 @@
+[
+  {
+    "term": "one",
+    "translation": "uno",
+    "phonetic": "/wʌn/",
+    "level": "A1",
+    "sortOrder": 1
+  },
+  {
+    "term": "two",
+    "translation": "dos",
+    "phonetic": "/tuː/",
+    "level": "A1",
+    "sortOrder": 2
+  },
+  {
+    "term": "three",
+    "translation": "tres",
+    "phonetic": "/θriː/",
+    "level": "A1",
+    "sortOrder": 3
+  },
+  {
+    "term": "four",
+    "translation": "cuatro",
+    "phonetic": "/fɔːr/",
+    "level": "A1",
+    "sortOrder": 4
+  },
+  {
+    "term": "five",
+    "translation": "cinco",
+    "phonetic": "/faɪv/",
+    "level": "A1",
+    "sortOrder": 5
+  },
+  {
+    "term": "six",
+    "translation": "seis",
+    "phonetic": "/sɪks/",
+    "level": "A1",
+    "sortOrder": 6
+  },
+  {
+    "term": "seven",
+    "translation": "siete",
+    "phonetic": "/ˈsev.ən/",
+    "level": "A1",
+    "sortOrder": 7
+  },
+  {
+    "term": "eight",
+    "translation": "ocho",
+    "phonetic": "/eɪt/",
+    "level": "A1",
+    "sortOrder": 8
+  },
+  {
+    "term": "nine",
+    "translation": "nueve",
+    "phonetic": "/naɪn/",
+    "level": "A1",
+    "sortOrder": 9
+  },
+  {
+    "term": "ten",
+    "translation": "diez",
+    "phonetic": "/ten/",
+    "level": "A1",
+    "sortOrder": 10
+  },
+  {
+    "term": "twenty",
+    "translation": "veinte",
+    "phonetic": "/ˈtwen.ti/",
+    "level": "A1",
+    "sortOrder": 11
+  },
+  {
+    "term": "hundred",
+    "translation": "cien / cientos",
+    "phonetic": "/ˈhʌn.drəd/",
+    "level": "A1",
+    "sortOrder": 12
+  },
+  {
+    "term": "thousand",
+    "translation": "mil",
+    "phonetic": "/ˈθaʊ.zənd/",
+    "level": "A2",
+    "sortOrder": 13
+  }
+]

@@ -1,0 +1,112 @@
+[
+  {
+    "term": "give up",
+    "translation": "rendirse / dejar de intentarlo",
+    "phonetic": "/ɡɪv ʌp/",
+    "level": "B1",
+    "sortOrder": 1,
+    "aiExplanation": {
+      "definition": "Dejar de intentar algo; renunciar.",
+      "partOfSpeech": "phrasal verb",
+      "examples": [
+        {
+          "en": "Don't give up — you're almost there.",
+          "es": "No lo des por perdido, ya casi lo tienes.",
+          "note": "Se anima a alguien que está a punto de abandonar."
+        }
+      ],
+      "usageNotes": ["Con verbos: give up + -ing."],
+      "commonMistakes": ["'Give up' no significa 'give in'."]
+    }
+  },
+  {
+    "term": "look after",
+    "translation": "cuidar de",
+    "phonetic": "/lʊk ˈɑːftə/",
+    "level": "B1",
+    "sortOrder": 2,
+    "aiExplanation": {
+      "definition": "Encargarse de alguien o algo; cuidar.",
+      "partOfSpeech": "phrasal verb",
+      "examples": [
+        {
+          "en": "Can you look after my dog this weekend?",
+          "es": "¿Puedes cuidar a mi perro este fin de semana?",
+          "note": "Se usa para pedir un favor."
+        }
+      ],
+      "usageNotes": ["Inseparable: se dice 'look after the kids'."],
+      "commonMistakes": ["No es 'look for' (buscar)."]
+    }
+  },
+  {
+    "term": "hang out",
+    "translation": "pasar el rato, quedar",
+    "phonetic": "/hæŋ aʊt/",
+    "level": "B1",
+    "sortOrder": 3
+  },
+  {
+    "term": "look for",
+    "translation": "buscar",
+    "phonetic": "/lʊk fɔːr/",
+    "level": "A2",
+    "sortOrder": 4
+  },
+  {
+    "term": "wake up",
+    "translation": "despertarse",
+    "phonetic": "/weɪk ʌp/",
+    "level": "A1",
+    "sortOrder": 5
+  },
+  {
+    "term": "turn on",
+    "translation": "encender",
+    "phonetic": "/tɜːrn ɒn/",
+    "level": "A1",
+    "sortOrder": 6
+  },
+  {
+    "term": "turn off",
+    "translation": "apagar",
+    "phonetic": "/tɜːrn ɒf/",
+    "level": "A1",
+    "sortOrder": 7
+  },
+  {
+    "term": "give in",
+    "translation": "ceder ante la presión",
+    "phonetic": "/ɡɪv ɪn/",
+    "level": "B2",
+    "sortOrder": 8
+  },
+  {
+    "term": "look up",
+    "translation": "buscar (en diccionario)",
+    "phonetic": "/lʊk ʌp/",
+    "level": "B1",
+    "sortOrder": 9
+  },
+  {
+    "term": "put off",
+    "translation": "posponer",
+    "phonetic": "/pʊt ɒf/",
+    "level": "B1",
+    "sortOrder": 10
+  },
+  {
+    "term": "find out",
+    "translation": "descubrir / averiguar",
+    "phonetic": "/faɪnd aʊt/",
+    "level": "B1",
+    "sortOrder": 11
+  },
+  {
+    "term": "carry on",
+    "translation": "continuar",
+    "phonetic": "/ˈkær.i ɒn/",
+    "level": "B1",
+    "sortOrder": 12
+  }
+]

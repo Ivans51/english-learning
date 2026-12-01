@@ -1,4 +1,5 @@
-import type { Word, WordExplanation } from "@english-learning/shared";
+import type { Word } from "@english-learning/shared";
+import { useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -16,13 +17,30 @@ export function WordCard({
   isExplaining?: boolean;
   onExplain?: (wordId: string) => void;
 }) {
+  const [speaking, setSpeaking] = useState(false);
+  const isGlobal = word.userId === null;
+
+  const speak = () => {
+    if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
+    const utterance = new SpeechSynthesisUtterance(word.term);
+    utterance.lang = "en-US";
+    setSpeaking(true);
+    utterance.onend = () => setSpeaking(false);
+    utterance.onerror = () => setSpeaking(false);
+    window.speechSynthesis.cancel();
+    window.speechSynthesis.speak(utterance);
+  };
+
   return (
     <Card>
       <CardHeader className="flex-row items-center justify-between space-y-0">
         <CardTitle className="text-base">{word.term}</CardTitle>
-        <Badge variant={word.userId ? "outline" : "secondary"}>
-          {word.category?.name ?? (word.userId ? "My word" : "Catalog")}
-        </Badge>
+        <div className="flex items-center gap-2">
+          {word.level && <Badge variant="outline">{word.level}</Badge>}
+          <Badge variant={isGlobal ? "secondary" : "outline"}>
+            {isGlobal ? "Catalog" : "Personal"}
+          </Badge>
+        </div>
       </CardHeader>
       <CardContent className="space-y-3">
         <div>
@@ -32,17 +50,47 @@ export function WordCard({
           )}
         </div>
 
-        {word.aiExplanation ? (
-          <WordExplanationBlock explanation={word.aiExplanation} />
-        ) : (
+        {word.progress && (
+          <div className="flex flex-wrap gap-2 text-xs">
+            <Badge variant={word.progress.isFavorite ? "default" : "outline"}>
+              {word.progress.isFavorite ? "Favorite" : "Not favorite"}
+            </Badge>
+            <Badge
+              variant={
+                word.progress.status === "mastered"
+                  ? "default"
+                  : word.progress.status === "learning"
+                    ? "secondary"
+                    : "outline"
+              }
+            >
+              {word.progress.status}
+            </Badge>
+          </div>
+        )}
+
+        <div className="flex flex-wrap gap-2">
           <Button
             variant="outline"
             size="sm"
-            disabled={isExplaining}
-            onClick={() => onExplain?.(word.id)}
+            onClick={speak}
+            disabled={speaking}
           >
-            {isExplaining ? "Explaining…" : "Explain with AI"}
+            {speaking ? "Speaking…" : "🔊 Listen"}
           </Button>
+          {!word.aiExplanation && (
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={isExplaining}
+              onClick={() => onExplain?.(word.id)}
+            >
+              {isExplaining ? "Explaining…" : "Explain with AI"}
+            </Button>
+          )}
+        </div>
+        {word.aiExplanation && (
+          <WordExplanationBlock explanation={word.aiExplanation} />
         )}
       </CardContent>
     </Card>
@@ -52,7 +100,7 @@ export function WordCard({
 function WordExplanationBlock({
   explanation,
 }: {
-  explanation: WordExplanation;
+  explanation: NonNullable<Word["aiExplanation"]>;
 }) {
   return (
     <div className="space-y-3 border-t pt-3 text-sm">

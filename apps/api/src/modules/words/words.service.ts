@@ -7,13 +7,14 @@ import type {
 import { levelSchema } from "@english-learning/shared";
 import { and, asc, eq, ilike, isNull, or, type SQL, sql } from "drizzle-orm";
 import { getDb } from "../../db";
-import { categories, words } from "../../db/schema";
+import { categories, userWordProgress, words } from "../../db/schema";
 import { HttpError } from "../../lib/errors";
 import { generateWordExplanation } from "../ai/ai.service";
 import type { UserRow } from "../users/users.service";
 
 type WordRow = typeof words.$inferSelect;
 type CategoryRow = typeof categories.$inferSelect;
+type ProgressRow = typeof userWordProgress.$inferSelect;
 
 const toLevel = (value: string): Level =>
   levelSchema.safeParse(value).success ? (value as Level) : "A1";
@@ -25,7 +26,11 @@ const canSee = (row: WordRow, userId: string) =>
 /** `%` and `_` are LIKE wildcards — escape them so a search stays literal. */
 const escapeLike = (value: string) => value.replace(/[\\%_]/g, "\\$&");
 
-function toPublicWord(row: WordRow, category: CategoryRow | null): Word {
+function toPublicWord(
+  row: WordRow,
+  category: CategoryRow | null,
+  progress: ProgressRow | null,
+): Word {
   return {
     id: row.id,
     term: row.term,
@@ -39,9 +44,21 @@ function toPublicWord(row: WordRow, category: CategoryRow | null): Word {
           slug: category.slug,
           name: category.name,
           description: category.description,
+          icon: category.icon,
+          sortOrder: category.sortOrder,
         }
       : null,
     userId: row.userId,
+    level: levelSchema.safeParse(row.level ?? "").success
+      ? (row.level as Level)
+      : null,
+    sortOrder: row.sortOrder,
+    progress: progress
+      ? {
+          status: progress.status as "new" | "learning" | "mastered",
+          isFavorite: progress.isFavorite,
+        }
+      : null,
     aiExplanation: row.aiExplanation ?? null,
     createdAt: row.createdAt.toISOString(),
   };
@@ -59,12 +76,22 @@ async function findWordWithCategory(id: string) {
 /** Words the caller may see, optionally narrowed by category slug and search. */
 export async function listWords(
   user: UserRow,
-  query: WordsQuery,
+  query: Partial<WordsQuery>,
 ): Promise<Word[]> {
   const db = getDb();
-  const conditions: (SQL | undefined)[] = [
-    or(isNull(words.userId), eq(words.userId, user.id)),
-  ];
+  const scope = query.scope ?? "all";
+  const page = query.page ?? 1;
+  const limit = query.limit ?? 50;
+
+  const conditions: (SQL | undefined)[] = [];
+
+  if (scope === "official") {
+    conditions.push(isNull(words.userId));
+  } else if (scope === "mine") {
+    conditions.push(eq(words.userId, user.id));
+  } else {
+    conditions.push(or(isNull(words.userId), eq(words.userId, user.id)));
+  }
 
   if (query.category) {
     const [category] = await db
@@ -83,13 +110,28 @@ export async function listWords(
   }
 
   const rows = await db
-    .select({ word: words, category: categories })
+    .select({ word: words, category: categories, progress: userWordProgress })
     .from(words)
     .leftJoin(categories, eq(words.categoryId, categories.id))
+    .leftJoin(
+      userWordProgress,
+      and(
+        eq(userWordProgress.wordId, words.id),
+        eq(userWordProgress.userId, user.id),
+      ),
+    )
     .where(and(...conditions))
-    .orderBy(asc(words.term));
+    .orderBy(
+      asc(sql`COALESCE(${categories.sortOrder}, 999999)`),
+      asc(words.sortOrder),
+      asc(words.term),
+    )
+    .limit(limit)
+    .offset((page - 1) * limit);
 
-  return rows.map(({ word, category }) => toPublicWord(word, category));
+  return rows.map(({ word, category, progress }) =>
+    toPublicWord(word, category, progress ?? null),
+  );
 }
 
 /** "Registrar palabras": the word belongs to the student who registers it. */
@@ -129,13 +171,17 @@ export async function registerWord(
       term,
       translation: input.translation?.trim() || null,
       phonetic: input.phonetic?.trim() || null,
+      level: input.level ?? null,
+      sortOrder: input.sortOrder ?? 0,
     })
     .returning();
   if (!created) throw new HttpError(500, "INTERNAL", "Word could not be saved");
 
   const found = await findWordWithCategory(created.id);
   if (!found) throw new HttpError(500, "INTERNAL", "Word could not be loaded");
-  return toPublicWord(found.word, found.category);
+
+  // attach progress (none yet for a freshly registered word)
+  return toPublicWord(found.word, found.category, null);
 }
 
 /**
@@ -150,7 +196,18 @@ export async function explainWord(
   if (!found || !canSee(found.word, user.id)) {
     throw new HttpError(404, "NOT_FOUND", "Word not found");
   }
-  if (found.word.aiExplanation) return toPublicWord(found.word, found.category);
+  const [progress] = await getDb()
+    .select()
+    .from(userWordProgress)
+    .where(
+      and(
+        eq(userWordProgress.wordId, wordId),
+        eq(userWordProgress.userId, user.id),
+      ),
+    );
+
+  if (found.word.aiExplanation)
+    return toPublicWord(found.word, found.category, progress ?? null);
 
   const explanation = await generateWordExplanation({
     userId: user.id,
@@ -168,5 +225,6 @@ export async function explainWord(
   return toPublicWord(
     { ...found.word, aiExplanation: explanation },
     found.category,
+    progress ?? null,
   );
 }

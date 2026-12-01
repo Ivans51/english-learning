@@ -1,226 +1,38 @@
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import type { TopicContent, WordExplanation } from "@english-learning/shared";
-import { isNull, sql } from "drizzle-orm";
+import { sql } from "drizzle-orm";
 import { db, getDb } from "./index";
 import { categories, topics, words } from "./schema";
 
 /**
  * Idempotent seed: run it as often as you like (`pnpm db:seed`).
  *
- * Gives the app something to show on a fresh database, and pre-fills a few
- * explanations so words/topics render even with no MISTRAL_API_KEY configured.
- * The rest stay `null` on purpose — they exercise the generate-on-first-view
- * flow.
+ * Data lives in `./seeds/*.json` so it can be reviewed/edited without touching
+ * logic. Categories are upserted (on conflict over slug) and words are inserted
+ * with onConflictDoNothing (guarded by the partial unique index on global words).
  */
+
+const HERE = dirname(fileURLToPath(import.meta.url));
+const SEEDS = join(HERE, "seeds");
 
 interface CategorySeed {
   slug: string;
   name: string;
   description: string;
+  icon: string | null;
+  sortOrder: number;
 }
-
-const CATEGORY_SEED: CategorySeed[] = [
-  {
-    slug: "phrasal-verbs",
-    name: "Verbos frasales",
-    description: "give up, look after, hang out…",
-  },
-  {
-    slug: "travel",
-    name: "Viajes",
-    description: "Aeropuertos, hoteles, direcciones",
-  },
-  {
-    slug: "business",
-    name: "Negocios",
-    description: "Reuniones, facturas, plazos",
-  },
-  {
-    slug: "connectors",
-    name: "Conectores",
-    description: "Sin embargo, por lo tanto, además",
-  },
-  {
-    slug: "daily-life",
-    name: "Vida cotidiana",
-    description: "Comida, casa, rutina",
-  },
-  {
-    slug: "food",
-    name: "Comida",
-    description: "Restaurantes, ingredientes, pedidos",
-  },
-];
 
 interface WordSeed {
   term: string;
   translation: string;
   phonetic: string;
-  category: string;
-  aiExplanation?: WordExplanation;
+  level: string | null;
+  sortOrder: number;
+  aiExplanation?: WordExplanation | null;
 }
-
-const WORD_SEED: WordSeed[] = [
-  {
-    term: "give up",
-    translation: "rendirse, dejar de intentarlo",
-    phonetic: "/ɡɪv ʌp/",
-    category: "phrasal-verbs",
-    aiExplanation: {
-      definition:
-        "Dejar de intentar algo; renunciar. Con un objeto concreto también significa 'ceder algo'.",
-      partOfSpeech: "phrasal verb",
-      examples: [
-        {
-          en: "Don't give up — you're almost there.",
-          es: "No lo des por perdido, ya casi lo tienes.",
-          note: "Se anima a alguien que está a punto de abandonar.",
-        },
-        {
-          en: "She gave up smoking last year.",
-          es: "Ella dejó de fumar el año pasado.",
-          note: "Tras 'give up' va un verbo en -ing.",
-        },
-      ],
-      usageNotes: [
-        "Con verbos: give up + -ing (give up smoking).",
-        "Con objetos es separable: He gave up his seat (cedió su asiento).",
-      ],
-      commonMistakes: [
-        "'Give up' no significa 'give in': give up = abandonar, give in = ceder ante la presión.",
-        "No se dice 'give to up': la palabra 'up' va pegada al verbo.",
-      ],
-    },
-  },
-  {
-    term: "look after",
-    translation: "cuidar de",
-    phonetic: "/lʊk ˈɑːftə/",
-    category: "phrasal-verbs",
-    aiExplanation: {
-      definition: "Encargarse de alguien o algo; cuidar.",
-      partOfSpeech: "phrasal verb",
-      examples: [
-        {
-          en: "Can you look after my dog this weekend?",
-          es: "¿Puedes cuidar a mi perro este fin de semana?",
-          note: "Se usa para pedir un favor.",
-        },
-        {
-          en: "She looks after her grandparents.",
-          es: "Ella cuida a sus abuelos.",
-          note: "Tercera persona singular: look after → looks after.",
-        },
-      ],
-      usageNotes: [
-        "Inseparable: se dice 'look after the kids', nunca 'look the kids after'.",
-      ],
-      commonMistakes: [
-        "No es 'look for' (buscar) ni 'look up' (buscar en un diccionario).",
-      ],
-    },
-  },
-  {
-    term: "hang out",
-    translation: "pasar el rato, quedar",
-    phonetic: "/hæŋ aʊt/",
-    category: "phrasal-verbs",
-  },
-  {
-    term: "boarding pass",
-    translation: "tarjeta de embarque",
-    phonetic: "/ˈbɔːdɪŋ pɑːs/",
-    category: "travel",
-  },
-  {
-    term: "layover",
-    translation: "escala (en un viaje)",
-    phonetic: "/ˈleɪoʊvə/",
-    category: "travel",
-  },
-  {
-    term: "invoice",
-    translation: "factura",
-    phonetic: "/ˈɪnvɔɪs/",
-    category: "business",
-    aiExplanation: {
-      definition:
-        "Documento que un vendedor envía al comprador pidiendo el pago de algo.",
-      partOfSpeech: "sustantivo",
-      examples: [
-        {
-          en: "Please send the invoice by Friday.",
-          es: "Envía la factura antes del viernes.",
-          note: "Se usa en el contexto de pagos entre empresas.",
-        },
-        {
-          en: "The invoice is already paid.",
-          es: "La factura ya está pagada.",
-          note: "Pasivo: el pago ya se hizo.",
-        },
-      ],
-      usageNotes: [
-        "Se paga 'invoice' (el documento); el dinero es el 'payment'.",
-      ],
-      commonMistakes: [
-        "No es 'bill' en contextos formales: en inglés comercial se usa 'invoice'.",
-      ],
-    },
-  },
-  {
-    term: "deadline",
-    translation: "fecha límite, plazo",
-    phonetic: "/ˈdedlaɪn/",
-    category: "business",
-  },
-  {
-    term: "furthermore",
-    translation: "además, además de eso",
-    phonetic: "/ˌfɜːðəˈmɔːr/",
-    category: "connectors",
-  },
-  {
-    term: "nevertheless",
-    translation: "sin embargo, no obstante",
-    phonetic: "/ˌnevəðəˈles/",
-    category: "connectors",
-    aiExplanation: {
-      definition:
-        "Conector que introduce una idea que no cambia lo dicho antes ('aun así').",
-      partOfSpeech: "conector",
-      examples: [
-        {
-          en: "It rained; nevertheless, we went hiking.",
-          es: "Llovió; sin embargo, fuimos a caminar.",
-          note: "Une dos ideas opuestas en la misma frase.",
-        },
-        {
-          en: "The plan is risky. Nevertheless, we will try it.",
-          es: "El plan es arriesgado. No obstante, lo intentaremos.",
-          note: "Puede empezar una frase nueva tras un punto.",
-        },
-      ],
-      usageNotes: [
-        "Se escribe como una sola palabra: never the less no existe.",
-        "Formal: en conversación se usa 'still' o 'even so'.",
-      ],
-      commonMistakes: [
-        "Se escribe en una sola palabra: 'never the less' (tres palabras) es incorrecto.",
-      ],
-    },
-  },
-  {
-    term: "grocery shopping",
-    translation: "hacer la compra",
-    phonetic: "/ˈɡroʊsəri ʃɒpɪŋ/",
-    category: "daily-life",
-  },
-  {
-    term: "receipt",
-    translation: "recibo (de compra)",
-    phonetic: "/rɪˈsiːt/",
-    category: "food",
-  },
-];
 
 interface TopicSeed {
   slug: string;
@@ -309,12 +121,34 @@ const TOPIC_SEED: TopicSeed[] = [
   },
 ];
 
+function readJson<T>(file: string): T {
+  return JSON.parse(readFileSync(join(SEEDS, file), "utf8")) as T;
+}
+
 async function seedCategories(): Promise<Map<string, string>> {
   const dbx = getDb();
-  await dbx
-    .insert(categories)
-    .values(CATEGORY_SEED)
-    .onConflictDoNothing({ target: categories.slug });
+  const categorySeed = readJson<CategorySeed[]>("categories.json");
+
+  for (const category of categorySeed) {
+    await dbx
+      .insert(categories)
+      .values({
+        slug: category.slug,
+        name: category.name,
+        description: category.description,
+        icon: category.icon,
+        sortOrder: category.sortOrder,
+      })
+      .onConflictDoUpdate({
+        target: categories.slug,
+        set: {
+          name: category.name,
+          description: category.description,
+          icon: category.icon,
+          sortOrder: category.sortOrder,
+        },
+      });
+  }
 
   const rows = await dbx
     .select({ id: categories.id, slug: categories.slug })
@@ -324,27 +158,30 @@ async function seedCategories(): Promise<Map<string, string>> {
 
 async function seedWords(categoryIds: Map<string, string>): Promise<void> {
   const dbx = getDb();
-  const existing = await dbx
-    .select({ term: words.term })
-    .from(words)
-    .where(isNull(words.userId))
-    .then((rows) => new Set(rows.map((row) => row.term.toLowerCase())));
+  const categorySeed = readJson<CategorySeed[]>("categories.json");
 
-  const missing = WORD_SEED.filter(
-    (word) => !existing.has(word.term.toLowerCase()),
-  );
-  if (missing.length === 0) return;
+  for (const category of categorySeed) {
+    const categoryId = categoryIds.get(category.slug);
+    if (!categoryId) continue;
+    const wordList = readJson<WordSeed[]>(`${category.slug}.json`);
+    if (wordList.length === 0) continue;
 
-  await dbx.insert(words).values(
-    missing.map((word) => ({
-      userId: null,
-      categoryId: categoryIds.get(word.category) ?? null,
-      term: word.term,
-      translation: word.translation,
-      phonetic: word.phonetic,
-      aiExplanation: word.aiExplanation ?? null,
-    })),
-  );
+    await dbx
+      .insert(words)
+      .values(
+        wordList.map((word) => ({
+          userId: null,
+          categoryId,
+          term: word.term,
+          translation: word.translation,
+          phonetic: word.phonetic,
+          level: word.level,
+          sortOrder: word.sortOrder,
+          aiExplanation: word.aiExplanation ?? null,
+        })),
+      )
+      .onConflictDoNothing();
+  }
 }
 
 async function seedTopics(): Promise<void> {

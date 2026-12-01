@@ -5,14 +5,25 @@ import { getWords } from "../words.api";
 export interface WordFilters {
   category?: string;
   q?: string;
+  scope?: "all" | "official" | "mine";
+  page?: number;
+  limit?: number;
 }
 
-/** Words the signed-in student can see, narrowed by category and search. */
+/** Words the signed-in student can see, narrowed by category, search and scope. */
 export function useWords(filters: WordFilters = {}) {
   const { getToken, isSignedIn, userId } = useAuth();
 
   return useQuery({
-    queryKey: ["words", userId, filters.category ?? "", filters.q ?? ""],
+    queryKey: [
+      "words",
+      userId,
+      filters.category ?? "",
+      filters.q ?? "",
+      filters.scope ?? "all",
+      filters.page ?? 1,
+      filters.limit ?? 50,
+    ],
     queryFn: async () => getWords(filters, await getToken()),
     enabled: !!isSignedIn,
   });

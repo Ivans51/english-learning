@@ -12,10 +12,19 @@ import type { ApiError } from "@/lib/api";
 export default function WordsPage() {
   const [category, setCategory] = useState("");
   const [q, setQ] = useState("");
+  const [scope, setScope] = useState<"all" | "official" | "mine">("all");
   const [dialogOpen, setDialogOpen] = useState(false);
 
   const { data: categories = [] } = useCategories();
-  const { data: words = [], isLoading, error } = useWords({ category, q });
+  const {
+    data: words = [],
+    isLoading,
+    error,
+  } = useWords({
+    category,
+    q,
+    scope,
+  });
   const registerMutation = useRegisterWord();
   const explainMutation = useExplainWord();
 
@@ -46,13 +55,29 @@ export default function WordsPage() {
         />
       </div>
 
-      <WordFilter
-        categories={categories}
-        selected={category}
-        onSelect={setCategory}
-        search={q}
-        onSearch={setQ}
-      />
+      <div className="flex flex-wrap items-center gap-3">
+        <WordFilter
+          categories={categories}
+          selected={category}
+          onSelect={setCategory}
+          search={q}
+          onSearch={setQ}
+        />
+        <label className="flex items-center gap-2 text-sm">
+          <span className="text-muted-foreground">Scope</span>
+          <select
+            className="rounded-md border bg-background px-2 py-1 text-sm"
+            value={scope}
+            onChange={(e) =>
+              setScope(e.target.value as "all" | "official" | "mine")
+            }
+          >
+            <option value="all">All</option>
+            <option value="official">Official</option>
+            <option value="mine">Mine</option>
+          </select>
+        </label>
+      </div>
 
       {explainMutation.error && (
         <AiErrorNotice

@@ -85,11 +85,11 @@ async function main() {
     all.some((w) => w.category?.slug === "phrasal-verbs"),
   );
 
-  const filtered = await listWords(user, { category: "business" });
+  const filtered = await listWords(user, { category: "animals" });
   check(
     "category filter works",
     filtered.length > 0 &&
-      filtered.every((w) => w.category?.slug === "business"),
+      filtered.every((w) => w.category?.slug === "animals"),
   );
   check(
     "search narrows the list",

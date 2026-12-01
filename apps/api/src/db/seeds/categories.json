@@ -1,0 +1,44 @@
+[
+  {
+    "slug": "numbers",
+    "name": "Numbers",
+    "description": "One to twenty, tens, hundreds, thousands",
+    "icon": "🔢",
+    "sortOrder": 1
+  },
+  {
+    "slug": "essential-verbs",
+    "name": "Essential verbs",
+    "description": "Base actions: make, do, take, know, think…",
+    "icon": "⚡",
+    "sortOrder": 2
+  },
+  {
+    "slug": "phrasal-verbs",
+    "name": "Phrasal verbs",
+    "description": "give up, look for, wake up, turn on…",
+    "icon": "🔗",
+    "sortOrder": 3
+  },
+  {
+    "slug": "animals",
+    "name": "Animals",
+    "description": "Common and domestic animals",
+    "icon": "🐾",
+    "sortOrder": 4
+  },
+  {
+    "slug": "fruits-vegetables",
+    "name": "Fruits & vegetables",
+    "description": "Everyday produce",
+    "icon": "🍎",
+    "sortOrder": 5
+  },
+  {
+    "slug": "daily-expressions",
+    "name": "Daily expressions",
+    "description": "Useful everyday phrases",
+    "icon": "💬",
+    "sortOrder": 6
+  }
+]

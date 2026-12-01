@@ -1,0 +1,86 @@
+[
+  {
+    "term": "never mind",
+    "translation": "no importa / olvídalo",
+    "phonetic": "/ˈnev.ər maɪnd/",
+    "level": "A2",
+    "sortOrder": 1
+  },
+  {
+    "term": "by the way",
+    "translation": "por cierto / a propósito",
+    "phonetic": "/baɪ ðə weɪ/",
+    "level": "A2",
+    "sortOrder": 2
+  },
+  {
+    "term": "sounds good",
+    "translation": "suena bien / me parece bien",
+    "phonetic": "/saʊndz ɡʊd/",
+    "level": "A1",
+    "sortOrder": 3
+  },
+  {
+    "term": "no worries",
+    "translation": "no te preocupes",
+    "phonetic": "/noʊ ˈwɜːr.iz/",
+    "level": "A1",
+    "sortOrder": 4
+  },
+  {
+    "term": "excuse me",
+    "translation": "disculpe / permiso",
+    "phonetic": "/ɪkˈskjuːz miː/",
+    "level": "A1",
+    "sortOrder": 5
+  },
+  {
+    "term": "thank you",
+    "translation": "gracias",
+    "phonetic": "/θæŋk juː/",
+    "level": "A1",
+    "sortOrder": 6
+  },
+  {
+    "term": "you're welcome",
+    "translation": "de nada",
+    "phonetic": "/jʊr ˈwel.kəm/",
+    "level": "A1",
+    "sortOrder": 7
+  },
+  {
+    "term": "see you later",
+    "translation": "hasta luego",
+    "phonetic": "/siː juː ˈleɪ.tər/",
+    "level": "A1",
+    "sortOrder": 8
+  },
+  {
+    "term": "how are you",
+    "translation": "¿cómo estás?",
+    "phonetic": "/haʊ ɑːr juː/",
+    "level": "A1",
+    "sortOrder": 9
+  },
+  {
+    "term": "what's up",
+    "translation": "¿qué tal? / ¿qué pasa?",
+    "phonetic": "/wʌts ʌp/",
+    "level": "A1",
+    "sortOrder": 10
+  },
+  {
+    "term": "have a good day",
+    "translation": "que tengas un buen día",
+    "phonetic": "/hæv ə ɡʊd deɪ/",
+    "level": "A1",
+    "sortOrder": 11
+  },
+  {
+    "term": "take care",
+    "translation": "cuídate",
+    "phonetic": "/teɪk keər/",
+    "level": "A1",
+    "sortOrder": 12
+  }
+]

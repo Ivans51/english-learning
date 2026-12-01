@@ -2,7 +2,7 @@
 
 - **Author(s)**: Agent (for PER-106)
 - **Date**: 2026-12-01
-- **Status**: Planned
+- **Status**: Implemented (2026-12-01)
 - **Related Issues / PRs**: Linear PER-106 (Add order to words)
 - **Depends on**: PER-99 (backend project), PER-98 (web structure), PER-104 (tests)
 - **Stack decisions**: additive migration; `db/schema.ts` stays the single schema file; shared Zod v4 contracts; idempotent seed split into `db/seeds/`.

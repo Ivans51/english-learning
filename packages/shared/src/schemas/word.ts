@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { wordExplanationSchema } from "./ai";
 import { categorySchema } from "./category";
+import { levelSchema } from "./lesson";
 
 /**
  * A word, as the API returns it.
@@ -18,6 +19,14 @@ export const wordSchema = z.object({
   categoryId: z.string().uuid().nullable(),
   category: categorySchema.nullable(),
   userId: z.string().uuid().nullable(),
+  level: levelSchema.nullable(),
+  sortOrder: z.number().int(),
+  progress: z
+    .object({
+      status: z.enum(["new", "learning", "mastered"]),
+      isFavorite: z.boolean(),
+    })
+    .nullable(),
   aiExplanation: wordExplanationSchema.nullable(),
   createdAt: z.string(),
 });
@@ -28,12 +37,17 @@ export const createWordSchema = z.object({
   translation: z.string().trim().max(200).optional(),
   phonetic: z.string().trim().max(120).optional(),
   categoryId: z.string().uuid().optional(),
+  level: levelSchema.optional(),
+  sortOrder: z.number().int().optional(),
 });
 
-/** GET /api/words?category=phrasal-verbs&q=give */
+/** GET /api/words?category=phrasal-verbs&q=give&scope=all&page=1&limit=50 */
 export const wordsQuerySchema = z.object({
   category: z.string().trim().min(1).max(80).optional(),
   q: z.string().trim().min(1).max(80).optional(),
+  scope: z.enum(["all", "official", "mine"]).default("all"),
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(100).default(50),
 });
 
 export type Word = z.infer<typeof wordSchema>;

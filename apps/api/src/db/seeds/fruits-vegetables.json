@@ -1,0 +1,86 @@
+[
+  {
+    "term": "apple",
+    "translation": "manzana",
+    "phonetic": "/ˈæp.əl/",
+    "level": "A1",
+    "sortOrder": 1
+  },
+  {
+    "term": "avocado",
+    "translation": "aguacate",
+    "phonetic": "/ˌæv.əˈkɑː.doʊ/",
+    "level": "A2",
+    "sortOrder": 2
+  },
+  {
+    "term": "carrot",
+    "translation": "zanahoria",
+    "phonetic": "/ˈkær.ət/",
+    "level": "A1",
+    "sortOrder": 3
+  },
+  {
+    "term": "onion",
+    "translation": "cebolla",
+    "phonetic": "/ˈʌn.jən/",
+    "level": "A1",
+    "sortOrder": 4
+  },
+  {
+    "term": "banana",
+    "translation": "plátano",
+    "phonetic": "/bəˈnæn.ə/",
+    "level": "A1",
+    "sortOrder": 5
+  },
+  {
+    "term": "orange",
+    "translation": "naranja",
+    "phonetic": "/ˈɔːr.ɪndʒ/",
+    "level": "A1",
+    "sortOrder": 6
+  },
+  {
+    "term": "tomato",
+    "translation": "tomate",
+    "phonetic": "/təˈmeɪ.toʊ/",
+    "level": "A1",
+    "sortOrder": 7
+  },
+  {
+    "term": "potato",
+    "translation": "patata / papa",
+    "phonetic": "/pəˈteɪ.toʊ/",
+    "level": "A1",
+    "sortOrder": 8
+  },
+  {
+    "term": "grape",
+    "translation": "uva",
+    "phonetic": "/ɡreɪp/",
+    "level": "A1",
+    "sortOrder": 9
+  },
+  {
+    "term": "strawberry",
+    "translation": "fresa",
+    "phonetic": "/ˈstrɔːˌber.i/",
+    "level": "A2",
+    "sortOrder": 10
+  },
+  {
+    "term": "lettuce",
+    "translation": "lechuga",
+    "phonetic": "/ˈlet.ɪs/",
+    "level": "A2",
+    "sortOrder": 11
+  },
+  {
+    "term": "pepper",
+    "translation": "pimiento / pimienta",
+    "phonetic": "/ˈpep.ər/",
+    "level": "A2",
+    "sortOrder": 12
+  }
+]

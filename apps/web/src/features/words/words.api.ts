@@ -6,12 +6,15 @@ import type {
 import { apiFetch } from "@/lib/api";
 
 export async function getWords(
-  query: WordsQuery,
+  query: Partial<WordsQuery>,
   token: string | null,
 ): Promise<Word[]> {
   const params = new URLSearchParams();
   if (query.category) params.set("category", query.category);
   if (query.q) params.set("q", query.q);
+  if (query.scope) params.set("scope", query.scope);
+  if (query.page) params.set("page", String(query.page));
+  if (query.limit) params.set("limit", String(query.limit));
   const qs = params.toString();
 
   const res = await apiFetch(`/api/words${qs ? `?${qs}` : ""}`, token);

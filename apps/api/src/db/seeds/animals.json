@@ -1,0 +1,86 @@
+[
+  {
+    "term": "dog",
+    "translation": "perro",
+    "phonetic": "/dɒɡ/",
+    "level": "A1",
+    "sortOrder": 1
+  },
+  {
+    "term": "cat",
+    "translation": "gato",
+    "phonetic": "/kæt/",
+    "level": "A1",
+    "sortOrder": 2
+  },
+  {
+    "term": "bird",
+    "translation": "pájaro",
+    "phonetic": "/bɜːrd/",
+    "level": "A1",
+    "sortOrder": 3
+  },
+  {
+    "term": "horse",
+    "translation": "caballo",
+    "phonetic": "/hɔːrs/",
+    "level": "A1",
+    "sortOrder": 4
+  },
+  {
+    "term": "shark",
+    "translation": "tiburón",
+    "phonetic": "/ʃɑːrk/",
+    "level": "A2",
+    "sortOrder": 5
+  },
+  {
+    "term": "lion",
+    "translation": "león",
+    "phonetic": "/ˈlaɪ.ən/",
+    "level": "A1",
+    "sortOrder": 6
+  },
+  {
+    "term": "elephant",
+    "translation": "elefante",
+    "phonetic": "/ˈel.ɪ.fənt/",
+    "level": "A1",
+    "sortOrder": 7
+  },
+  {
+    "term": "rabbit",
+    "translation": "conejo",
+    "phonetic": "/ˈræb.ɪt/",
+    "level": "A1",
+    "sortOrder": 8
+  },
+  {
+    "term": "fish",
+    "translation": "pez / pescado",
+    "phonetic": "/fɪʃ/",
+    "level": "A1",
+    "sortOrder": 9
+  },
+  {
+    "term": "snake",
+    "translation": "serpiente",
+    "phonetic": "/sneɪk/",
+    "level": "A2",
+    "sortOrder": 10
+  },
+  {
+    "term": "bear",
+    "translation": "oso",
+    "phonetic": "/beər/",
+    "level": "A1",
+    "sortOrder": 11
+  },
+  {
+    "term": "monkey",
+    "translation": "mono",
+    "phonetic": "/ˈmʌŋ.ki/",
+    "level": "A1",
+    "sortOrder": 12
+  }
+]

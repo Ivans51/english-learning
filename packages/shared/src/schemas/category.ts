@@ -6,6 +6,9 @@ export const categorySchema = z.object({
   slug: z.string().min(1).max(80),
   name: z.string().min(1).max(120),
   description: z.string().nullable(),
+  icon: z.string().nullable(),
+  sortOrder: z.number().int(),
+  wordCount: z.number().int().optional(),
 });
 
 export type Category = z.infer<typeof categorySchema>;
