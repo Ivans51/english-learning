@@ -1,11 +1,22 @@
-import { createWordSchema, wordsQuerySchema } from "@english-learning/shared";
+import {
+  createWordSchema,
+  practiceChatRequestSchema,
+  progressCheckSchema,
+  wordsQuerySchema,
+} from "@english-learning/shared";
 import { Hono } from "hono";
 import { z } from "zod";
 import { env } from "../../config/env";
 import { jsonValidator, queryValidator } from "../../lib/validate";
 import { type AuthEnv, withUser } from "../../middlewares/auth.middleware";
 import { rateLimit } from "../../middlewares/rate-limit";
-import { explainWord, listWords, registerWord } from "./words.service";
+import {
+  explainWord,
+  listWords,
+  practiceWordChat,
+  recordCheck,
+  registerWord,
+} from "./words.service";
 
 export const routes = new Hono<AuthEnv>();
 
@@ -36,5 +47,44 @@ routes.post(
       return c.json({ error: "Not found", code: "NOT_FOUND" }, 404);
     }
     return c.json(await explainWord(c.var.user, id));
+  },
+);
+
+/**
+ * POST /api/words/:id/check — record a locally-graded challenge result
+ * (Phase A). Free: no Mistral call, so no AI rate limit.
+ */
+routes.post(
+  "/words/:id/check",
+  jsonValidator(progressCheckSchema),
+  withUser,
+  async (c) => {
+    const id = c.req.param("id");
+    if (!wordIdSchema.safeParse(id).success) {
+      return c.json({ error: "Not found", code: "NOT_FOUND" }, 404);
+    }
+    return c.json(await recordCheck(c.var.user, id, c.req.valid("json")));
+  },
+);
+
+/**
+ * POST /api/words/:id/practice-chat — Phase B. Mistral validates a sentence or
+ * answers a doubt; a pass credits the "context" check. Guarded by the AI rate
+ * limit and a separate daily chat quota.
+ */
+routes.post(
+  "/words/:id/practice-chat",
+  rateLimit({
+    windowMs: env.AI_RATE_LIMIT_WINDOW_MS,
+    max: env.AI_RATE_LIMIT_MAX,
+  }),
+  jsonValidator(practiceChatRequestSchema),
+  withUser,
+  async (c) => {
+    const id = c.req.param("id");
+    if (!wordIdSchema.safeParse(id).success) {
+      return c.json({ error: "Not found", code: "NOT_FOUND" }, 404);
+    }
+    return c.json(await practiceWordChat(c.var.user, id, c.req.valid("json")));
   },
 );

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { AiErrorNotice } from "@/components/shared/AiErrorNotice";
 import { useCategories } from "@/features/categories/hooks/useCategories";
 import { RegisterWordDialog } from "@/features/words/components/RegisterWordDialog";
+import { StudySheet } from "@/features/words/components/StudySheet";
 import { WordCard } from "@/features/words/components/WordCard";
 import { WordFilter } from "@/features/words/components/WordFilter";
 import { useExplainWord } from "@/features/words/hooks/useExplainWord";
@@ -14,6 +15,7 @@ export default function WordsPage() {
   const [q, setQ] = useState("");
   const [scope, setScope] = useState<"all" | "official" | "mine">("all");
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [studyWordId, setStudyWordId] = useState<string | null>(null);
 
   const { data: categories = [] } = useCategories();
   const {
@@ -114,11 +116,19 @@ export default function WordsPage() {
                   explainMutation.variables === word.id
                 }
                 onExplain={(wordId) => explainMutation.mutate(wordId)}
+                onStudy={(wordId) => setStudyWordId(wordId)}
               />
             </li>
           ))}
         </ul>
       )}
+
+      <StudySheet
+        word={words.find((w) => w.id === studyWordId) ?? null}
+        peers={words}
+        open={studyWordId !== null}
+        onOpenChange={(open) => !open && setStudyWordId(null)}
+      />
     </div>
   );
 }

@@ -1,4 +1,8 @@
-import type { TopicContent, WordExplanation } from "@english-learning/shared";
+import type {
+  CheckType,
+  TopicContent,
+  WordExplanation,
+} from "@english-learning/shared";
 import { relations, sql } from "drizzle-orm";
 import {
   boolean,
@@ -84,6 +88,13 @@ export const userWordProgress = pgTable(
     timesReviewed: integer("times_reviewed").notNull().default(0),
     isFavorite: boolean("is_favorite").notNull().default(false),
     lastReviewedAt: timestamp("last_reviewed_at"),
+    /** 0..100, +25 per distinct check type passed (PER-107). */
+    masteryScore: integer("mastery_score").notNull().default(0),
+    /** Check types already credited, so a repeat never double-counts. */
+    checksPassed: jsonb("checks_passed")
+      .$type<CheckType[]>()
+      .notNull()
+      .default([]),
   },
   (table) => [
     uniqueIndex("user_word_progress_user_word_unique").on(

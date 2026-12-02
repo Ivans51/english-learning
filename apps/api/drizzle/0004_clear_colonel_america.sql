@@ -1,0 +1,2 @@
+ALTER TABLE "user_word_progress" ADD COLUMN "mastery_score" integer DEFAULT 0 NOT NULL;--> statement-breakpoint
+ALTER TABLE "user_word_progress" ADD COLUMN "checks_passed" jsonb DEFAULT '[]'::jsonb NOT NULL;

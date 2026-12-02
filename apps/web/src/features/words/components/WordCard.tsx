@@ -19,10 +19,12 @@ export function WordCard({
   word,
   isExplaining,
   onExplain,
+  onStudy,
 }: {
   word: Word;
   isExplaining?: boolean;
   onExplain?: (wordId: string) => void;
+  onStudy?: (wordId: string) => void;
 }) {
   const [speaking, setSpeaking] = useState(false);
   const isGlobal = word.userId === null;
@@ -72,6 +74,9 @@ export function WordCard({
               }
             >
               {word.progress.status}
+              {word.progress.masteryScore > 0
+                ? ` · ${word.progress.masteryScore}%`
+                : ""}
             </Badge>
           </div>
         )}
@@ -84,6 +89,9 @@ export function WordCard({
             disabled={speaking}
           >
             {speaking ? "Speaking…" : "🔊 Listen"}
+          </Button>
+          <Button size="sm" onClick={() => onStudy?.(word.id)}>
+            🎯 Validar conocimiento
           </Button>
           {!word.aiExplanation && (
             <Button

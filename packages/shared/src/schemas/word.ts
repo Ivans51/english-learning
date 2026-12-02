@@ -2,6 +2,7 @@ import { z } from "zod";
 import { wordExplanationSchema } from "./ai";
 import { categorySchema } from "./category";
 import { levelSchema } from "./level";
+import { checkTypeSchema } from "./study";
 
 /**
  * A word, as the API returns it.
@@ -25,6 +26,8 @@ export const wordSchema = z.object({
     .object({
       status: z.enum(["new", "learning", "mastered"]),
       isFavorite: z.boolean(),
+      masteryScore: z.number().int().min(0).max(100),
+      checksPassed: z.array(checkTypeSchema),
     })
     .nullable(),
   aiExplanation: wordExplanationSchema.nullable(),

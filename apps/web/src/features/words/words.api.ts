@@ -1,5 +1,8 @@
 import type {
   CreateWordInput,
+  PracticeChatRequest,
+  PracticeChatResponse,
+  ProgressCheckInput,
   Word,
   WordsQuery,
 } from "@english-learning/shared";
@@ -43,4 +46,32 @@ export async function explainWord(
     method: "POST",
   });
   return (await res.json()) as Word;
+}
+
+/** Records a locally-graded challenge result (Phase A — free). */
+export async function checkWord(
+  wordId: string,
+  input: ProgressCheckInput,
+  token: string | null,
+): Promise<Word> {
+  const res = await apiFetch(`/api/words/${wordId}/check`, token, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(input),
+  });
+  return (await res.json()) as Word;
+}
+
+/** Phase B — the Mistral practice chat for one word. */
+export async function practiceChat(
+  wordId: string,
+  input: PracticeChatRequest,
+  token: string | null,
+): Promise<PracticeChatResponse> {
+  const res = await apiFetch(`/api/words/${wordId}/practice-chat`, token, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(input),
+  });
+  return (await res.json()) as PracticeChatResponse;
 }

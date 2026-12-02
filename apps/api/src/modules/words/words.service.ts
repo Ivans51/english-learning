@@ -1,6 +1,10 @@
 import type {
+  CheckType,
   CreateWordInput,
   Level,
+  PracticeChatRequest,
+  PracticeChatResponse,
+  ProgressCheckInput,
   Word,
   WordsQuery,
 } from "@english-learning/shared";
@@ -9,7 +13,7 @@ import { and, asc, eq, ilike, isNull, or, type SQL, sql } from "drizzle-orm";
 import { getDb } from "../../db";
 import { categories, userWordProgress, words } from "../../db/schema";
 import { HttpError } from "../../lib/errors";
-import { generateWordExplanation } from "../ai/ai.service";
+import { generateWordExplanation, practiceChat } from "../ai/ai.service";
 import type { UserRow } from "../users/users.service";
 
 type WordRow = typeof words.$inferSelect;
@@ -57,6 +61,8 @@ function toPublicWord(
       ? {
           status: progress.status as "new" | "learning" | "mastered",
           isFavorite: progress.isFavorite,
+          masteryScore: progress.masteryScore,
+          checksPassed: progress.checksPassed ?? [],
         }
       : null,
     aiExplanation: row.aiExplanation ?? null,
@@ -227,4 +233,117 @@ export async function explainWord(
     found.category,
     progress ?? null,
   );
+}
+
+// ─── Study / mastery (PER-107) ───────────────────────────────────────────────
+
+const statusFor = (
+  score: number,
+  checks: number,
+): "new" | "learning" | "mastered" =>
+  score >= 100 ? "mastered" : checks > 0 ? "learning" : "new";
+
+/**
+ * Credits one check type (max +25 each, capped at 100) and persists the result.
+ * A repeated check never double-counts; `timesReviewed` still advances so a
+ * later spaced-repetition scheduler has data.
+ */
+async function applyCheck(
+  user: UserRow,
+  wordId: string,
+  check: CheckType,
+  passed: boolean,
+): Promise<Word> {
+  const db = getDb();
+  const found = await findWordWithCategory(wordId);
+  if (!found || !canSee(found.word, user.id)) {
+    throw new HttpError(404, "NOT_FOUND", "Word not found");
+  }
+
+  const [existing] = await db
+    .select()
+    .from(userWordProgress)
+    .where(
+      and(
+        eq(userWordProgress.userId, user.id),
+        eq(userWordProgress.wordId, wordId),
+      ),
+    );
+
+  const checksPassed = existing?.checksPassed ?? [];
+  const nextChecks =
+    passed && !checksPassed.includes(check)
+      ? [...checksPassed, check]
+      : checksPassed;
+  const masteryScore = Math.min(100, nextChecks.length * 25);
+  const status = statusFor(masteryScore, nextChecks.length);
+  const now = new Date();
+
+  let row: ProgressRow | undefined;
+  if (existing) {
+    [row] = await db
+      .update(userWordProgress)
+      .set({
+        checksPassed: nextChecks,
+        masteryScore,
+        status,
+        timesReviewed: existing.timesReviewed + 1,
+        lastReviewedAt: now,
+      })
+      .where(eq(userWordProgress.id, existing.id))
+      .returning();
+  } else {
+    [row] = await db
+      .insert(userWordProgress)
+      .values({
+        userId: user.id,
+        wordId,
+        checksPassed: nextChecks,
+        masteryScore,
+        status,
+        timesReviewed: 1,
+        lastReviewedAt: now,
+      })
+      .returning();
+  }
+
+  return toPublicWord(found.word, found.category, row ?? null);
+}
+
+/** A locally-graded challenge result (Phase A — free, no Mistral). */
+export async function recordCheck(
+  user: UserRow,
+  wordId: string,
+  input: ProgressCheckInput,
+): Promise<Word> {
+  return applyCheck(user, wordId, input.check, input.passed);
+}
+
+/**
+ * Phase B — the Mistral practice chat. On a passing validation the "context"
+ * check is credited, which usually completes mastery.
+ */
+export async function practiceWordChat(
+  user: UserRow,
+  wordId: string,
+  input: PracticeChatRequest,
+): Promise<PracticeChatResponse> {
+  const found = await findWordWithCategory(wordId);
+  if (!found || !canSee(found.word, user.id)) {
+    throw new HttpError(404, "NOT_FOUND", "Word not found");
+  }
+
+  const result = await practiceChat({
+    userId: user.id,
+    level: toLevel(user.englishLevel),
+    term: found.word.term,
+    translation: found.word.translation,
+    history: input.messages,
+  });
+
+  if (result.passedValidation) {
+    await applyCheck(user, wordId, "context", true);
+  }
+
+  return result;
 }

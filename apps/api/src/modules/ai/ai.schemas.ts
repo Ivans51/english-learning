@@ -6,6 +6,7 @@
  */
 export {
   aiExampleSchema,
+  practiceChatResponseSchema,
   topicContentSchema,
   wordExplanationSchema,
 } from "@english-learning/shared";

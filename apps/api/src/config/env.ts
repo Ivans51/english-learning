@@ -41,6 +41,12 @@ const envSchema = z.object({
   MISTRAL_API_KEY: secretSchema,
   /** Free-tier guard: max new AI generations per user per day. */
   AI_DAILY_LIMIT: z.coerce.number().int().positive().default(10),
+  /** Free-tier guard: max practice-chat turns per user per day (PER-107). */
+  AI_CHAT_DAILY_LIMIT: z.coerce.number().int().positive().default(20),
+  /** Reply cap per chat turn — keeps turns short and cheap. */
+  AI_CHAT_MAX_TOKENS: z.coerce.number().int().positive().default(250),
+  /** How many recent turns are sent to Mistral (never the whole history). */
+  AI_CHAT_HISTORY: z.coerce.number().int().positive().default(6),
 
   // Sentry (optional error tracking)
   SENTRY_DSN: optionalString,

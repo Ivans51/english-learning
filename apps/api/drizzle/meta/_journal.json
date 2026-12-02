@@ -29,6 +29,13 @@
       "when": 1796226986653,
       "tag": "0003_chunky_korath",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796232134870,
+      "tag": "0004_clear_colonel_america",
+      "breakpoints": true
     }
   ]
 }

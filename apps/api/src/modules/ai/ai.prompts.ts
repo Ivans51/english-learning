@@ -45,3 +45,29 @@ El JSON debe tener exactamente estas claves:
 - "commonMistakes": array de strings — errores típicos de estudiantes hispanohablantes y cómo evitarlos.
 No añadas claves que no estén en esta lista.`;
 }
+
+/**
+ * Prompt for the per-word practice chat (PER-107).
+ *
+ * The tutor takes the initiative (the student should WRITE a sentence using the
+ * word, or ask a doubt), answers briefly in Spanish, and only sets
+ * `passedValidation` when the student actually used the word correctly in a
+ * self-written sentence — never for a question or a wrong/incomplete attempt.
+ */
+export function practiceChatSystemPrompt(
+  level: Level,
+  term: string,
+  translation?: string | null,
+): string {
+  const known = translation
+    ? `Su traducción conocida es "${translation}".`
+    : "";
+  return `Eres un profesor de inglés cuya lengua materna es el español. Ayudas a un estudiante de nivel ${level} a DOMINAR la palabra o expresión "${term}". ${known}
+${LEVEL_GUIDANCE[level]}
+Tu objetivo es que el estudiante ESCRIBA una oración propia usando "${term}" (o que resuelva una duda puntual). Nunca te conformes con que solo reconozca la palabra.
+${JSON_ONLY}
+El JSON debe tener exactamente estas claves:
+- "reply": string — en español, breve (máx. 3 frases), amable y concreto. Si el estudiante pide una aclaración, responde la duda con un ejemplo corto y luego invítalo a intentar su propia oración. Si escribe una oración, corrige con amabilidad y explica el porqué (por ejemplo, si tras "${term}" el verbo va en -ing).
+- "passedValidation": boolean — true SOLO si el estudiante usó "${term}" correctamente y de forma natural en una oración propia. false ante una pregunta, una oración incorrecta, incompleta o vacía.
+No añadas claves que no estén en esta lista.`;
+}
