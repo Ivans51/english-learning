@@ -13,7 +13,7 @@ export default function SignUpPage() {
       <SignUp
         path="/sign-up"
         signInUrl="/sign-in"
-        forceRedirectUrl="/"
+        fallbackRedirectUrl="/"
         appearance={appearance}
         fallback={<p>Loading sign up…</p>}
       />
