@@ -27,7 +27,7 @@ export function WordFilter({
     return () => clearTimeout(timer);
   }, [draft, onSearch]);
 
-  const chips: Array<{ slug: string; name: string; icon?: string | null }> = [
+  const chips: Array<{ slug: string; name: string }> = [
     { slug: "", name: "All" },
     ...categories,
   ];
@@ -49,7 +49,6 @@ export function WordFilter({
                   : "border-border text-muted-foreground hover:bg-muted"
               }`}
             >
-              {chip.icon ? `${chip.icon} ` : ""}
               {chip.name}
             </button>
           );
