@@ -104,9 +104,6 @@ All paths are relative to `/api`. Everything except `/health` requires a Clerk J
 | Method | Path                  | Body                                 | Description                                                       |
 | ------ | --------------------- | ------------------------------------ | ----------------------------------------------------------------- |
 | GET    | `/health`             | –                                    | Health check, returns `{ status, db }`                            |
-| GET    | `/lessons`            | –                                    | List lessons                                                      |
-| GET    | `/lessons/:id`        | –                                    | Lesson + audio URL                                                |
-| POST   | `/progress`           | `submitAnswerSchema`                 | Submit answer, return next lesson                                 |
 | GET    | `/profile`            | –                                    | Profile: `clerkUserId`, `streak`, level, daily goal               |
 | PATCH  | `/profile`            | `updateProfileSchema`                | Update display name, English level, daily goal                    |
 | GET    | `/categories`         | –                                    | Word categories (Verbos frasales, Viajes…)                        |
@@ -119,7 +116,7 @@ All paths are relative to `/api`. Everything except `/health` requires a Clerk J
 
 Errors always come back as `{ error, code }`. AI failures are `AI_NOT_CONFIGURED` (503, no key), `AI_QUOTA_EXCEEDED` (429) or `AI_FAILED` (502); a failed generation is never cached.
 
-Only media URLs are stored in Postgres (e.g. `lessons.audio_url`).
+Only media URLs are stored in Postgres (e.g. `words.audio_url`).
 
 ## Project layout
 

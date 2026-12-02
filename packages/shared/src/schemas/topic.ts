@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { topicContentSchema } from "./ai";
-import { levelSchema } from "./lesson";
+import { levelSchema } from "./level";
 
 /**
  * A grammar topic ("Has vs Have").

@@ -11,26 +11,6 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 
-// ─── Existing domain (PER-96) ───────────────────────────────────────────────
-
-export const lessons = pgTable("lessons", {
-  id: uuid("id").defaultRandom().primaryKey(),
-  title: text("title").notNull(),
-  level: text("level").notNull(),
-  audioUrl: text("audio_url"),
-  createdAt: timestamp("created_at").defaultNow().notNull(),
-});
-
-export const progress = pgTable("progress", {
-  id: uuid("id").defaultRandom().primaryKey(),
-  clerkUserId: text("clerk_user_id").notNull(),
-  lessonId: uuid("lesson_id")
-    .references(() => lessons.id)
-    .notNull(),
-  score: integer("score"),
-  completedAt: timestamp("completed_at").defaultNow().notNull(),
-});
-
 // ─── Users ───────────────────────────────────────────────────────────────────
 // Clerk owns login, sessions and JWTs — this table only stores the profile
 // Clerk doesn't have (level, native language, daily goal). Replaces `profiles`.
@@ -141,17 +121,6 @@ export const aiUsageLogs = pgTable("ai_usage_logs", {
 });
 
 // ─── Relations (lets services use db.query.* with joins) ─────────────────────
-
-export const lessonsRelations = relations(lessons, ({ many }) => ({
-  progress: many(progress),
-}));
-
-export const progressRelations = relations(progress, ({ one }) => ({
-  lesson: one(lessons, {
-    fields: [progress.lessonId],
-    references: [lessons.id],
-  }),
-}));
 
 export const usersRelations = relations(users, ({ many }) => ({
   words: many(words),

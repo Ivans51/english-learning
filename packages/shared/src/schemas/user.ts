@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { levelSchema } from "./lesson";
+import { levelSchema } from "./level";
 
 /** Profile row as the API returns it (Clerk owns the identity, Neon the preferences). */
 export const userSchema = z.object({

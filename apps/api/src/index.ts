@@ -11,9 +11,7 @@ import { requireAuth } from "./middlewares/auth.middleware";
 import { rateLimit } from "./middlewares/rate-limit";
 import { routes as categoryRoutes } from "./modules/categories/categories.routes";
 import { routes as healthRoutes } from "./modules/health/health.routes";
-import { routes as lessonRoutes } from "./modules/lessons/lessons.routes";
 import { routes as mediaRoutes } from "./modules/media/media.routes";
-import { routes as progressRoutes } from "./modules/progress/progress.routes";
 import { routes as topicRoutes } from "./modules/topics/topics.routes";
 import { routes as userRoutes } from "./modules/users/users.routes";
 import { routes as wordRoutes } from "./modules/words/words.routes";
@@ -76,8 +74,6 @@ app.onError((err, c) => {
 
 // ─── 3. Routes (each module sees paths relative to /api) ─────────────────────
 app.route("/api", healthRoutes);
-app.route("/api", lessonRoutes);
-app.route("/api", progressRoutes);
 app.route("/api", mediaRoutes);
 app.route("/api", userRoutes);
 app.route("/api", categoryRoutes);

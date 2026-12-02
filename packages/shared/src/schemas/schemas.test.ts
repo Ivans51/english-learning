@@ -4,7 +4,6 @@ import {
   categorySchema,
   createWordSchema,
   levelSchema,
-  submitAnswerSchema,
   topicContentSchema,
   topicSchema,
   updateProfileSchema,
@@ -104,32 +103,6 @@ describe("updateProfileSchema", () => {
     expect(updateProfileSchema.safeParse({ displayName: "" }).success).toBe(
       false,
     );
-  });
-});
-
-describe("submitAnswerSchema", () => {
-  it("accepts valid input", () => {
-    expect(
-      submitAnswerSchema.safeParse({ lessonId: UUID, answer: "hello" }).success,
-    ).toBe(true);
-  });
-  it("rejects invalid input", () => {
-    expect(submitAnswerSchema.safeParse({ answer: "hello" }).success).toBe(
-      false,
-    );
-    expect(
-      submitAnswerSchema.safeParse({ lessonId: "bad", answer: "hello" })
-        .success,
-    ).toBe(false);
-    expect(
-      submitAnswerSchema.safeParse({ lessonId: UUID, answer: "" }).success,
-    ).toBe(false);
-    expect(
-      submitAnswerSchema.safeParse({
-        lessonId: UUID,
-        answer: "x".repeat(5001),
-      }).success,
-    ).toBe(false);
   });
 });
 

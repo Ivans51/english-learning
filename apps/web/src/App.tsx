@@ -1,8 +1,6 @@
 import { useAuth } from "@clerk/react";
 import { Navigate, Route, Routes } from "react-router-dom";
 import { AppLayout } from "@/components/layout/AppLayout";
-import LessonDetailPage from "@/pages/LessonDetailPage";
-import LessonsPage from "@/pages/LessonsPage";
 import ProfilePage from "@/pages/ProfilePage";
 import SignInPage from "@/pages/SignInPage";
 import SignUpPage from "@/pages/SignUpPage";
@@ -35,8 +33,7 @@ export default function App() {
   return (
     <Routes>
       <Route element={<AppLayout />}>
-        <Route path="/" element={<LessonsPage />} />
-        <Route path="/lessons/:lessonId" element={<LessonDetailPage />} />
+        <Route path="/" element={<WordsPage />} />
         <Route path="/words" element={<WordsPage />} />
         <Route path="/topics" element={<TopicsPage />} />
         <Route path="/topics/:slug" element={<TopicDetailPage />} />

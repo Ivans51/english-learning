@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { wordExplanationSchema } from "./ai";
 import { categorySchema } from "./category";
-import { levelSchema } from "./lesson";
+import { levelSchema } from "./level";
 
 /**
  * A word, as the API returns it.

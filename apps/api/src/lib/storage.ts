@@ -5,7 +5,7 @@ import type { StorageClientConfig } from "./storage-client";
  * Neon Object Storage integration for audio/images (external-service adapter).
  *
  * Design: only object keys + public URLs are persisted in Postgres (e.g.
- * `lessons.audio_url`). Media files themselves live in Neon Object Storage and
+ * `words.audio_url`). Media files themselves live in Neon Object Storage and
  * are fetched directly from storage by clients.
  *
  * The client is environment-gated: without `NEON_OBJECT_STORAGE_*` credentials,
@@ -25,7 +25,7 @@ export function isStorageConfigured(): boolean {
 }
 
 export interface UploadMediaInput {
-  /** Object key inside the bucket, e.g. "audio/lesson-1.mp3" */
+  /** Object key inside the bucket, e.g. "audio/word-1.mp3" */
   key: string;
   /** File contents (File/Blob/ArrayBuffer/string) */
   body: unknown;
