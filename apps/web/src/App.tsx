@@ -1,5 +1,5 @@
 import { useAuth } from "@clerk/react";
-import { Navigate, Route, Routes } from "react-router-dom";
+import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { AppLayout } from "@/components/layout/AppLayout";
 import ProfilePage from "@/pages/ProfilePage";
 import SignInPage from "@/pages/SignInPage";
@@ -11,6 +11,7 @@ import WordsPage from "@/pages/WordsPage";
 /** Routes only — data fetching lives in feature hooks, UI in pages/components. */
 export default function App() {
   const { isLoaded, isSignedIn } = useAuth();
+  const location = useLocation();
 
   if (!isLoaded) {
     return (
@@ -21,11 +22,16 @@ export default function App() {
   }
 
   if (!isSignedIn) {
+    // Preserve where the user was headed so Clerk can return them there after
+    // sign-in/sign-up (honored via `redirect_url` + fallbackRedirectUrl).
+    const redirectUrl = `${location.pathname}${location.search}${location.hash}`;
+    const signInTarget = `/sign-in?redirect_url=${encodeURIComponent(redirectUrl)}`;
+
     return (
       <Routes>
         <Route path="/sign-in/*" element={<SignInPage />} />
         <Route path="/sign-up/*" element={<SignUpPage />} />
-        <Route path="*" element={<Navigate to="/sign-in" replace />} />
+        <Route path="*" element={<Navigate to={signInTarget} replace />} />
       </Routes>
     );
   }
