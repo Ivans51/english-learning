@@ -3,6 +3,13 @@ import { useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 
 /**
  * Presentational word card: plain data and callbacks only, per the "dumb
@@ -88,10 +95,22 @@ export function WordCard({
               {isExplaining ? "Explaining…" : "Explain with AI"}
             </Button>
           )}
+          {word.aiExplanation && (
+            <Dialog>
+              <DialogTrigger asChild>
+                <Button variant="outline" size="sm">
+                  Details
+                </Button>
+              </DialogTrigger>
+              <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-lg">
+                <DialogHeader>
+                  <DialogTitle>{word.term}</DialogTitle>
+                </DialogHeader>
+                <WordExplanationBlock explanation={word.aiExplanation} />
+              </DialogContent>
+            </Dialog>
+          )}
         </div>
-        {word.aiExplanation && (
-          <WordExplanationBlock explanation={word.aiExplanation} />
-        )}
       </CardContent>
     </Card>
   );
