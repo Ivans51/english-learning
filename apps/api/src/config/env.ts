@@ -48,6 +48,10 @@ const envSchema = z.object({
   /** How many recent turns are sent to Mistral (never the whole history). */
   AI_CHAT_HISTORY: z.coerce.number().int().positive().default(6),
 
+  // Cloudflare Workers AI (TTS via Deepgram Aura 2, STT via Whisper)
+  CLOUDFLARE_ACCOUNT_ID: optionalString,
+  CLOUDFLARE_API_TOKEN: optionalString,
+
   // Sentry (optional error tracking)
   SENTRY_DSN: optionalString,
   SENTRY_ENVIRONMENT: optionalString,
@@ -84,4 +88,6 @@ export const env: Env = loadEnv();
 export const isDbConfigured = () => Boolean(env.DATABASE_URL);
 export const isClerkConfigured = () => Boolean(env.CLERK_SECRET_KEY);
 export const isMistralConfigured = () => Boolean(env.MISTRAL_API_KEY);
+export const isCloudflareConfigured = () =>
+  Boolean(env.CLOUDFLARE_ACCOUNT_ID && env.CLOUDFLARE_API_TOKEN);
 export const isProductionEnv = () => isProduction;

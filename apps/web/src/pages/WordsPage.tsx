@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { AiErrorNotice } from "@/components/shared/AiErrorNotice";
 import { useCategories } from "@/features/categories/hooks/useCategories";
+import { DictationDialog } from "@/features/practice/components/DictationDialog";
 import { RegisterWordDialog } from "@/features/words/components/RegisterWordDialog";
 import { StudySheet } from "@/features/words/components/StudySheet";
 import { WordCard } from "@/features/words/components/WordCard";
@@ -39,22 +40,25 @@ export default function WordsPage() {
             Catalog words plus the ones you registered.
           </p>
         </div>
-        <RegisterWordDialog
-          open={dialogOpen}
-          onOpenChange={setDialogOpen}
-          categories={categories}
-          onSubmit={(input) =>
-            registerMutation.mutate(input, {
-              onSuccess: () => setDialogOpen(false),
-            })
-          }
-          isSubmitting={registerMutation.isPending}
-          error={
-            registerMutation.error
-              ? (registerMutation.error as ApiError).message
-              : null
-          }
-        />
+        <div className="flex flex-wrap items-center gap-2">
+          <DictationDialog />
+          <RegisterWordDialog
+            open={dialogOpen}
+            onOpenChange={setDialogOpen}
+            categories={categories}
+            onSubmit={(input) =>
+              registerMutation.mutate(input, {
+                onSuccess: () => setDialogOpen(false),
+              })
+            }
+            isSubmitting={registerMutation.isPending}
+            error={
+              registerMutation.error
+                ? (registerMutation.error as ApiError).message
+                : null
+            }
+          />
+        </div>
       </div>
 
       <div className="flex flex-wrap items-center gap-3">

@@ -1,6 +1,7 @@
 export * from "./schemas/ai";
 export * from "./schemas/category";
 export * from "./schemas/level";
+export * from "./schemas/practice";
 export * from "./schemas/study";
 export * from "./schemas/topic";
 export * from "./schemas/user";

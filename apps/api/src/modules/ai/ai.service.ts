@@ -1,6 +1,7 @@
 import type {
   Level,
   PracticeChatResponse,
+  PracticeSentence,
   TopicContent,
   WordExplanation,
 } from "@english-learning/shared";
@@ -18,16 +19,18 @@ import {
 import { captureException } from "../../lib/sentry";
 import {
   practiceChatSystemPrompt,
+  practiceSentenceSystemPrompt,
   topicSystemPrompt,
   wordSystemPrompt,
 } from "./ai.prompts";
 import {
   practiceChatResponseSchema,
+  practiceSentenceSchema,
   topicContentSchema,
   wordExplanationSchema,
 } from "./ai.schemas";
 
-export type AiAction = "word" | "topic" | "chat";
+export type AiAction = "word" | "topic" | "chat" | "practice";
 
 const startOfLocalDay = () => {
   const day = new Date();
@@ -167,5 +170,25 @@ export async function practiceChat(input: {
   });
 
   await recordUsage(input.userId, "chat", tokens);
+  return data;
+}
+
+/**
+ * Random practice sentence for the dictation exercise (Mistral, JSON mode).
+ * Uses the shared generation quota (`AI_DAILY_LIMIT`).
+ */
+export async function generatePracticeSentence(input: {
+  userId: string;
+  level: Level;
+}): Promise<PracticeSentence> {
+  await assertDailyQuota(input.userId);
+
+  const { data, tokens } = await completeJson({
+    system: practiceSentenceSystemPrompt(input.level),
+    user: `Genera una oración aleatoria nueva. Seed: ${Date.now()}`,
+    schema: practiceSentenceSchema,
+  });
+
+  await recordUsage(input.userId, "practice", tokens);
   return data;
 }

@@ -24,6 +24,14 @@ export const noDbError = () =>
 export const aiNotConfiguredError = () =>
   new HttpError(503, "AI_NOT_CONFIGURED", "MISTRAL_API_KEY not configured");
 
+/** Thrown when a Cloudflare Workers AI call is attempted without credentials. */
+export const cloudflareNotConfiguredError = () =>
+  new HttpError(
+    503,
+    "CLOUDFLARE_NOT_CONFIGURED",
+    "Cloudflare Workers AI not configured",
+  );
+
 /** Mistral answered but the call or its JSON failed — never cached. */
 export const aiFailedError = (message = "AI generation failed") =>
   new HttpError(502, "AI_FAILED", message);
