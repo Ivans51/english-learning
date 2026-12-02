@@ -1,5 +1,5 @@
 import type { Word } from "@english-learning/shared";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -27,7 +27,24 @@ export function WordCard({
   onStudy?: (wordId: string) => void;
 }) {
   const [speaking, setSpeaking] = useState(false);
+  const [detailsOpen, setDetailsOpen] = useState(false);
+  // Set when the user clicks "Explain with AI" so the details dialog opens
+  // automatically once the freshly generated explanation arrives. Words that
+  // already had an explanation on load keep the dialog closed.
+  const [autoOpenPending, setAutoOpenPending] = useState(false);
   const isGlobal = word.userId === null;
+
+  useEffect(() => {
+    if (autoOpenPending && word.aiExplanation) {
+      setDetailsOpen(true);
+      setAutoOpenPending(false);
+    }
+  }, [autoOpenPending, word.aiExplanation]);
+
+  const explain = () => {
+    setAutoOpenPending(true);
+    onExplain?.(word.id);
+  };
 
   const speak = () => {
     if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
@@ -44,11 +61,14 @@ export function WordCard({
     <Card>
       <CardHeader className="flex-row items-center justify-between space-y-0">
         <CardTitle className="text-base">{word.term}</CardTitle>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center justify-end gap-2">
           {word.level && <Badge variant="outline">{word.level}</Badge>}
           <Badge variant={isGlobal ? "secondary" : "outline"}>
             {isGlobal ? "Catalog" : "Personal"}
           </Badge>
+          <Button className="px-2" size="sm" onClick={() => onStudy?.(word.id)}>
+            🎯 Validar conocimiento
+          </Button>
         </div>
       </CardHeader>
       <CardContent className="space-y-3">
@@ -90,21 +110,18 @@ export function WordCard({
           >
             {speaking ? "Speaking…" : "🔊 Listen"}
           </Button>
-          <Button size="sm" onClick={() => onStudy?.(word.id)}>
-            🎯 Validar conocimiento
-          </Button>
           {!word.aiExplanation && (
             <Button
               variant="outline"
               size="sm"
               disabled={isExplaining}
-              onClick={() => onExplain?.(word.id)}
+              onClick={explain}
             >
               {isExplaining ? "Explaining…" : "Explain with AI"}
             </Button>
           )}
           {word.aiExplanation && (
-            <Dialog>
+            <Dialog open={detailsOpen} onOpenChange={setDetailsOpen}>
               <DialogTrigger asChild>
                 <Button variant="outline" size="sm">
                   Details
