@@ -1,10 +1,10 @@
+import { useAuth } from "@clerk/react";
 import {
   type Category,
   type CreateWordInput,
-  type WordExplanation,
   createWordSchema,
+  type WordExplanation,
 } from "@english-learning/shared";
-import { useAuth } from "@clerk/react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
@@ -58,6 +58,8 @@ export function RegisterWordDialog({
   const [completing, setCompleting] = useState(false);
   const [completeError, setCompleteError] = useState<string | null>(null);
   const [explanation, setExplanation] = useState<WordExplanation | null>(null);
+  /** The term `explanation` was generated for, so we never show a stale one. */
+  const [explanationTerm, setExplanationTerm] = useState<string | null>(null);
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [suggestedCategory, setSuggestedCategory] = useState<string | null>(
     null,
@@ -70,15 +72,26 @@ export function RegisterWordDialog({
       reset();
       setCompleteError(null);
       setExplanation(null);
+      setExplanationTerm(null);
       setSuggestedCategory(null);
     }
   }, [open, reset]);
+
+  // Editing the term invalidates the cached AI result for the previous term.
+  useEffect(() => {
+    const term = termValue.trim();
+    if (explanationTerm && term !== explanationTerm) {
+      setExplanation(null);
+      setExplanationTerm(null);
+      setDetailsOpen(false);
+    }
+  }, [termValue, explanationTerm]);
 
   const submit = handleSubmit((input) => onSubmit(input));
 
   const completeWithAI = async (): Promise<WordExplanation | null> => {
     const term = getValues("term").trim();
-    if (!term || completing) return explanation;
+    if (!term || completing) return null;
     setCompleting(true);
     setCompleteError(null);
     try {
@@ -90,6 +103,7 @@ export function RegisterWordDialog({
       if (res.translation) setValue("translation", res.translation);
       if (res.phonetic) setValue("phonetic", res.phonetic);
       setExplanation(res.explanation);
+      setExplanationTerm(term);
       // Auto-select the category if the AI picked an existing one; otherwise
       // surface the new name as a suggestion.
       const match = categories.find(
@@ -113,8 +127,11 @@ export function RegisterWordDialog({
   };
 
   const seeDetails = async () => {
-    if (noTerm) return;
-    const exp = explanation ?? (await completeWithAI());
+    const term = termValue.trim();
+    if (!term) return;
+    // Only reuse the cached explanation if it belongs to the current term.
+    const cached = explanation && explanationTerm === term ? explanation : null;
+    const exp = cached ?? (await completeWithAI());
     if (exp) setDetailsOpen(true);
   };
 
@@ -232,7 +249,7 @@ export function RegisterWordDialog({
         <Dialog open={detailsOpen} onOpenChange={setDetailsOpen}>
           <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-lg">
             <DialogHeader>
-              <DialogTitle>{getValues("term") || "Word details"}</DialogTitle>
+              <DialogTitle>{termValue.trim() || "Word details"}</DialogTitle>
               <DialogDescription>
                 AI-generated explanation of the word.
               </DialogDescription>
