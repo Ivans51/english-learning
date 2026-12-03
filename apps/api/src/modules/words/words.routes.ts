@@ -5,6 +5,7 @@ import {
   levelSchema,
   practiceChatRequestSchema,
   progressCheckSchema,
+  progressSetSchema,
   wordsQuerySchema,
 } from "@english-learning/shared";
 import { Hono } from "hono";
@@ -21,6 +22,7 @@ import {
   practiceWordChat,
   recordCheck,
   registerWord,
+  setProgress,
 } from "./words.service";
 
 export const routes = new Hono<AuthEnv>();
@@ -92,6 +94,23 @@ routes.post(
       return c.json({ error: "Not found", code: "NOT_FOUND" }, 404);
     }
     return c.json(await recordCheck(c.var.user, id, c.req.valid("json")));
+  },
+);
+
+/**
+ * POST /api/words/:id/progress — replace the persisted check set.
+ * Used when a study session completes, so the card reflects the latest attempt.
+ */
+routes.post(
+  "/words/:id/progress",
+  jsonValidator(progressSetSchema),
+  withUser,
+  async (c) => {
+    const id = c.req.param("id");
+    if (!wordIdSchema.safeParse(id).success) {
+      return c.json({ error: "Not found", code: "NOT_FOUND" }, 404);
+    }
+    return c.json(await setProgress(c.var.user, id, c.req.valid("json")));
   },
 );
 

@@ -24,7 +24,7 @@ import {
   fetchSpeech,
 } from "../../practice/practice.api";
 import { useCheckWord } from "../hooks/useCheckWord";
-import { getPracticeSentence } from "../words.api";
+import { getPracticeSentence, setProgress } from "../words.api";
 
 /**
  * Guided "Validar conocimiento" panel for one word (PER-107).
@@ -87,9 +87,9 @@ function StudyBody({ word, onDone }: { word: Word; onDone: () => void }) {
     checkMutation.mutate({ wordId: word.id, input: { check, passed: true } });
   };
 
-  const checks = word.progress?.checksPassed ?? [];
-  const flowChecks = checks.filter((c) => c !== "context");
-  // Percentage over the four flow checks (context is tracked separately).
+  // Percentage over the four flow checks (context tracked separately, only this session).
+  // Using local `passed` so the header reflects this attempt, not historical DB state.
+  const flowChecks = [...passed].filter((c) => c !== "context");
   const score = Math.round((flowChecks.length / 4) * 100);
 
   return (
@@ -132,21 +132,32 @@ function StudyResult({
   passed: Set<CheckType>;
   onDone: () => void;
 }) {
+  const { getToken } = useAuth();
+
+  const handleDone = async () => {
+    const checks = [...passed].filter((c) => c !== "context");
+    if (checks.length > 0) {
+      try {
+        const token = await getToken();
+        await setProgress(word.id, checks, token);
+      } catch (err) {
+        console.error("Failed to persist progress:", err);
+      }
+    }
+    onDone();
+  };
+
   // The checklist and "Passed X/Y" reflect THIS session only: checks the student
   // actually passed while the panel was open. Previously-mastered checks live
   // in `word.progress` (shown in the header as overall mastery) and must not be
   // re-counted in the per-check list.
   const passedChecks: CheckType[] = [...passed].filter((c) => c !== "context");
-  // Overall mastery: persisted checks plus this round's, deduped.
-  const overallChecks: CheckType[] = [
-    ...new Set<CheckType>([...(word.progress?.checksPassed ?? []), ...passed]),
-  ].filter((c) => c !== "context");
   const total = CHALLENGE_ORDER.length + 1; // listening, meaning, writing + speaking
   const steps: FlowCheck[] = [...CHALLENGE_ORDER, "speaking"];
-  const score = Math.round((overallChecks.length / total) * 100);
+  const score = Math.round((passedChecks.length / total) * 100);
   return (
     <div className="flex h-full flex-col items-center justify-center gap-4 text-center">
-      <p className="text-2xl font-semibold">🎉 Done!</p>
+      <p className="text-2xl font-semibold">Done!</p>
       <p className="text-base text-muted-foreground">
         Passed {passedChecks.length}/{total} checks.
       </p>
@@ -166,7 +177,7 @@ function StudyResult({
       <Badge variant={score >= 100 ? "default" : "secondary"}>
         {score}% mastery
       </Badge>
-      <Button onClick={onDone}>Close</Button>
+      <Button onClick={handleDone}>Close</Button>
     </div>
   );
 }

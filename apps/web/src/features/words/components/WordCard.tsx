@@ -83,9 +83,9 @@ export function WordCard({
 
         {word.progress && (
           <div className="flex flex-wrap gap-2 text-xs">
-            <Badge variant={word.progress.isFavorite ? "default" : "outline"}>
-              {word.progress.isFavorite ? "Favorite" : "Not favorite"}
-            </Badge>
+            {word.progress.isFavorite && (
+              <Badge variant="default">Favorite</Badge>
+            )}
             <Badge
               variant={
                 word.progress.status === "mastered"

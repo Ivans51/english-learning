@@ -19,6 +19,13 @@ export const checkTypeSchema = z.enum([
 
 export type CheckType = z.infer<typeof checkTypeSchema>;
 
+/** Set the persisted check set for one word — used when a study session completes. */
+export const progressSetSchema = z.object({
+  checks: z.array(checkTypeSchema),
+});
+
+export type ProgressSetInput = z.infer<typeof progressSetSchema>;
+
 /** POST /api/words/:id/check — a locally-graded challenge result. */
 export const progressCheckSchema = z.object({
   check: checkTypeSchema,

@@ -10,6 +10,7 @@ export {
   completeWordResponseSchema,
   practiceChatResponseSchema,
   practiceSentenceSchema,
+  progressSetSchema,
   topicContentSchema,
   topicDraftSchema,
   wordExplanationSchema,

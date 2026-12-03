@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { useEffect, useRef, useState } from "react";
 import { AiErrorNotice } from "@/components/shared/AiErrorNotice";
 import { useCategories } from "@/features/categories/hooks/useCategories";
 import { AiPracticeDialog } from "@/features/words/components/AiPracticeDialog";
@@ -12,6 +13,7 @@ import { useWords } from "@/features/words/hooks/useWords";
 import type { ApiError } from "@/lib/api";
 
 export default function WordsPage() {
+  const queryClient = useQueryClient();
   const [category, setCategory] = useState("");
   const [q, setQ] = useState("");
   const [scope, setScope] = useState<"all" | "official" | "mine">("all");
@@ -31,6 +33,15 @@ export default function WordsPage() {
   });
   const registerMutation = useRegisterWord();
   const explainMutation = useExplainWord();
+
+  // Ensure word cards update after a study session closes (fresh progress from DB).
+  const prevStudyWordId = useRef(studyWordId);
+  useEffect(() => {
+    if (prevStudyWordId.current !== null && studyWordId === null) {
+      queryClient.invalidateQueries({ queryKey: ["words"] });
+    }
+    prevStudyWordId.current = studyWordId;
+  }, [studyWordId, queryClient]);
   const practiceWord = practiceWordId
     ? (words.find((w) => w.id === practiceWordId) ?? null)
     : null;

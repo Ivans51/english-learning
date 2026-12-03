@@ -6,6 +6,7 @@ import type {
   PracticeChatResponse,
   PracticeSentence,
   ProgressCheckInput,
+  ProgressSetInput,
   Word,
   WordsQuery,
 } from "@english-learning/shared";
@@ -304,6 +305,63 @@ async function applyCheck(
         userId: user.id,
         wordId,
         checksPassed: nextChecks,
+        masteryScore,
+        status,
+        timesReviewed: 1,
+        lastReviewedAt: now,
+      })
+      .returning();
+  }
+
+  return toPublicWord(found.word, found.category, row ?? null);
+}
+
+/** Set the persisted check set (replace, not merge). Used when a study session completes. */
+export async function setProgress(
+  user: UserRow,
+  wordId: string,
+  input: ProgressSetInput,
+): Promise<Word> {
+  const db = getDb();
+  const found = await findWordWithCategory(wordId);
+  if (!found || !canSee(found.word, user.id)) {
+    throw new HttpError(404, "NOT_FOUND", "Word not found");
+  }
+
+  const masteryScore = Math.min(100, input.checks.length * 25);
+  const status = statusFor(masteryScore, input.checks.length);
+  const now = new Date();
+
+  const [existing] = await db
+    .select()
+    .from(userWordProgress)
+    .where(
+      and(
+        eq(userWordProgress.userId, user.id),
+        eq(userWordProgress.wordId, wordId),
+      ),
+    );
+
+  let row: ProgressRow | undefined;
+  if (existing) {
+    [row] = await db
+      .update(userWordProgress)
+      .set({
+        checksPassed: input.checks,
+        masteryScore,
+        status,
+        timesReviewed: existing.timesReviewed + 1,
+        lastReviewedAt: now,
+      })
+      .where(eq(userWordProgress.id, existing.id))
+      .returning();
+  } else {
+    [row] = await db
+      .insert(userWordProgress)
+      .values({
+        userId: user.id,
+        wordId,
+        checksPassed: input.checks,
         masteryScore,
         status,
         timesReviewed: 1,

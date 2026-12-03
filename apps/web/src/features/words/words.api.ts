@@ -1,4 +1,5 @@
 import type {
+  CheckType,
   CompleteWordResponse,
   CreateWordInput,
   PracticeChatRequest,
@@ -74,6 +75,20 @@ export async function checkWord(
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(input),
+  });
+  return (await res.json()) as Word;
+}
+
+/** Set the persisted check set for one word — used when a study session completes. */
+export async function setProgress(
+  wordId: string,
+  checks: CheckType[],
+  token: string | null,
+): Promise<Word> {
+  const res = await apiFetch(`/api/words/${wordId}/progress`, token, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ checks }),
   });
   return (await res.json()) as Word;
 }
