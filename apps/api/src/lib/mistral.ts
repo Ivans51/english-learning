@@ -45,6 +45,8 @@ export interface CompleteJsonInput<T> {
   system: string;
   user: string;
   schema: z.ZodType<T>;
+  /** Sampling temperature (0–2). Defaults to the provider's own default. */
+  temperature?: number;
   /** When set, used instead of the server's Mistral key. */
   provider?: AiProviderConfig;
 }
@@ -76,12 +78,14 @@ async function callMistral(
   system: string,
   messages: ChatMessage[],
   maxTokens?: number,
+  temperature?: number,
 ): Promise<RawCompletion> {
   try {
     const response = await getMistral().chat.complete({
       model: MISTRAL_MODEL,
       responseFormat: { type: "json_object" },
       ...(maxTokens ? { maxTokens } : {}),
+      ...(temperature !== undefined ? { temperature } : {}),
       messages: [
         { role: "system", content: system },
         ...messages.map((m) => ({ role: m.role, content: m.content })),
@@ -110,6 +114,7 @@ async function callOpenAICompatible(
   system: string,
   messages: ChatMessage[],
   maxTokens?: number,
+  temperature?: number,
 ): Promise<RawCompletion> {
   const url = `${provider.baseUrl.replace(/\/+$/, "")}/chat/completions`;
   const body: Record<string, unknown> = {
@@ -121,6 +126,7 @@ async function callOpenAICompatible(
     ],
   };
   if (maxTokens) body.max_tokens = maxTokens;
+  if (temperature !== undefined) body.temperature = temperature;
 
   let res: Response;
   try {
@@ -206,8 +212,14 @@ export async function completeJson<T>(
 ): Promise<JsonCompletion<T>> {
   const messages: ChatMessage[] = [{ role: "user", content: input.user }];
   const { content, tokens } = input.provider
-    ? await callOpenAICompatible(input.provider, input.system, messages)
-    : await callMistral(input.system, messages);
+    ? await callOpenAICompatible(
+        input.provider,
+        input.system,
+        messages,
+        undefined,
+        input.temperature,
+      )
+    : await callMistral(input.system, messages, undefined, input.temperature);
 
   const data = parseAndValidate(content, input.schema, "ai.json");
   return { data, tokens };

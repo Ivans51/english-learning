@@ -1,13 +1,17 @@
 import {
+  checkMeaningRequestSchema,
   checkWritingRequestSchema,
+  levelSchema,
   ttsRequestSchema,
 } from "@english-learning/shared";
+import type { Level } from "@english-learning/shared";
 import { Hono } from "hono";
 import { env } from "../../config/env";
 import { generateSpeech, transcribeAudio } from "../../lib/cloudflare";
 import { jsonValidator } from "../../lib/validate";
 import { type AuthEnv, withUser } from "../../middlewares/auth.middleware";
 import { rateLimit } from "../../middlewares/rate-limit";
+import { validateMeaning } from "../ai/ai.service";
 import { compareSentences, randomPracticeSentence } from "./practice.service";
 
 export const routes = new Hono<AuthEnv>();
@@ -55,6 +59,34 @@ routes.post(
       actualText,
       ...compareSentences(expectedText, actualText),
     });
+  },
+);
+
+/**
+ * POST /api/practice/check-meaning — AI-graded "what does this word mean?".
+ */
+routes.post(
+  "/practice/check-meaning",
+  rateLimit({
+    windowMs: env.AI_RATE_LIMIT_WINDOW_MS,
+    max: env.AI_RATE_LIMIT_MAX,
+  }),
+  withUser,
+  jsonValidator(checkMeaningRequestSchema),
+  async (c) => {
+    const { term, expected, actual } = c.req.valid("json");
+    const level = levelSchema.safeParse(c.var.user.englishLevel).success
+      ? (c.var.user.englishLevel as Level)
+      : "A1";
+    return c.json(
+      await validateMeaning({
+        userId: c.var.user.id,
+        level,
+        term,
+        expected,
+        actual,
+      }),
+    );
   },
 );
 

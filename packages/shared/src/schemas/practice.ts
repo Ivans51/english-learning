@@ -46,6 +46,22 @@ export const checkWritingResponseSchema = checkResultSchema.extend({
 
 export type CheckWritingResponse = z.infer<typeof checkWritingResponseSchema>;
 
+/** POST /api/practice/check-meaning — AI-graded "what does this word mean?". */
+export const checkMeaningRequestSchema = z.object({
+  term: z.string().min(1).max(200),
+  expected: z.string().min(1).max(500),
+  actual: z.string().min(1).max(500),
+});
+
+export type CheckMeaningRequest = z.infer<typeof checkMeaningRequestSchema>;
+
+export const checkMeaningResponseSchema = z.object({
+  passed: z.boolean(),
+  feedback: z.string(),
+});
+
+export type CheckMeaningResponse = z.infer<typeof checkMeaningResponseSchema>;
+
 export const checkSpeechResponseSchema = checkResultSchema.extend({
   expectedText: z.string(),
   transcript: z.string(),

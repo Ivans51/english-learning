@@ -60,6 +60,22 @@ No añadas claves que no estén en esta lista.`;
 }
 
 /**
+ * Prompt for grading a typed "what does this word mean?" answer (AI).
+ */
+export function meaningCheckSystemPrompt(level: Level): string {
+  return `Eres un profesor de inglés cuya lengua materna es el español. Corriges la respuesta de un estudiante de nivel ${level} a la pregunta "¿qué significa esta palabra?".
+${LEVEL_GUIDANCE[level]}
+${JSON_ONLY}
+Criterios de corrección:
+- Acepta como correcta cualquier respuesta que transmita el significado real de la palabra (sinónimos, paráfrasis, traducción o explicación), aunque no coincida literalmente con el significado de referencia.
+- Marca "passed": false solo si el significado es incorrecto, incompleto o no está relacionado.
+El JSON debe tener exactamente estas claves:
+- "passed": boolean — true si el significado es correcto.
+- "feedback": string — una frase breve en español explicando por qué sí o no.
+No añadas claves que no estén en esta lista.`;
+}
+
+/**
  * Prompt for a random example sentence that USES a specific word/expression.
  * Used by the study panel so the practiced word appears in a natural sentence.
  */

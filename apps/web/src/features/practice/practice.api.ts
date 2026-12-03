@@ -1,4 +1,5 @@
 import type {
+  CheckMeaningResponse,
   CheckSpeechResponse,
   CheckWritingResponse,
   PracticeSentence,
@@ -40,6 +41,21 @@ export async function checkWriting(
     body: JSON.stringify({ expectedText, actualText }),
   });
   return (await res.json()) as CheckWritingResponse;
+}
+
+/** AI-grade a typed "what does this word mean?" answer. */
+export async function checkMeaning(
+  term: string,
+  expected: string,
+  actual: string,
+  token: string | null,
+): Promise<CheckMeaningResponse> {
+  const res = await apiFetch("/api/practice/check-meaning", token, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ term, expected, actual }),
+  });
+  return (await res.json()) as CheckMeaningResponse;
 }
 
 /** Score a spoken attempt (Cloudflare Whisper). */

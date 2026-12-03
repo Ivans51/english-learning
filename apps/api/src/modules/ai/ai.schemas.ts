@@ -6,6 +6,7 @@
  */
 export {
   aiExampleSchema,
+  checkMeaningResponseSchema,
   practiceChatResponseSchema,
   practiceSentenceSchema,
   topicContentSchema,

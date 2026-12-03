@@ -129,7 +129,6 @@ export default function WordsPage() {
 
       <StudySheet
         word={words.find((w) => w.id === studyWordId) ?? null}
-        peers={words}
         open={studyWordId !== null}
         onOpenChange={(open) => !open && setStudyWordId(null)}
       />

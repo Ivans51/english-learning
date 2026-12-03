@@ -1,4 +1,5 @@
 import type {
+  CheckMeaningResponse,
   Level,
   PracticeChatResponse,
   PracticeSentence,
@@ -17,6 +18,7 @@ import {
 import { captureException } from "../../lib/sentry";
 import { getActiveProviderConfig } from "../providers/providers.service";
 import {
+  meaningCheckSystemPrompt,
   practiceChatSystemPrompt,
   practiceSentenceSystemPrompt,
   topicSystemPrompt,
@@ -24,6 +26,7 @@ import {
   wordSystemPrompt,
 } from "./ai.prompts";
 import {
+  checkMeaningResponseSchema,
   practiceChatResponseSchema,
   practiceSentenceSchema,
   topicContentSchema,
@@ -130,6 +133,28 @@ export async function practiceChat(input: {
 }
 
 /**
+ * AI-grade a typed "what does this word mean?" answer (Phase A — meaning check).
+ */
+export async function validateMeaning(input: {
+  userId: string;
+  level: Level;
+  term: string;
+  expected: string;
+  actual: string;
+}): Promise<CheckMeaningResponse> {
+  const provider = await getActiveProviderConfig(input.userId);
+  const { data, tokens } = await completeJson({
+    system: meaningCheckSystemPrompt(input.level),
+    user: `Palabra: "${input.term}"\nSignificado de referencia: "${input.expected}"\nRespuesta del estudiante: "${input.actual}"`,
+    schema: checkMeaningResponseSchema,
+    provider: provider ?? undefined,
+  });
+
+  await recordUsage(input.userId, "practice", tokens, provider?.model);
+  return data;
+}
+
+/**
  * Random practice sentence for the dictation exercise (JSON mode).
  */
 export async function generatePracticeSentence(input: {
@@ -139,8 +164,9 @@ export async function generatePracticeSentence(input: {
   const provider = await getActiveProviderConfig(input.userId);
   const { data, tokens } = await completeJson({
     system: practiceSentenceSystemPrompt(input.level),
-    user: `Genera una oración aleatoria nueva. Seed: ${Date.now()}`,
+    user: `Genera una oración aleatoria NUEVA y DISTINTA cada vez (varía el escenario, el vocabulario y el inicio). No repitas oraciones anteriores. Variación: ${Date.now()}`,
     schema: practiceSentenceSchema,
+    temperature: 1.1,
     provider: provider ?? undefined,
   });
 
@@ -165,8 +191,9 @@ export async function generateWordPracticeSentence(input: {
       input.term,
       input.translation,
     ),
-    user: `Genera una oración de ejemplo que contenga "${input.term}". Seed: ${Date.now()}`,
+    user: `Genera una oración de ejemplo NUEVA y DISTINTA cada vez que contenga "${input.term}" (varía el escenario, el vocabulario y el inicio; no repitas oraciones anteriores). Variación: ${Date.now()}`,
     schema: practiceSentenceSchema,
+    temperature: 1.1,
     provider: provider ?? undefined,
   });
 

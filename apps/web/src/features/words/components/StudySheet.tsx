@@ -2,10 +2,11 @@ import { useAuth } from "@clerk/react";
 import type {
   ChatMessage,
   CheckType,
+  CheckWritingResponse,
   PracticeSentence,
   Word,
 } from "@english-learning/shared";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { AiErrorNotice } from "@/components/shared/AiErrorNotice";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -17,8 +18,14 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import type { ApiError } from "@/lib/api";
-import { checkSpeech, fetchSpeech } from "../../practice/practice.api";
+import {
+  checkMeaning,
+  checkSpeech,
+  checkWriting,
+  fetchSpeech,
+} from "../../practice/practice.api";
 import { useCheckWord } from "../hooks/useCheckWord";
 import { usePracticeChat } from "../hooks/usePracticeChat";
 import { getPracticeSentence } from "../words.api";
@@ -33,12 +40,10 @@ import { getPracticeSentence } from "../words.api";
  */
 export function StudySheet({
   word,
-  peers,
   open,
   onOpenChange,
 }: {
   word: Word | null;
-  peers: Word[];
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
@@ -47,12 +52,21 @@ export function StudySheet({
       <DialogContent
         overlayClassName="bg-black/30 supports-backdrop-filter:backdrop-blur-md"
         className="flex max-h-[90vh] w-full flex-col gap-0 p-0 text-base sm:max-w-lg"
+        onOpenAutoFocus={(e) => {
+          // Keep focus in the step's input instead of Radix's default (close
+          // button). autoFocus handles later step transitions.
+          e.preventDefault();
+          (e.currentTarget as HTMLElement)
+            .querySelector<HTMLInputElement | HTMLTextAreaElement>(
+              "textarea, input",
+            )
+            ?.focus();
+        }}
       >
         {word && (
           <StudyBody
             key={word.id}
             word={word}
-            peers={peers}
             onDone={() => onOpenChange(false)}
           />
         )}
@@ -65,11 +79,9 @@ type Phase = "challenges" | "ai";
 
 function StudyBody({
   word,
-  peers,
   onDone,
 }: {
   word: Word;
-  peers: Word[];
   onDone: () => void;
 }) {
   const [phase, setPhase] = useState<Phase>("challenges");
@@ -105,11 +117,10 @@ function StudyBody({
         </DialogDescription>
       </DialogHeader>
 
-      <div className="h-[58vh] p-4">
+      <div className="h-[50vh] p-4">
         {phase === "challenges" ? (
           <Challenges
             word={word}
-            peers={peers}
             passed={passed}
             onCredit={credit}
             onContinue={() => setPhase("ai")}
@@ -132,13 +143,11 @@ const CHALLENGE_ORDER: CheckType[] = ["listening", "meaning", "writing"];
 
 function Challenges({
   word,
-  peers,
   passed,
   onCredit,
   onContinue,
 }: {
   word: Word;
-  peers: Word[];
   passed: Set<CheckType>;
   onCredit: (check: CheckType, ok: boolean) => void;
   onContinue: () => void;
@@ -153,7 +162,7 @@ function Challenges({
   const back = () => setIndex((i) => Math.max(0, i - 1));
 
   return (
-    <div className="h-full space-y-4 overflow-y-auto">
+    <div className="flex h-full flex-col gap-4 overflow-y-auto">
       <div className="flex items-center justify-between text-sm text-muted-foreground">
         <span>
           Quick checks {index + 1}/{steps.length}
@@ -164,7 +173,6 @@ function Challenges({
       {current === "listening" && (
         <ListeningChallenge
           word={word}
-          peers={peers}
           onResult={(ok) => onCredit("listening", ok)}
           onNext={next}
           onBack={back}
@@ -175,7 +183,6 @@ function Challenges({
       {current === "meaning" && (
         <MeaningChallenge
           word={word}
-          peers={peers}
           onResult={(ok) => onCredit("meaning", ok)}
           onNext={next}
           onBack={back}
@@ -248,7 +255,6 @@ function ChallengeFooter({
 
 function ListeningChallenge({
   word,
-  peers,
   onResult,
   onNext,
   onBack,
@@ -256,7 +262,6 @@ function ListeningChallenge({
   isLast,
 }: {
   word: Word;
-  peers: Word[];
   onResult: (ok: boolean) => void;
   onNext: () => void;
   onBack: () => void;
@@ -266,13 +271,49 @@ function ListeningChallenge({
   const { getToken } = useAuth();
   const [result, setResult] = useState<boolean | null>(null);
   const [playing, setPlaying] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [checking, setChecking] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [sentence, setSentence] = useState<PracticeSentence | null>(null);
+  const [feedback, setFeedback] = useState<CheckWritingResponse | null>(null);
+  const [value, setValue] = useState("");
+  const loadedRef = useRef(false);
+
+  // A fresh AI-generated sentence that uses the target word, to dictate. Load
+  // exactly once per mount so a token refresh or re-render can't swap the
+  // sentence mid-exercise (which would make a correct answer fail the check).
+  const loadSentence = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      setSentence(await getPracticeSentence(word.id, await getToken()));
+    } catch (err) {
+      setError((err as ApiError).message ?? "Could not generate the audio.");
+    } finally {
+      setLoading(false);
+    }
+  }, [word.id, getToken]);
+
+  useEffect(() => {
+    if (loadedRef.current) return;
+    loadedRef.current = true;
+    void loadSentence();
+  }, [loadSentence]);
+
+  // "New sentence" — discard the current one and fetch a fresh exercise.
+  const regenerate = () => {
+    setResult(null);
+    setFeedback(null);
+    setValue("");
+    void loadSentence();
+  };
 
   const speak = async () => {
+    if (!sentence) return;
     setError(null);
     setPlaying(true);
     try {
-      const blob = await fetchSpeech(word.term, await getToken());
+      const blob = await fetchSpeech(sentence.text, await getToken());
       const url = URL.createObjectURL(blob);
       const audio = new Audio(url);
       audio.onended = () => {
@@ -286,40 +327,82 @@ function ListeningChallenge({
     }
   };
 
-  const choose = (term: string) => {
-    const ok = term === word.term;
-    setResult(ok);
-    onResult(ok);
+  const submit = async () => {
+    if (!sentence || !value.trim() || checking) return;
+    setChecking(true);
+    setError(null);
+    try {
+      const res = await checkWriting(
+        sentence.text,
+        value.trim(),
+        await getToken(),
+      );
+      setFeedback(res);
+      setResult(res.passed);
+      onResult(res.passed);
+    } catch (err) {
+      setError((err as ApiError).message ?? "Could not check your answer.");
+    } finally {
+      setChecking(false);
+    }
   };
 
-  const options = useMemo(
-    () =>
-      buildOptions(
-        word.term,
-        peers.map((p) => p.term),
-      ),
-    [word.term, peers],
-  );
-
   return (
-    <div className="space-y-3">
-      <p className="text-base font-medium">1. Listening — what did you hear?</p>
-      <Button variant="outline" size="sm" onClick={speak} disabled={playing}>
-        {playing ? "Playing…" : "🔊 Play audio"}
-      </Button>
+    <div className="flex min-h-0 flex-1 flex-col gap-3">
+      <p className="text-base font-medium">
+        1. Listening — type what you hear.
+      </p>
+      <div className="flex flex-wrap gap-2">
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={speak}
+          disabled={playing || loading || !sentence}
+        >
+          {loading ? "Generating…" : playing ? "Playing…" : "🔊 Play audio"}
+        </Button>
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={regenerate}
+          disabled={loading}
+        >
+          🔁 New sentence
+        </Button>
+      </div>
       {error && <p className="text-base text-destructive">{error}</p>}
-      <div className="grid grid-cols-2 gap-2">
-        {options.map((term) => (
+      <div className="mt-auto space-y-3">
+        <Textarea
+          className="text-base"
+          autoFocus
+          value={value}
+          onChange={(e) => setValue(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && !e.shiftKey) {
+              e.preventDefault();
+              void submit();
+            }
+          }}
+          placeholder="Type what you heard…"
+        />
+        <div className="flex justify-end">
           <Button
-            key={term}
-            variant="outline"
             size="sm"
-            className="justify-start"
-            onClick={() => choose(term)}
+            onClick={submit}
+            disabled={checking || !value.trim()}
           >
-            {term}
+            Check
           </Button>
-        ))}
+        </div>
+        {feedback && !feedback.passed && (
+          <p className="text-base text-muted-foreground">
+            {feedback.score}% match
+            {feedback.missedWords.length > 0 && (
+              <> — missing: {feedback.missedWords.join(", ")}</>
+            )}
+            . Answer: “{feedback.expectedText}”
+          </p>
+        )}
       </div>
       <ChallengeFooter
         result={result}
@@ -334,7 +417,6 @@ function ListeningChallenge({
 
 function MeaningChallenge({
   word,
-  peers,
   onResult,
   onNext,
   onBack,
@@ -342,25 +424,19 @@ function MeaningChallenge({
   isLast,
 }: {
   word: Word;
-  peers: Word[];
   onResult: (ok: boolean) => void;
   onNext: () => void;
   onBack: () => void;
   isFirst: boolean;
   isLast: boolean;
 }) {
+  const { getToken } = useAuth();
   const correct = word.translation ?? "";
-  const options = useMemo(
-    () =>
-      correct
-        ? buildOptions(
-            correct,
-            peers.map((p) => p.translation ?? ""),
-          )
-        : [],
-    [correct, peers],
-  );
   const [result, setResult] = useState<boolean | null>(null);
+  const [checking, setChecking] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [feedback, setFeedback] = useState<string | null>(null);
+  const [value, setValue] = useState("");
 
   // No translation to test against — treat as an automatic pass-through.
   if (!correct) {
@@ -380,29 +456,59 @@ function MeaningChallenge({
     );
   }
 
-  const choose = (value: string) => {
-    const ok = value === correct;
-    setResult(ok);
-    onResult(ok);
+  const submit = async () => {
+    if (!value.trim() || checking) return;
+    setChecking(true);
+    setError(null);
+    try {
+      const res = await checkMeaning(
+        word.term,
+        correct,
+        value.trim(),
+        await getToken(),
+      );
+      setFeedback(res.feedback);
+      setResult(res.passed);
+      onResult(res.passed);
+    } catch (err) {
+      setError((err as ApiError).message ?? "Could not check your answer.");
+    } finally {
+      setChecking(false);
+    }
   };
 
   return (
-    <div className="space-y-3">
+    <div className="flex min-h-0 flex-1 flex-col gap-3">
       <p className="text-base font-medium">
         2. Meaning — what does “{word.term}” mean?
       </p>
-      <div className="grid grid-cols-2 gap-2">
-        {options.map((value) => (
+      {error && <p className="text-base text-destructive">{error}</p>}
+      <div className="mt-auto space-y-3">
+        <Textarea
+          className="text-base"
+          autoFocus
+          value={value}
+          onChange={(e) => setValue(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && !e.shiftKey) {
+              e.preventDefault();
+              void submit();
+            }
+          }}
+          placeholder="Explain the meaning in your own words…"
+        />
+        <div className="flex justify-end">
           <Button
-            key={value}
-            variant="outline"
             size="sm"
-            className="justify-start"
-            onClick={() => choose(value)}
+            onClick={submit}
+            disabled={checking || !value.trim()}
           >
-            {value}
+            Check
           </Button>
-        ))}
+        </div>
+        {feedback && (
+          <p className="text-base text-muted-foreground">{feedback}</p>
+        )}
       </div>
       <ChallengeFooter
         result={result}
@@ -430,8 +536,29 @@ function WritingChallenge({
   isFirst: boolean;
   isLast: boolean;
 }) {
+  const { getToken } = useAuth();
   const [value, setValue] = useState("");
   const [result, setResult] = useState<boolean | null>(null);
+  const [hint, setHint] = useState<string | null>(word.translation ?? null);
+  const [loadingHint, setLoadingHint] = useState(true);
+  const loadedRef = useRef(false);
+
+  // Show a Spanish sentence that uses the word as the prompt. Fall back to the
+  // bare translation if the AI sentence can't be generated.
+  useEffect(() => {
+    if (loadedRef.current) return;
+    loadedRef.current = true;
+    void (async () => {
+      try {
+        const s = await getPracticeSentence(word.id, await getToken());
+        if (s.translation) setHint(s.translation);
+      } catch {
+        // keep the bare translation as the hint
+      } finally {
+        setLoadingHint(false);
+      }
+    })();
+  }, [word.id, getToken]);
 
   const submit = () => {
     const ok = normalize(value) === normalize(word.term);
@@ -440,26 +567,36 @@ function WritingChallenge({
   };
 
   return (
-    <div className="space-y-3">
+    <div className="flex min-h-0 flex-1 flex-col gap-3">
       <p className="text-base font-medium">
         3. Writing — type the word in English.
       </p>
       <p className="text-base text-muted-foreground">
-        {word.translation
-          ? `“${word.translation}”`
-          : "Use the audio as a hint."}
+        {loadingHint
+          ? "Generando…"
+          : hint
+            ? `“${hint}”`
+            : "Use the audio as a hint."}
       </p>
-      <div className="flex gap-2">
-        <Input
+      <div className="mt-auto space-y-3">
+        <Textarea
           className="text-base"
+          autoFocus
           value={value}
           onChange={(e) => setValue(e.target.value)}
-          onKeyDown={(e) => e.key === "Enter" && submit()}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && !e.shiftKey) {
+              e.preventDefault();
+              submit();
+            }
+          }}
           placeholder="Type the word…"
         />
-        <Button size="sm" onClick={submit}>
-          Check
-        </Button>
+        <div className="flex justify-end">
+          <Button size="sm" onClick={submit}>
+            Check
+          </Button>
+        </div>
       </div>
       <ChallengeFooter
         result={result}
@@ -531,16 +668,18 @@ function SpeakingChallenge({
   const stop = () => recorderRef.current?.stop();
 
   return (
-    <div className="space-y-3">
+    <div className="flex min-h-0 flex-1 flex-col gap-3">
       <p className="text-base font-medium">4. Speaking — say “{word.term}”.</p>
-      <Button
-        variant={recording ? "destructive" : "outline"}
-        size="sm"
-        onClick={recording ? stop : start}
-      >
-        {recording ? "⏹ Stop" : "🎤 Speak"}
-      </Button>
-      {error && <p className="text-base text-destructive">{error}</p>}
+      <div className="mt-auto space-y-3">
+        <Button
+          variant={recording ? "destructive" : "outline"}
+          size="sm"
+          onClick={recording ? stop : start}
+        >
+          {recording ? "⏹ Stop" : "🎤 Speak"}
+        </Button>
+        {error && <p className="text-base text-destructive">{error}</p>}
+      </div>
       <ChallengeFooter
         result={result}
         onNext={onNext}
@@ -715,6 +854,7 @@ function PracticeExercise({
           <div className="flex gap-2">
             <Input
               className="text-base"
+              autoFocus
               value={input}
               onChange={(e) => setInput(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && send()}
@@ -759,27 +899,4 @@ function Bubble({
 
 function normalize(value: string): string {
   return value.trim().toLowerCase();
-}
-
-/** Correct answer + up to 3 distinct distractors, shuffled. */
-function buildOptions(correct: string, all: string[]): string[] {
-  const seen = new Set<string>([normalize(correct)]);
-  const distractors: string[] = [];
-  for (const candidate of all) {
-    const key = normalize(candidate);
-    if (!candidate || seen.has(key)) continue;
-    seen.add(key);
-    distractors.push(candidate);
-    if (distractors.length === 3) break;
-  }
-  return shuffle([correct, ...distractors]);
-}
-
-function shuffle<T>(items: T[]): T[] {
-  const copy = [...items];
-  for (let i = copy.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [copy[i], copy[j]] = [copy[j], copy[i]];
-  }
-  return copy;
 }
