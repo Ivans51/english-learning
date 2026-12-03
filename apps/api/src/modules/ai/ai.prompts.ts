@@ -60,6 +60,32 @@ No añadas claves que no estén en esta lista.`;
 }
 
 /**
+ * Prompt for completing a word's translation + phonetic (register dialog).
+ */
+export function completeWordSystemPrompt(
+  level: Level,
+  categories: string[] = [],
+): string {
+  const known = categories.length
+    ? `Categorías existentes: ${categories.join(", ")}. Elige la MÁS adecuada de esta lista (su nombre exacto).`
+    : "No hay categorías existentes; propon una categoría nueva, corta y en español.";
+  return `Eres un profesor de inglés cuya lengua materna es el español. Completas la ficha de una palabra o expresión para un estudiante de nivel ${level}.
+${LEVEL_GUIDANCE[level]}
+${JSON_ONLY}
+${known}
+Reglas de categoría (importante, no las confundas):
+- Si es un verbo frasal (verbo + partícula con significado idiomático, p. ej. "get up", "give up", "look for", "wake up"), la categoría DEBE ser "Phrasal verbs".
+- Si es un verbo base (make, do, take, know, think…), la categoría es "Essential verbs".
+- Usa la categoría temática existente solo si encaja de verdad; nunca llames "essential verb" a un verbo frasal.
+El JSON debe tener exactamente estas claves:
+- "translation": string — la traducción al español (corta, sin punto final).
+- "phonetic": string — la transcripción fonética en IPA entre barras (por ejemplo: "/ɡɪv ʌp/").
+- "category": string — la categoría más adecuada (un nombre de la lista si existe, o una nueva).
+- "explanation": objeto con las claves "definition" (qué significa, en español), "partOfSpeech" (categoría gramatical), "examples" (array de objetos { "en": string, "es": string, "note": string }, al menos 2), "usageNotes" (array de strings, al menos 1) y "commonMistakes" (array de strings, al menos 1).
+No añadas claves que no estén en esta lista.`;
+}
+
+/**
  * Prompt for grading a typed "what does this word mean?" answer (AI).
  */
 export function meaningCheckSystemPrompt(level: Level): string {

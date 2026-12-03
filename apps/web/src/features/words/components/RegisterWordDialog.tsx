@@ -1,10 +1,12 @@
 import {
   type Category,
   type CreateWordInput,
+  type WordExplanation,
   createWordSchema,
 } from "@english-learning/shared";
+import { useAuth } from "@clerk/react";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { Button } from "@/components/ui/button";
 import {
@@ -17,6 +19,9 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import type { ApiError } from "@/lib/api";
+import { completeWord } from "../words.api";
+import { WordExplanationBlock } from "./WordCard";
 
 /**
  * "Registrar palabras": adds a word that belongs only to the signed-in student.
@@ -41,17 +46,77 @@ export function RegisterWordDialog({
     register,
     handleSubmit,
     reset,
+    setValue,
+    getValues,
+    watch,
     formState: { errors },
   } = useForm<CreateWordInput>({
     resolver: zodResolver(createWordSchema),
     defaultValues: { term: "", translation: "", phonetic: "" },
   });
+  const { getToken } = useAuth();
+  const [completing, setCompleting] = useState(false);
+  const [completeError, setCompleteError] = useState<string | null>(null);
+  const [explanation, setExplanation] = useState<WordExplanation | null>(null);
+  const [detailsOpen, setDetailsOpen] = useState(false);
+  const [suggestedCategory, setSuggestedCategory] = useState<string | null>(
+    null,
+  );
+  const termValue = watch("term") ?? "";
+  const noTerm = !termValue.trim();
 
   useEffect(() => {
-    if (!open) reset();
+    if (!open) {
+      reset();
+      setCompleteError(null);
+      setExplanation(null);
+      setSuggestedCategory(null);
+    }
   }, [open, reset]);
 
   const submit = handleSubmit((input) => onSubmit(input));
+
+  const completeWithAI = async (): Promise<WordExplanation | null> => {
+    const term = getValues("term").trim();
+    if (!term || completing) return explanation;
+    setCompleting(true);
+    setCompleteError(null);
+    try {
+      const res = await completeWord(
+        term,
+        categories.map((c) => c.name),
+        await getToken(),
+      );
+      if (res.translation) setValue("translation", res.translation);
+      if (res.phonetic) setValue("phonetic", res.phonetic);
+      setExplanation(res.explanation);
+      // Auto-select the category if the AI picked an existing one; otherwise
+      // surface the new name as a suggestion.
+      const match = categories.find(
+        (c) => c.name.toLowerCase() === res.category.trim().toLowerCase(),
+      );
+      if (match) {
+        setValue("categoryId", match.id);
+        setSuggestedCategory(null);
+      } else {
+        setSuggestedCategory(res.category.trim() || null);
+      }
+      return res.explanation;
+    } catch (err) {
+      setCompleteError(
+        (err as ApiError).message ?? "Could not complete the word.",
+      );
+      return null;
+    } finally {
+      setCompleting(false);
+    }
+  };
+
+  const seeDetails = async () => {
+    if (noTerm) return;
+    const exp = explanation ?? (await completeWithAI());
+    if (exp) setDetailsOpen(true);
+  };
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -74,6 +139,29 @@ export function RegisterWordDialog({
             <Input id="word-term" placeholder="give up" {...register("term")} />
             {errors.term && (
               <p className="text-sm text-destructive">{errors.term.message}</p>
+            )}
+            <div className="flex flex-wrap gap-2 pt-1">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => void completeWithAI()}
+                disabled={completing || noTerm}
+              >
+                {completing ? "Completing…" : "✨ Complete with AI"}
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => void seeDetails()}
+                disabled={completing || noTerm}
+              >
+                See details
+              </Button>
+            </div>
+            {completeError && (
+              <p className="pt-1 text-sm text-destructive">{completeError}</p>
             )}
           </div>
 
@@ -125,6 +213,11 @@ export function RegisterWordDialog({
                 {errors.categoryId.message}
               </p>
             )}
+            {suggestedCategory && (
+              <p className="text-sm text-muted-foreground">
+                Suggested new category: {suggestedCategory}
+              </p>
+            )}
           </div>
 
           {error && <p className="text-sm text-destructive">{error}</p>}
@@ -135,6 +228,18 @@ export function RegisterWordDialog({
             </Button>
           </DialogFooter>
         </form>
+
+        <Dialog open={detailsOpen} onOpenChange={setDetailsOpen}>
+          <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-lg">
+            <DialogHeader>
+              <DialogTitle>{getValues("term") || "Word details"}</DialogTitle>
+              <DialogDescription>
+                AI-generated explanation of the word.
+              </DialogDescription>
+            </DialogHeader>
+            {explanation && <WordExplanationBlock explanation={explanation} />}
+          </DialogContent>
+        </Dialog>
       </DialogContent>
     </Dialog>
   );

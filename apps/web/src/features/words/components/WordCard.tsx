@@ -20,11 +20,13 @@ export function WordCard({
   isExplaining,
   onExplain,
   onStudy,
+  onPractice,
 }: {
   word: Word;
   isExplaining?: boolean;
   onExplain?: (wordId: string) => void;
   onStudy?: (wordId: string) => void;
+  onPractice?: (wordId: string) => void;
 }) {
   const [speaking, setSpeaking] = useState(false);
   const [detailsOpen, setDetailsOpen] = useState(false);
@@ -110,6 +112,13 @@ export function WordCard({
           >
             {speaking ? "Speaking…" : "🔊 Listen"}
           </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => onPractice?.(word.id)}
+          >
+            🤖 AI practice
+          </Button>
           {!word.aiExplanation && (
             <Button
               variant="outline"
@@ -141,7 +150,7 @@ export function WordCard({
   );
 }
 
-function WordExplanationBlock({
+export function WordExplanationBlock({
   explanation,
 }: {
   explanation: NonNullable<Word["aiExplanation"]>;

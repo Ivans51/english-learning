@@ -2,6 +2,7 @@ import { useState } from "react";
 import { AiErrorNotice } from "@/components/shared/AiErrorNotice";
 import { useCategories } from "@/features/categories/hooks/useCategories";
 import { DictationDialog } from "@/features/practice/components/DictationDialog";
+import { AiPracticeDialog } from "@/features/words/components/AiPracticeDialog";
 import { RegisterWordDialog } from "@/features/words/components/RegisterWordDialog";
 import { StudySheet } from "@/features/words/components/StudySheet";
 import { WordCard } from "@/features/words/components/WordCard";
@@ -17,6 +18,7 @@ export default function WordsPage() {
   const [scope, setScope] = useState<"all" | "official" | "mine">("all");
   const [dialogOpen, setDialogOpen] = useState(false);
   const [studyWordId, setStudyWordId] = useState<string | null>(null);
+  const [practiceWordId, setPracticeWordId] = useState<string | null>(null);
 
   const { data: categories = [] } = useCategories();
   const {
@@ -30,6 +32,9 @@ export default function WordsPage() {
   });
   const registerMutation = useRegisterWord();
   const explainMutation = useExplainWord();
+  const practiceWord = practiceWordId
+    ? (words.find((w) => w.id === practiceWordId) ?? null)
+    : null;
 
   return (
     <div className="space-y-4">
@@ -121,6 +126,7 @@ export default function WordsPage() {
                 }
                 onExplain={(wordId) => explainMutation.mutate(wordId)}
                 onStudy={(wordId) => setStudyWordId(wordId)}
+                onPractice={(wordId) => setPracticeWordId(wordId)}
               />
             </li>
           ))}
@@ -132,6 +138,14 @@ export default function WordsPage() {
         open={studyWordId !== null}
         onOpenChange={(open) => !open && setStudyWordId(null)}
       />
+
+      {practiceWord && (
+        <AiPracticeDialog
+          word={practiceWord}
+          open
+          onOpenChange={(open) => !open && setPracticeWordId(null)}
+        />
+      )}
     </div>
   );
 }

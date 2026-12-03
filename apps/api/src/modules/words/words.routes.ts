@@ -1,15 +1,19 @@
 import {
+  completeWordRequestSchema,
   createWordSchema,
+  levelSchema,
   practiceChatRequestSchema,
   progressCheckSchema,
   wordsQuerySchema,
 } from "@english-learning/shared";
+import type { Level } from "@english-learning/shared";
 import { Hono } from "hono";
 import { z } from "zod";
 import { env } from "../../config/env";
 import { jsonValidator, queryValidator } from "../../lib/validate";
 import { type AuthEnv, withUser } from "../../middlewares/auth.middleware";
 import { rateLimit } from "../../middlewares/rate-limit";
+import { completeWord } from "../ai/ai.service";
 import {
   explainWord,
   listWords,
@@ -33,6 +37,29 @@ routes.post("/words", jsonValidator(createWordSchema), withUser, async (c) => {
   const word = await registerWord(c.var.user, c.req.valid("json"));
   return c.json(word, 201);
 });
+
+/**
+ * POST /api/words/complete — AI fills translation + phonetic for a term
+ * (used by the "Register a word" dialog).
+ */
+routes.post(
+  "/words/complete",
+  rateLimit({
+    windowMs: env.AI_RATE_LIMIT_WINDOW_MS,
+    max: env.AI_RATE_LIMIT_MAX,
+  }),
+  jsonValidator(completeWordRequestSchema),
+  withUser,
+  async (c) => {
+    const { term, categories } = c.req.valid("json");
+    const level = levelSchema.safeParse(c.var.user.englishLevel).success
+      ? (c.var.user.englishLevel as Level)
+      : "A1";
+    return c.json(
+      await completeWord({ userId: c.var.user.id, level, term, categories }),
+    );
+  },
+);
 
 /** POST /api/words/:id/explain — cached in Neon, generated only on a miss. */
 routes.post(

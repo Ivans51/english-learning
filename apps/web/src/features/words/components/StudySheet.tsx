@@ -1,13 +1,11 @@
 import { useAuth } from "@clerk/react";
 import type {
-  ChatMessage,
   CheckType,
   CheckWritingResponse,
   PracticeSentence,
   Word,
 } from "@english-learning/shared";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { AiErrorNotice } from "@/components/shared/AiErrorNotice";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -17,7 +15,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import type { ApiError } from "@/lib/api";
 import {
@@ -27,7 +24,6 @@ import {
   fetchSpeech,
 } from "../../practice/practice.api";
 import { useCheckWord } from "../hooks/useCheckWord";
-import { usePracticeChat } from "../hooks/usePracticeChat";
 import { getPracticeSentence } from "../words.api";
 
 /**
@@ -75,16 +71,8 @@ export function StudySheet({
   );
 }
 
-type Phase = "challenges" | "ai";
-
-function StudyBody({
-  word,
-  onDone,
-}: {
-  word: Word;
-  onDone: () => void;
-}) {
-  const [phase, setPhase] = useState<Phase>("challenges");
+function StudyBody({ word, onDone }: { word: Word; onDone: () => void }) {
+  const [phase, setPhase] = useState<"challenges" | "result">("challenges");
   const [passed, setPassed] = useState<Set<CheckType>>(new Set());
   const checkMutation = useCheckWord();
 
@@ -99,8 +87,10 @@ function StudyBody({
     checkMutation.mutate({ wordId: word.id, input: { check, passed: true } });
   };
 
-  const score = word.progress?.masteryScore ?? 0;
   const checks = word.progress?.checksPassed ?? [];
+  const flowChecks = checks.filter((c) => c !== "context");
+  // Percentage over the four flow checks (context is tracked separately).
+  const score = Math.round((flowChecks.length / 4) * 100);
 
   return (
     <>
@@ -113,7 +103,7 @@ function StudyBody({
           <Badge variant={score >= 100 ? "default" : "secondary"}>
             {score}%
           </Badge>
-          <span className="text-sm">({checks.length}/5 checks)</span>
+          <span className="text-sm">({flowChecks.length}/4 checks)</span>
         </DialogDescription>
       </DialogHeader>
 
@@ -123,23 +113,67 @@ function StudyBody({
             word={word}
             passed={passed}
             onCredit={credit}
-            onContinue={() => setPhase("ai")}
+            onContinue={() => setPhase("result")}
           />
         ) : (
-          <PracticeExercise
-            word={word}
-            onCredit={(ok) => credit("context", ok)}
-            onDone={onDone}
-          />
+          <StudyResult word={word} passed={passed} onDone={onDone} />
         )}
       </div>
     </>
   );
 }
 
+function StudyResult({
+  word,
+  passed,
+  onDone,
+}: {
+  word: Word;
+  passed: Set<CheckType>;
+  onDone: () => void;
+}) {
+  // Combine what was already passed with what was passed this round, then keep
+  // only the four flow checks (context comes from the separate AI practice).
+  const passedChecks: CheckType[] = [
+    ...new Set<CheckType>([...(word.progress?.checksPassed ?? []), ...passed]),
+  ].filter((c) => c !== "context");
+  const total = CHALLENGE_ORDER.length + 1; // listening, meaning, writing + speaking
+  const steps: FlowCheck[] = [...CHALLENGE_ORDER, "speaking"];
+  const score = Math.round((passedChecks.length / total) * 100);
+  return (
+    <div className="flex h-full flex-col items-center justify-center gap-4 text-center">
+      <p className="text-2xl font-semibold">🎉 Done!</p>
+      <p className="text-base text-muted-foreground">
+        Passed {passedChecks.length}/{total} checks.
+      </p>
+      <ul className="space-y-1 text-left text-base">
+        {steps.map((step) => {
+          const ok = passedChecks.includes(step);
+          return (
+            <li
+              key={step}
+              className={ok ? "text-emerald-600" : "text-destructive"}
+            >
+              {ok ? "✅" : "❌"} {step}
+            </li>
+          );
+        })}
+      </ul>
+      <Badge variant={score >= 100 ? "default" : "secondary"}>
+        {score}% mastery
+      </Badge>
+      <Button onClick={onDone}>Close</Button>
+    </div>
+  );
+}
+
 // ─── Phase A: quick checks ───────────────────────────────────────────────────
 
-const CHALLENGE_ORDER: CheckType[] = ["listening", "meaning", "writing"];
+// The four checks run in the guided flow. "context" is tracked separately by
+// the AI practice chat, so it is excluded here.
+type FlowCheck = Exclude<CheckType, "context">;
+
+const CHALLENGE_ORDER: FlowCheck[] = ["listening", "meaning", "writing"];
 
 function Challenges({
   word,
@@ -153,7 +187,7 @@ function Challenges({
   onContinue: () => void;
 }) {
   // Speaking is always offered — Cloudflare Whisper handles transcription.
-  const steps: CheckType[] = [...CHALLENGE_ORDER, "speaking"];
+  const steps: FlowCheck[] = [...CHALLENGE_ORDER, "speaking"];
   const [index, setIndex] = useState(0);
   const current = steps[index];
   const isLast = index === steps.length - 1;
@@ -167,7 +201,6 @@ function Challenges({
         <span>
           Quick checks {index + 1}/{steps.length}
         </span>
-        <span>AI · Cloudflare</span>
       </div>
 
       {current === "listening" && (
@@ -246,7 +279,7 @@ function ChallengeFooter({
           <span className="text-base text-destructive">✗ Try again</span>
         )}
         <Button size="sm" onClick={onNext}>
-          {isLast ? "Continue to AI" : "Next"}
+          {isLast ? "See results" : "Next"}
         </Button>
       </div>
     </div>
@@ -670,10 +703,11 @@ function SpeakingChallenge({
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3">
       <p className="text-base font-medium">4. Speaking — say “{word.term}”.</p>
-      <div className="mt-auto space-y-3">
+      <div className="flex flex-1 flex-col items-center justify-center gap-3">
         <Button
           variant={recording ? "destructive" : "outline"}
-          size="sm"
+          size="lg"
+          className="h-16 px-8 text-base"
           onClick={recording ? stop : start}
         >
           {recording ? "⏹ Stop" : "🎤 Speak"}
@@ -687,210 +721,6 @@ function SpeakingChallenge({
         isFirst={isFirst}
         isLast={isLast}
       />
-    </div>
-  );
-}
-
-// ─── Phase B: AI step (random phrase + write your own, Mistral-validated) ────
-
-function PracticeExercise({
-  word,
-  onCredit,
-  onDone,
-}: {
-  word: Word;
-  onCredit: (ok: boolean) => void;
-  onDone: () => void;
-}) {
-  const { getToken } = useAuth();
-  const chatMutation = usePracticeChat();
-
-  const [sentence, setSentence] = useState<PracticeSentence | null>(null);
-  const [loadingSentence, setLoadingSentence] = useState(true);
-  const [playing, setPlaying] = useState(false);
-  const [input, setInput] = useState("");
-  const [messages, setMessages] = useState<ChatMessage[]>([]);
-  const [passed, setPassed] = useState(false);
-  const [localError, setLocalError] = useState<string | null>(null);
-
-  const loadSentence = useCallback(async () => {
-    setLoadingSentence(true);
-    setLocalError(null);
-    try {
-      setSentence(await getPracticeSentence(word.id, await getToken()));
-    } catch (err) {
-      setLocalError((err as ApiError).message ?? "Could not load a sentence.");
-    } finally {
-      setLoadingSentence(false);
-    }
-  }, [word.id, getToken]);
-
-  useEffect(() => {
-    void loadSentence();
-  }, [loadSentence]);
-
-  const play = async () => {
-    if (!sentence) return;
-    setPlaying(true);
-    setLocalError(null);
-    try {
-      const blob = await fetchSpeech(sentence.text, await getToken());
-      const url = URL.createObjectURL(blob);
-      const audio = new Audio(url);
-      audio.onended = () => {
-        setPlaying(false);
-        URL.revokeObjectURL(url);
-      };
-      await audio.play();
-    } catch (err) {
-      setPlaying(false);
-      setLocalError((err as ApiError).message ?? "Could not play the audio.");
-    }
-  };
-
-  const send = async (override?: string) => {
-    const trimmed = (override ?? input).trim();
-    if (!trimmed || chatMutation.isPending || passed) return;
-    setLocalError(null);
-    const next: ChatMessage[] = [
-      ...messages,
-      { role: "user", content: trimmed },
-    ];
-    setMessages(next);
-    setInput("");
-    try {
-      const res = await chatMutation.mutateAsync({
-        wordId: word.id,
-        messages: next,
-      });
-      setMessages([...next, { role: "assistant", content: res.reply }]);
-      if (res.passedValidation) {
-        setPassed(true);
-        onCredit(true);
-      }
-    } catch {
-      // error surfaced via chatMutation.error below
-    }
-  };
-
-  const chatError = chatMutation.error as ApiError | null;
-
-  return (
-    <div className="flex h-full flex-col gap-3">
-      <div className="flex items-center justify-between">
-        <p className="text-base font-medium">AI practice</p>
-        <span className="text-sm text-muted-foreground">Mistral</span>
-      </div>
-
-      <div className="space-y-2 rounded-lg border bg-muted/40 p-3">
-        <div className="flex items-center justify-between">
-          <p className="text-sm font-medium text-muted-foreground">
-            Oración de ejemplo
-          </p>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={play}
-            disabled={playing || !sentence}
-          >
-            {playing ? "Playing…" : "🔊 Escuchar"}
-          </Button>
-        </div>
-        {loadingSentence ? (
-          <p className="text-base text-muted-foreground">Generando…</p>
-        ) : sentence ? (
-          <>
-            <p className="text-base font-medium">{sentence.text}</p>
-            <p className="text-base text-muted-foreground">
-              {sentence.translation}
-            </p>
-          </>
-        ) : (
-          <p className="text-base text-destructive">
-            No se pudo generar la oración.
-          </p>
-        )}
-      </div>
-
-      <div className="min-h-24 flex-1 space-y-2 overflow-y-auto pr-1">
-        {messages.map((m, i) => (
-          <Bubble
-            // biome-ignore lint/suspicious/noArrayIndexKey: append-only chat log
-            key={i}
-            sender={m.role}
-            content={m.content}
-          />
-        ))}
-        {chatMutation.isPending && (
-          <p className="text-sm text-muted-foreground">Tutor is typing…</p>
-        )}
-      </div>
-
-      {localError && <p className="text-base text-destructive">{localError}</p>}
-
-      {chatError && (
-        <AiErrorNotice
-          error={chatError}
-          onRetry={
-            messages.length > 0
-              ? () => send(messages[messages.length - 1]?.content ?? "")
-              : undefined
-          }
-        />
-      )}
-
-      {passed ? (
-        <div className="flex items-center gap-2">
-          <Badge variant="default">✅ ¡Dominada en contexto!</Badge>
-          <Button className="ml-auto" onClick={onDone}>
-            Done
-          </Button>
-        </div>
-      ) : (
-        <div className="space-y-2">
-          <p className="text-base font-medium">
-            Escribe tu propia oración usando “{word.term}”.
-          </p>
-          <div className="flex gap-2">
-            <Input
-              className="text-base"
-              autoFocus
-              value={input}
-              onChange={(e) => setInput(e.target.value)}
-              onKeyDown={(e) => e.key === "Enter" && send()}
-              placeholder="Write your sentence…"
-            />
-            <Button
-              size="sm"
-              onClick={() => send()}
-              disabled={chatMutation.isPending || !input.trim()}
-            >
-              Check
-            </Button>
-          </div>
-        </div>
-      )}
-    </div>
-  );
-}
-
-function Bubble({
-  sender,
-  content,
-}: {
-  sender: "user" | "assistant";
-  content: string;
-}) {
-  const isUser = sender === "user";
-  return (
-    <div
-      className={`max-w-[85%] rounded-lg px-3 py-2 text-base ${
-        isUser
-          ? "ml-auto bg-primary text-primary-foreground"
-          : "bg-muted text-foreground"
-      }`}
-    >
-      {content}
     </div>
   );
 }

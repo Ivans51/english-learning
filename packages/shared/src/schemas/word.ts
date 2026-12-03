@@ -55,4 +55,21 @@ export const wordsQuerySchema = z.object({
 
 export type Word = z.infer<typeof wordSchema>;
 export type CreateWordInput = z.infer<typeof createWordSchema>;
+
+/** POST /api/words/complete — AI fills translation + phonetic for a term. */
+export const completeWordRequestSchema = z.object({
+  term: z.string().trim().min(1).max(80),
+  categories: z.array(z.string().trim().min(1).max(80)).optional(),
+});
+
+export type CompleteWordRequest = z.infer<typeof completeWordRequestSchema>;
+
+export const completeWordResponseSchema = z.object({
+  translation: z.string(),
+  phonetic: z.string(),
+  category: z.string(),
+  explanation: wordExplanationSchema,
+});
+
+export type CompleteWordResponse = z.infer<typeof completeWordResponseSchema>;
 export type WordsQuery = z.infer<typeof wordsQuerySchema>;

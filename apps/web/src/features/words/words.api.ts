@@ -1,4 +1,5 @@
 import type {
+  CompleteWordResponse,
   CreateWordInput,
   PracticeChatRequest,
   PracticeChatResponse,
@@ -25,7 +26,7 @@ export async function getWords(
   return (await res.json()) as Word[];
 }
 
-/** "Registrar palabras" — the word becomes owned by the signed-in student. */
+/** "Registrar palabras" — the word becomes owned by the student. */
 export async function createWord(
   input: CreateWordInput,
   token: string | null,
@@ -36,6 +37,20 @@ export async function createWord(
     body: JSON.stringify(input),
   });
   return (await res.json()) as Word;
+}
+
+/** AI-complete a word's translation + phonetic (register dialog). */
+export async function completeWord(
+  term: string,
+  categories: string[],
+  token: string | null,
+): Promise<CompleteWordResponse> {
+  const res = await apiFetch("/api/words/complete", token, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ term, categories }),
+  });
+  return (await res.json()) as CompleteWordResponse;
 }
 
 /** Asks the server for the cached AI explanation (generated on first call). */

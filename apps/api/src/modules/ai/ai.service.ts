@@ -1,5 +1,6 @@
 import type {
   CheckMeaningResponse,
+  CompleteWordResponse,
   Level,
   PracticeChatResponse,
   PracticeSentence,
@@ -18,6 +19,7 @@ import {
 import { captureException } from "../../lib/sentry";
 import { getActiveProviderConfig } from "../providers/providers.service";
 import {
+  completeWordSystemPrompt,
   meaningCheckSystemPrompt,
   practiceChatSystemPrompt,
   practiceSentenceSystemPrompt,
@@ -27,6 +29,7 @@ import {
 } from "./ai.prompts";
 import {
   checkMeaningResponseSchema,
+  completeWordResponseSchema,
   practiceChatResponseSchema,
   practiceSentenceSchema,
   topicContentSchema,
@@ -129,6 +132,32 @@ export async function practiceChat(input: {
   });
 
   await recordUsage(input.userId, "chat", tokens, provider?.model);
+  return data;
+}
+
+/**
+ * AI-complete a word's translation + phonetic for the register dialog.
+ */
+export async function completeWord(input: {
+  userId: string;
+  level: Level;
+  term: string;
+  categories?: string[];
+}): Promise<CompleteWordResponse> {
+  const provider = await getActiveProviderConfig(input.userId);
+  const { data, tokens } = await completeJson({
+    system: completeWordSystemPrompt(input.level, input.categories),
+    user: `Completa la ficha de: "${input.term}"`,
+    schema: completeWordResponseSchema,
+    provider: provider ?? undefined,
+  });
+
+  // Guard: a phrasal verb must never be filed under "Essential verbs".
+  if (data.explanation.partOfSpeech.toLowerCase().includes("phrasal")) {
+    data.category = "Phrasal verbs";
+  }
+
+  await recordUsage(input.userId, "practice", tokens, provider?.model);
   return data;
 }
 

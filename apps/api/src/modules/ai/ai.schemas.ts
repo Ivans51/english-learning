@@ -7,6 +7,7 @@
 export {
   aiExampleSchema,
   checkMeaningResponseSchema,
+  completeWordResponseSchema,
   practiceChatResponseSchema,
   practiceSentenceSchema,
   topicContentSchema,
