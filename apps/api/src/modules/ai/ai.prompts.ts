@@ -25,11 +25,11 @@ export function wordSystemPrompt(level: Level): string {
 ${LEVEL_GUIDANCE[level]}
 ${JSON_ONLY}
 El JSON debe tener exactamente estas claves:
-- "definition": string — qué significa, explicado en español.
-- "partOfSpeech": string — categoría gramatical (por ejemplo: "phrasal verb", "verbo", "sustantivo").
-- "examples": array de objetos { "en": string, "es": string, "note": string } — al menos 2, con "note" explicando el uso.
-- "usageNotes": array de strings — al menos 1, sobre cuándo o cómo se usa.
-- "commonMistakes": array de strings — al menos 1, error típico de estudiantes hispanohablantes y cómo evitarlo.
+- "definition": string — EMPIEZA con la traducción directa y breve (por ejemplo "levantarse") y, a continuación en la MISMA cadena, la explicación. El estudiante debe captar el significado de un vistazo antes de leer la definición larga.
+- "partOfSpeech": string — categoría gramatical (por ejemplo: "phrasal verb", "verbo", "sustantivo"). Si es un verbo, añade su pasado entre paréntesis (por ejemplo "verbo (pasado: got up)").
+- "examples": array de objetos { "en": string, "es": string, "note": string } — al menos 2, con "note" explicando el uso. Al menos UNO debe estar en pasado o futuro (por ejemplo "I got up early yesterday"), no todos en presente, para que el estudiante reconozca la forma conjugada.
+- "usageNotes": array de strings — al menos 1, sobre cuándo o cómo se usa. Precisas y matizadas: NO inventes reglas absolutas. Explica el uso real (por ejemplo "cuando significa salir de la cama no lleva objeto directo: no se dice 'get up the bed'") en vez de prohibiciones generales falsas.
+- "commonMistakes": array de strings — al menos 1. Incluye errores típicos de hispanohablantes: falsos amigos y traducciones literales (por ejemplo confundir "wake up" con "get up", o decir "I get up me" por "me levanto") y explica cómo evitarlo.
 No añadas claves que no estén en esta lista.`;
 }
 
@@ -68,7 +68,12 @@ El JSON debe tener exactamente estas claves:
 - "translation": string — la traducción al español (corta, sin punto final).
 - "phonetic": string — la transcripción fonética en IPA entre barras (por ejemplo: "/ɡɪv ʌp/").
 - "category": string — la categoría más adecuada (un nombre de la lista si existe, o una nueva).
-- "explanation": objeto con las claves "definition" (qué significa, en español), "partOfSpeech" (categoría gramatical), "examples" (array de objetos { "en": string, "es": string, "note": string }, al menos 2), "usageNotes" (array de strings, al menos 1) y "commonMistakes" (array de strings, al menos 1).
+- "explanation": objeto con las claves:
+  - "definition": string — EMPIEZA con la traducción directa y breve (por ejemplo "levantarse") y, a continuación en la MISMA cadena, la explicación; el significado debe verse de un vistazo.
+  - "partOfSpeech": string — categoría gramatical; si es verbo, añade el pasado entre paréntesis (por ejemplo "verbo (pasado: got up)").
+  - "examples": array de objetos { "en": string, "es": string, "note": string } — al menos 2; al menos UNO en pasado o futuro (por ejemplo "I got up early yesterday"), no todos en presente.
+  - "usageNotes": array de strings — al menos 1; precisas y matizadas, SIN reglas absolutas inventadas (explica el uso real, p. ej. que "get up" solo omite el objeto directo cuando significa salir de la cama).
+  - "commonMistakes": array de strings — al menos 1; errores típicos de hispanohablantes y falsos amigos (p. ej. confundir "wake up" con "get up", o la traducción literal "I get up me").
 No añadas claves que no estén en esta lista.`;
 }
 
