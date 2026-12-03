@@ -60,6 +60,28 @@ No añadas claves que no estén en esta lista.`;
 }
 
 /**
+ * Prompt for a random example sentence that USES a specific word/expression.
+ * Used by the study panel so the practiced word appears in a natural sentence.
+ */
+export function wordPracticeSentenceSystemPrompt(
+  level: Level,
+  term: string,
+  translation?: string | null,
+): string {
+  const known = translation
+    ? `Su traducción conocida es "${translation}".`
+    : "";
+  return `Eres un profesor de inglés cuya lengua materna es el español. Generas UNA oración de ejemplo para un estudiante de nivel ${level}.
+${LEVEL_GUIDANCE[level]}
+${JSON_ONLY}
+La oración DEBE contener de forma natural la palabra o expresión "${term}". ${known}
+El JSON debe tener exactamente estas claves:
+- "text": string — 1 oración corta, cotidiana y natural en inglés (8 a 14 palabras) que incluya "${term}".
+- "translation": string — la traducción correcta al español.
+No añadas claves que no estén en esta lista.`;
+}
+
+/**
  * Prompt for the per-word practice chat (PER-107).
  *
  * The tutor takes the initiative (the student should WRITE a sentence using the

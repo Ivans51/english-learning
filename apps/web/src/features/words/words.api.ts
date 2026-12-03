@@ -2,6 +2,7 @@ import type {
   CreateWordInput,
   PracticeChatRequest,
   PracticeChatResponse,
+  PracticeSentence,
   ProgressCheckInput,
   Word,
   WordsQuery,
@@ -74,4 +75,15 @@ export async function practiceChat(
     body: JSON.stringify(input),
   });
   return (await res.json()) as PracticeChatResponse;
+}
+
+/** A random example sentence that uses the word (Mistral). */
+export async function getPracticeSentence(
+  wordId: string,
+  token: string | null,
+): Promise<PracticeSentence> {
+  const res = await apiFetch(`/api/words/${wordId}/practice-sentence`, token, {
+    method: "POST",
+  });
+  return (await res.json()) as PracticeSentence;
 }

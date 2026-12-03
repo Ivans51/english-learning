@@ -21,6 +21,7 @@ import {
   practiceChatSystemPrompt,
   practiceSentenceSystemPrompt,
   topicSystemPrompt,
+  wordPracticeSentenceSystemPrompt,
   wordSystemPrompt,
 } from "./ai.prompts";
 import {
@@ -186,6 +187,32 @@ export async function generatePracticeSentence(input: {
   const { data, tokens } = await completeJson({
     system: practiceSentenceSystemPrompt(input.level),
     user: `Genera una oración aleatoria nueva. Seed: ${Date.now()}`,
+    schema: practiceSentenceSchema,
+  });
+
+  await recordUsage(input.userId, "practice", tokens);
+  return data;
+}
+
+/**
+ * Random example sentence that uses a specific word/expression (Mistral).
+ * Used by the study panel to seed the practice exercise with the target word.
+ */
+export async function generateWordPracticeSentence(input: {
+  userId: string;
+  level: Level;
+  term: string;
+  translation?: string | null;
+}): Promise<PracticeSentence> {
+  await assertDailyQuota(input.userId);
+
+  const { data, tokens } = await completeJson({
+    system: wordPracticeSentenceSystemPrompt(
+      input.level,
+      input.term,
+      input.translation,
+    ),
+    user: `Genera una oración de ejemplo que contenga "${input.term}". Seed: ${Date.now()}`,
     schema: practiceSentenceSchema,
   });
 

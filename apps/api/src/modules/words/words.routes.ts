@@ -13,6 +13,7 @@ import { rateLimit } from "../../middlewares/rate-limit";
 import {
   explainWord,
   listWords,
+  practiceSentenceForWord,
   practiceWordChat,
   recordCheck,
   registerWord,
@@ -64,6 +65,26 @@ routes.post(
       return c.json({ error: "Not found", code: "NOT_FOUND" }, 404);
     }
     return c.json(await recordCheck(c.var.user, id, c.req.valid("json")));
+  },
+);
+
+/**
+ * POST /api/words/:id/practice-sentence — a random example sentence that uses
+ * the word (Mistral). Seeds the study panel's writing exercise.
+ */
+routes.post(
+  "/words/:id/practice-sentence",
+  rateLimit({
+    windowMs: env.AI_RATE_LIMIT_WINDOW_MS,
+    max: env.AI_RATE_LIMIT_MAX,
+  }),
+  withUser,
+  async (c) => {
+    const id = c.req.param("id");
+    if (!wordIdSchema.safeParse(id).success) {
+      return c.json({ error: "Not found", code: "NOT_FOUND" }, 404);
+    }
+    return c.json(await practiceSentenceForWord(c.var.user, id));
   },
 );
 

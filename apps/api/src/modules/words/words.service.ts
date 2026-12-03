@@ -4,6 +4,7 @@ import type {
   Level,
   PracticeChatRequest,
   PracticeChatResponse,
+  PracticeSentence,
   ProgressCheckInput,
   Word,
   WordsQuery,
@@ -13,7 +14,11 @@ import { and, asc, eq, ilike, isNull, or, type SQL, sql } from "drizzle-orm";
 import { getDb } from "../../db";
 import { categories, userWordProgress, words } from "../../db/schema";
 import { HttpError } from "../../lib/errors";
-import { generateWordExplanation, practiceChat } from "../ai/ai.service";
+import {
+  generateWordExplanation,
+  generateWordPracticeSentence,
+  practiceChat,
+} from "../ai/ai.service";
 import type { UserRow } from "../users/users.service";
 
 type WordRow = typeof words.$inferSelect;
@@ -346,4 +351,25 @@ export async function practiceWordChat(
   }
 
   return result;
+}
+
+/**
+ * A random example sentence that uses the word being studied (Mistral). Seeds
+ * the study panel's "write your own sentence" exercise with the target word.
+ */
+export async function practiceSentenceForWord(
+  user: UserRow,
+  wordId: string,
+): Promise<PracticeSentence> {
+  const found = await findWordWithCategory(wordId);
+  if (!found || !canSee(found.word, user.id)) {
+    throw new HttpError(404, "NOT_FOUND", "Word not found");
+  }
+
+  return generateWordPracticeSentence({
+    userId: user.id,
+    level: toLevel(user.englishLevel),
+    term: found.word.term,
+    translation: found.word.translation,
+  });
 }
