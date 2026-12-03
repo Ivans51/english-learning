@@ -1,24 +1,4 @@
-import type {
-  CheckResult,
-  Level,
-  PracticeSentence,
-} from "@english-learning/shared";
-import { levelSchema } from "@english-learning/shared";
-import { generatePracticeSentence } from "../ai/ai.service";
-import type { UserRow } from "../users/users.service";
-
-const toLevel = (value: string): Level =>
-  levelSchema.safeParse(value).success ? (value as Level) : "A1";
-
-/** Random level-adapted sentence for the dictation exercise. */
-export async function randomPracticeSentence(
-  user: UserRow,
-): Promise<PracticeSentence> {
-  return generatePracticeSentence({
-    userId: user.id,
-    level: toLevel(user.englishLevel),
-  });
-}
+import type { CheckResult } from "@english-learning/shared";
 
 /** Lowercase, strip punctuation, collapse whitespace. */
 const clean = (value: string): string =>

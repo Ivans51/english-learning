@@ -5,7 +5,7 @@ import { captureException } from "./sentry";
 /**
  * Adapter for Cloudflare Workers AI (REST) — the only file that talks to it.
  *
- * Used by the dictation/practice exercise:
+ * Used by the practice exercise:
  * - TTS: Deepgram Aura 2 (`@cf/deepgram/aura-2-en`) turns a sentence into audio.
  * - STT: Whisper Large v3 Turbo (`@cf/openai/whisper-large-v3-turbo`) turns a
  *   recorded clip into text.

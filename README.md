@@ -91,7 +91,7 @@ Users can bring their own OpenAI-compatible model. On the **Profile** (settings)
 page, the **AI providers** panel lets a user add one or more providers — name,
 base URL, API key and model — and pick which one is **active**. The active
 provider is used for every AI generation (word/topic explanations, practice
-chat, dictation sentences); with none configured, the server falls back to its
+chat); with none configured, the server falls back to its
 own `MISTRAL_API_KEY`.
 
 - Keys are stored server-side in Neon, **encrypted at rest** with AES-256-GCM

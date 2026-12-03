@@ -1,10 +1,10 @@
 import { z } from "zod";
 
 /**
- * Dictation / practice exercise contracts (Cloudflare TTS + STT exercise).
+ * Practice exercise contracts (Cloudflare TTS + STT + AI meaning check).
  *
- * The student hears (or is shown) a random sentence and either types it or
- * says it; the API scores the attempt by word overlap.
+ * The student types or says an attempt and the API scores it by word overlap
+ * (writing/speech) or grades the meaning with AI.
  */
 
 /** A generated practice sentence, as Mistral returns it. */

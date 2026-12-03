@@ -22,7 +22,6 @@ import {
   completeWordSystemPrompt,
   meaningCheckSystemPrompt,
   practiceChatSystemPrompt,
-  practiceSentenceSystemPrompt,
   topicSystemPrompt,
   wordPracticeSentenceSystemPrompt,
   wordSystemPrompt,
@@ -176,26 +175,6 @@ export async function validateMeaning(input: {
     system: meaningCheckSystemPrompt(input.level),
     user: `Palabra: "${input.term}"\nSignificado de referencia: "${input.expected}"\nRespuesta del estudiante: "${input.actual}"`,
     schema: checkMeaningResponseSchema,
-    provider: provider ?? undefined,
-  });
-
-  await recordUsage(input.userId, "practice", tokens, provider?.model);
-  return data;
-}
-
-/**
- * Random practice sentence for the dictation exercise (JSON mode).
- */
-export async function generatePracticeSentence(input: {
-  userId: string;
-  level: Level;
-}): Promise<PracticeSentence> {
-  const provider = await getActiveProviderConfig(input.userId);
-  const { data, tokens } = await completeJson({
-    system: practiceSentenceSystemPrompt(input.level),
-    user: `Genera una oración aleatoria NUEVA y DISTINTA cada vez (varía el escenario, el vocabulario y el inicio). No repitas oraciones anteriores. Variación: ${Date.now()}`,
-    schema: practiceSentenceSchema,
-    temperature: 1.1,
     provider: provider ?? undefined,
   });
 

@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { AiErrorNotice } from "@/components/shared/AiErrorNotice";
 import { useCategories } from "@/features/categories/hooks/useCategories";
-import { DictationDialog } from "@/features/practice/components/DictationDialog";
 import { AiPracticeDialog } from "@/features/words/components/AiPracticeDialog";
 import { RegisterWordDialog } from "@/features/words/components/RegisterWordDialog";
 import { StudySheet } from "@/features/words/components/StudySheet";
@@ -46,7 +45,6 @@ export default function WordsPage() {
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <DictationDialog />
           <RegisterWordDialog
             open={dialogOpen}
             onOpenChange={setDialogOpen}

@@ -12,16 +12,9 @@ import { jsonValidator } from "../../lib/validate";
 import { type AuthEnv, withUser } from "../../middlewares/auth.middleware";
 import { rateLimit } from "../../middlewares/rate-limit";
 import { validateMeaning } from "../ai/ai.service";
-import { compareSentences, randomPracticeSentence } from "./practice.service";
+import { compareSentences } from "./practice.service";
 
 export const routes = new Hono<AuthEnv>();
-
-/**
- * POST /api/practice/random-text — a level-adapted random sentence (Mistral).
- */
-routes.post("/practice/random-text", withUser, async (c) => {
-  return c.json(await randomPracticeSentence(c.var.user));
-});
 
 /**
  * POST /api/practice/tts — text → audio (Cloudflare Deepgram Aura 2).

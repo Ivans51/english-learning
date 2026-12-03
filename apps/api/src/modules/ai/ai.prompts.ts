@@ -47,19 +47,6 @@ No añadas claves que no estén en esta lista.`;
 }
 
 /**
- * Prompt for the dictation/practice exercise (random sentence).
- */
-export function practiceSentenceSystemPrompt(level: Level): string {
-  return `Eres un profesor de inglés cuya lengua materna es el español. Generas oraciones de práctica para un estudiante de nivel ${level}.
-${LEVEL_GUIDANCE[level]}
-${JSON_ONLY}
-El JSON debe tener exactamente estas claves:
-- "text": string — 1 oración corta, cotidiana y natural en inglés (8 a 14 palabras), con vocabulario adecuado al nivel ${level}.
-- "translation": string — la traducción correcta al español.
-No añadas claves que no estén en esta lista.`;
-}
-
-/**
  * Prompt for completing a word's translation + phonetic (register dialog).
  */
 export function completeWordSystemPrompt(

@@ -2,19 +2,8 @@ import type {
   CheckMeaningResponse,
   CheckSpeechResponse,
   CheckWritingResponse,
-  PracticeSentence,
 } from "@english-learning/shared";
 import { apiFetch } from "@/lib/api";
-
-/** A random level-adapted sentence to practise (Mistral). */
-export async function getRandomSentence(
-  token: string | null,
-): Promise<PracticeSentence> {
-  const res = await apiFetch("/api/practice/random-text", token, {
-    method: "POST",
-  });
-  return (await res.json()) as PracticeSentence;
-}
 
 /** Text → audio bytes (Cloudflare TTS). */
 export async function fetchSpeech(
