@@ -6,6 +6,7 @@
 - **Related Issues / PRs**: Linear PER-99 (Prepare backend project)
 - **Depends on**: PER-96 (bootstrap), PER-98 (web structure)
 - **Stack decisions**: modular-by-domain layout (`modules/` + adapters in `lib/`), single `db/schema.ts`, cache-first AI (Neon before Mistral), `profiles` → `users`, **backend + web wiring** (confirmed 2026-12-01).
+- **Amendment (PER-108, 2026-12-03)**: the per-user daily AI quota described below (`AI_DAILY_LIMIT`, `429 AI_QUOTA_EXCEEDED`, the `assertDailyQuota` check in the explain/topic flow) has since been **removed**. AI calls are no longer quota-capped; see PER-108. Mentions of the quota in this document are historical.
 
 ## Steps
 

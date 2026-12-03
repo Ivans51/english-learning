@@ -118,6 +118,24 @@ export const topics = pgTable("topics", {
   createdByUserId: uuid("created_by_user_id").references(() => users.id),
 });
 
+// ─── AI providers (per-user OpenAI-compatible endpoints) ─────────────────────
+
+export const aiProviders = pgTable("ai_providers", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  userId: uuid("user_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  name: text("name").notNull(),
+  baseUrl: text("base_url").notNull(),
+  /** Stored server-side; never returned to the client. */
+  apiKey: text("api_key").notNull(),
+  model: text("model").notNull(),
+  /** Exactly one row per user is active at a time (the one used for AI). */
+  isActive: boolean("is_active").notNull().default(false),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
 // ─── AI usage (free-tier guard) ──────────────────────────────────────────────
 
 export const aiUsageLogs = pgTable("ai_usage_logs", {
@@ -138,6 +156,7 @@ export const usersRelations = relations(users, ({ many }) => ({
   wordProgress: many(userWordProgress),
   topics: many(topics),
   aiUsageLogs: many(aiUsageLogs),
+  aiProviders: many(aiProviders),
 }));
 
 export const categoriesRelations = relations(categories, ({ many }) => ({
@@ -176,4 +195,8 @@ export const topicsRelations = relations(topics, ({ one }) => ({
 
 export const aiUsageLogsRelations = relations(aiUsageLogs, ({ one }) => ({
   user: one(users, { fields: [aiUsageLogs.userId], references: [users.id] }),
+}));
+
+export const aiProvidersRelations = relations(aiProviders, ({ one }) => ({
+  user: one(users, { fields: [aiProviders.userId], references: [users.id] }),
 }));

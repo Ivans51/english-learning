@@ -6,6 +6,7 @@
 - **Related Issues / PRs**: Linear PER-103 (Observabilidad); labels: English Learn
 - **Depends on**: PER-96 (bootstrap), PER-99 (backend restructure), PER-102 (lint/check), PER-104 (tests, optional)
 - **Stack decisions**: **Sentry** (free Developer plan) for error tracking in React + Hono; **Vercel Web Analytics** (free Hobby) for traffic; a **DB-backed `/api/health`** plus **UptimeRobot** for uptime; `ai_usage_logs` (already in schema) for Mistral cost/quota observability. No new infra, no paid tier.
+- **Amendment (PER-108, 2026-12-03)**: the daily AI quota (`assertDailyQuota`, `AI_DAILY_LIMIT`) referenced below has been **removed**; `ai_usage_logs` is now written for cost observability only, not enforcement. See PER-108.
 
 ## 1. Executive Summary & Problem Statement
 
@@ -43,15 +44,15 @@ Nothing here changes product behavior: every new dependency is optional and gate
 
 ## 3. Current State (evidence)
 
-| Area             | Today                                                                                                                                                                                                             |
-| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Server errors    | `console.error("unhandled error:", err)` in `app.onError` (`apps/api/src/index.ts`); Mistral failures `console.error`'d in `lib/mistral.ts`. Nothing captured or emailed.                                         |
-| `/api/health`    | `routes.get("/health", (c) => c.json({ ok: true }))` in `apps/api/src/modules/health/health.routes.ts` — pure liveness, never touches DB. Exempt from auth via `requireAuth`.                                     |
-| `ai_usage_logs`  | Table exists in `apps/api/src/db/schema.ts`; `recordUsage` in `modules/ai/ai.service.ts` inserts `userId, action, model, tokensUsed` on every successful generation. Daily quota enforced via `assertDailyQuota`. |
-| Sentry           | Not installed anywhere (`node_modules/@sentry` absent).                                                                                                                                                           |
-| Vercel Analytics | Not installed (`@vercel/analytics` absent); `index.html` has no analytics script.                                                                                                                                 |
-| Env              | `apps/api/src/config/env.ts` (Zod, all optional); `apps/web/.env.example` only has Clerk + API URL.                                                                                                               |
-| Vercel           | `apps/api/vercel.json` present (build + output). Web deployed via Vercel (Hobby) per issue.                                                                                                                       |
+| Area             | Today                                                                                                                                                                                                                                                       |
+| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Server errors    | `console.error("unhandled error:", err)` in `app.onError` (`apps/api/src/index.ts`); Mistral failures `console.error`'d in `lib/mistral.ts`. Nothing captured or emailed.                                                                                   |
+| `/api/health`    | `routes.get("/health", (c) => c.json({ ok: true }))` in `apps/api/src/modules/health/health.routes.ts` — pure liveness, never touches DB. Exempt from auth via `requireAuth`.                                                                               |
+| `ai_usage_logs`  | Table exists in `apps/api/src/db/schema.ts`; `recordUsage` in `modules/ai/ai.service.ts` inserts `userId, action, model, tokensUsed` on every successful generation (cost observability; the daily quota that once read this table was removed in PER-108). |
+| Sentry           | Not installed anywhere (`node_modules/@sentry` absent).                                                                                                                                                                                                     |
+| Vercel Analytics | Not installed (`@vercel/analytics` absent); `index.html` has no analytics script.                                                                                                                                                                           |
+| Env              | `apps/api/src/config/env.ts` (Zod, all optional); `apps/web/.env.example` only has Clerk + API URL.                                                                                                                                                         |
+| Vercel           | `apps/api/vercel.json` present (build + output). Web deployed via Vercel (Hobby) per issue.                                                                                                                                                                 |
 
 ## 4. High-Level Approach
 

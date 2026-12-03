@@ -54,7 +54,7 @@ make db-migrate
 - `NEON_OBJECT_STORAGE_BUCKET`, `NEON_OBJECT_STORAGE_ACCESS_KEY_ID`, `NEON_OBJECT_STORAGE_SECRET_ACCESS_KEY` — Neon Object Storage credentials
 - `CORS_ORIGIN` — Web origin allowed by the API (default `http://localhost:5173`)
 - `MISTRAL_API_KEY` — Mistral key for AI explanations. Optional: without it the API boots and cached content still works, but explain endpoints answer `503 AI_NOT_CONFIGURED`
-- `AI_DAILY_LIMIT` — max new AI generations per user per day (default `10`)
+- `AI_PROVIDER_ENCRYPTION_KEY` — encrypts user AI provider API keys at rest (AES-256-GCM). Required to save a provider; generate with `openssl rand -hex 32`
 - `RATE_LIMIT_WINDOW_MS` / `RATE_LIMIT_MAX` — per-IP rate limit window and cap (default `60000` / `60`; set `RATE_LIMIT_MAX=0` to disable)
 
 **apps/web/.env** (see `apps/web/.env.example`):
@@ -76,13 +76,32 @@ app boots with zero config.
   `{ status, db }` (`connected` / `not_configured` / `disconnected` → 503).
   Point a free UptimeRobot monitor at it (expect HTTP 200 + keyword
   `connected`) for downtime alerts.
-- **Mistral cost/quota**: `ai_usage_logs` records `userId, action, model,
-  tokensUsed` per generation. Query Neon directly, e.g.
+- **Mistral cost**: `ai_usage_logs` records `userId, action, model,
+  tokensUsed` per generation (observability only — the daily quota was removed
+  in PER-108). Query Neon directly, e.g.
   `SELECT date_trunc('day', created_at) AS day, action, model, count(*) AS
   generations, sum(tokens_used) AS tokens FROM ai_usage_logs GROUP BY 1,2,3
   ORDER BY 1 DESC;`
 - **Vercel Web Analytics** (free Hobby): mounted in the web bundle; records
   page views automatically on the deployed Vercel URL.
+
+## AI providers (PER-108)
+
+Users can bring their own OpenAI-compatible model. On the **Profile** (settings)
+page, the **AI providers** panel lets a user add one or more providers — name,
+base URL, API key and model — and pick which one is **active**. The active
+provider is used for every AI generation (word/topic explanations, practice
+chat, dictation sentences); with none configured, the server falls back to its
+own `MISTRAL_API_KEY`.
+
+- Keys are stored server-side in Neon, **encrypted at rest** with AES-256-GCM
+  (`AI_PROVIDER_ENCRYPTION_KEY`), and **never** returned to the client (the API
+  only exposes `hasApiKey`). Without the encryption key configured, adding a
+  provider returns `503 ENCRYPTION_NOT_CONFIGURED`.
+- Any endpoint that speaks the OpenAI Chat Completions API works (OpenAI,
+  OpenRouter, Groq, a local Ollama/LM Studio server, …).
+- The per-user daily AI quota (`AI_DAILY_LIMIT` / `AI_CHAT_DAILY_LIMIT`) has
+  been removed — AI calls are limited only by the per-IP AI rate limit.
 
 ## Scripts
 
@@ -101,20 +120,25 @@ app boots with zero config.
 
 All paths are relative to `/api`. Everything except `/health` requires a Clerk JWT.
 
-| Method | Path                  | Body                                 | Description                                                       |
-| ------ | --------------------- | ------------------------------------ | ----------------------------------------------------------------- |
-| GET    | `/health`             | –                                    | Health check, returns `{ status, db }`                            |
-| GET    | `/profile`            | –                                    | Profile: `clerkUserId`, `streak`, level, daily goal               |
-| PATCH  | `/profile`            | `updateProfileSchema`                | Update display name, English level, daily goal                    |
-| GET    | `/categories`         | –                                    | Word categories (Verbos frasales, Viajes…)                        |
-| GET    | `/words?category=&q=` | –                                    | Words (global + yours), filtered by category slug and search      |
-| POST   | `/words`              | `createWordSchema`                   | Register a word for the signed-in user                            |
-| POST   | `/words/:id/explain`  | –                                    | AI explanation, cache-first (Neon before Mistral)                 |
-| GET    | `/topics`             | –                                    | Topic titles only — no explanation generated                      |
-| GET    | `/topics/:slug`       | –                                    | Topic + explanation, generated and cached on first call           |
-| POST   | `/media`              | multipart: `file` (+ optional `key`) | Upload audio/image to Neon Object Storage, returns `{ key, url }` |
+| Method | Path                      | Body                                 | Description                                                       |
+| ------ | ------------------------- | ------------------------------------ | ----------------------------------------------------------------- |
+| GET    | `/health`                 | –                                    | Health check, returns `{ status, db }`                            |
+| GET    | `/profile`                | –                                    | Profile: `clerkUserId`, `streak`, level, daily goal               |
+| PATCH  | `/profile`                | `updateProfileSchema`                | Update display name, English level, daily goal                    |
+| GET    | `/categories`             | –                                    | Word categories (Verbos frasales, Viajes…)                        |
+| GET    | `/words?category=&q=`     | –                                    | Words (global + yours), filtered by category slug and search      |
+| POST   | `/words`                  | `createWordSchema`                   | Register a word for the signed-in user                            |
+| POST   | `/words/:id/explain`      | –                                    | AI explanation, cache-first (Neon before Mistral)                 |
+| GET    | `/topics`                 | –                                    | Topic titles only — no explanation generated                      |
+| GET    | `/topics/:slug`           | –                                    | Topic + explanation, generated and cached on first call           |
+| POST   | `/media`                  | multipart: `file` (+ optional `key`) | Upload audio/image to Neon Object Storage, returns `{ key, url }` |
+| GET    | `/providers`              | –                                    | List the user's AI providers (API key never returned)             |
+| POST   | `/providers`              | `createAiProviderSchema`             | Add an OpenAI-compatible provider (first becomes active)          |
+| PATCH  | `/providers/:id`          | `updateAiProviderSchema`             | Update name, base URL, API key or model                           |
+| POST   | `/providers/:id/activate` | –                                    | Make this the active provider for AI calls                        |
+| DELETE | `/providers/:id`          | –                                    | Remove a provider                                                 |
 
-Errors always come back as `{ error, code }`. AI failures are `AI_NOT_CONFIGURED` (503, no key), `AI_QUOTA_EXCEEDED` (429) or `AI_FAILED` (502); a failed generation is never cached.
+Errors always come back as `{ error, code }`. AI failures are `AI_NOT_CONFIGURED` (503, no key) or `AI_FAILED` (502); a failed generation is never cached.
 
 Only media URLs are stored in Postgres (e.g. `words.audio_url`).
 
@@ -133,7 +157,7 @@ english-learning/
 │           ├── lib/        # adapters: errors, mistral, storage, validate
 │           ├── middlewares/ # auth (requireAuth, withUser), rate-limit
 │           └── modules/    # health, lessons, progress, media, users,
-│                           # categories, words, topics, ai
+│                           # categories, words, topics, ai, providers
 ├── packages/
 │   └── shared/             # Zod schemas + inferred types (both sides)
 ├── docs/specs/

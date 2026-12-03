@@ -6,6 +6,7 @@
 - **Related Issues / PRs**: Linear PER-107 (Button study)
 - **Depends on**: PER-99 (backend project), PER-98 (web structure), PER-104 (tests), PER-106 (word order/catalog)
 - **Stack decisions**: additive migration only; `db/schema.ts` stays the single schema file; shared Zod v4 contracts; Phase A challenges are 100% local (no Mistral); a single Mistral endpoint for Phase B with a per-action daily cap, 6-message history window and `maxTokens: 250`; no chat-history table (React state only, persist result only).
+- **Amendment (PER-108, 2026-12-03)**: the per-action chat quota (`AI_CHAT_DAILY_LIMIT`, `assertChatQuota`, `429 AI_QUOTA_EXCEEDED`) described below has been **removed**. The 6-message history window and `maxTokens: 250` cap remain; the daily cap does not. See PER-108.
 
 ## Steps
 

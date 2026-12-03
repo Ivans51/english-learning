@@ -5,13 +5,25 @@ import { aiFailedError, aiNotConfiguredError } from "./errors";
 import { captureException } from "./sentry";
 
 /**
- * Adapter for the Mistral API — the only file that talks to it.
+ * Adapter for the AI backend — the only file that talks to a model.
  *
- * JSON mode (`responseFormat: { type: "json_object" }`) guarantees the model
+ * Two backends are supported:
+ *  - The server's Mistral key (default, used when a user has no provider).
+ *  - A user-configured, OpenAI-compatible endpoint (`provider`), which takes
+ *    precedence when present.
+ *
+ * JSON mode (`response_format: { type: "json_object" }`) guarantees the model
  * answers with JSON, never prose; the caller's Zod schema then guarantees the
  * shape of that JSON before anything is written to Neon.
  */
 export const MISTRAL_MODEL = "mistral-small-latest";
+
+/** A user-configured OpenAI-compatible provider. */
+export interface AiProviderConfig {
+  baseUrl: string;
+  apiKey: string;
+  model: string;
+}
 
 let client: Mistral | null = null;
 
@@ -24,7 +36,7 @@ export function getMistral(): Mistral {
 
 export interface JsonCompletion<T> {
   data: T;
-  /** Total tokens reported by Mistral, for `ai_usage_logs`. */
+  /** Total tokens reported by the model, for `ai_usage_logs`. */
   tokens?: number;
 }
 
@@ -33,6 +45,8 @@ export interface CompleteJsonInput<T> {
   system: string;
   user: string;
   schema: z.ZodType<T>;
+  /** When set, used instead of the server's Mistral key. */
+  provider?: AiProviderConfig;
 }
 
 export interface ChatMessage {
@@ -48,27 +62,37 @@ export interface CompleteChatJsonInput<T> {
   schema: z.ZodType<T>;
   /** Hard cap on the reply length. Defaults to 250 (short, cheap turns). */
   maxTokens?: number;
+  /** When set, used instead of the server's Mistral key. */
+  provider?: AiProviderConfig;
 }
 
-export async function completeJson<T>(
-  input: CompleteJsonInput<T>,
-): Promise<JsonCompletion<T>> {
-  let content: string | undefined;
-  let tokens: number | undefined;
+interface RawCompletion {
+  content?: string;
+  tokens?: number;
+}
 
+/** Call the server's Mistral key (JSON mode). */
+async function callMistral(
+  system: string,
+  messages: ChatMessage[],
+  maxTokens?: number,
+): Promise<RawCompletion> {
   try {
     const response = await getMistral().chat.complete({
       model: MISTRAL_MODEL,
       responseFormat: { type: "json_object" },
+      ...(maxTokens ? { maxTokens } : {}),
       messages: [
-        { role: "system", content: input.system },
-        { role: "user", content: input.user },
+        { role: "system", content: system },
+        ...messages.map((m) => ({ role: m.role, content: m.content })),
       ],
     });
 
     const message = response.choices?.[0]?.message?.content;
-    content = typeof message === "string" ? message : undefined;
-    tokens = response.usage?.totalTokens;
+    return {
+      content: typeof message === "string" ? message : undefined,
+      tokens: response.usage?.totalTokens,
+    };
   } catch (err) {
     if (err instanceof Error && err.name === "HttpError") throw err; // AI_NOT_CONFIGURED
     captureException(err, {
@@ -78,32 +102,115 @@ export async function completeJson<T>(
     console.error("mistral.chat.complete failed:", err);
     throw aiFailedError("Mistral request failed");
   }
+}
 
-  if (!content) throw aiFailedError("Mistral returned an empty response");
+/** Call a user-configured OpenAI-compatible endpoint (JSON mode). */
+async function callOpenAICompatible(
+  provider: AiProviderConfig,
+  system: string,
+  messages: ChatMessage[],
+  maxTokens?: number,
+): Promise<RawCompletion> {
+  const url = `${provider.baseUrl.replace(/\/+$/, "")}/chat/completions`;
+  const body: Record<string, unknown> = {
+    model: provider.model,
+    response_format: { type: "json_object" },
+    messages: [
+      { role: "system", content: system },
+      ...messages.map((m) => ({ role: m.role, content: m.content })),
+    ],
+  };
+  if (maxTokens) body.max_tokens = maxTokens;
+
+  let res: Response;
+  try {
+    res = await fetch(url, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${provider.apiKey}`,
+      },
+      body: JSON.stringify(body),
+    });
+  } catch (err) {
+    captureException(err, {
+      stage: "provider.fetch",
+      baseUrl: provider.baseUrl,
+      model: provider.model,
+    });
+    console.error("ai provider request failed:", err);
+    throw aiFailedError("AI provider request failed");
+  }
+
+  if (!res.ok) {
+    const detail = await res.text().catch(() => "");
+    captureException(new Error(`AI provider responded ${res.status}`), {
+      stage: "provider.http",
+      status: res.status,
+      preview: detail.slice(0, 300),
+    });
+    console.error(
+      "ai provider responded with error:",
+      res.status,
+      detail.slice(0, 300),
+    );
+    throw aiFailedError(`AI provider request failed (${res.status})`);
+  }
+
+  const json = (await res.json()) as {
+    choices?: Array<{ message?: { content?: unknown } }>;
+    usage?: { total_tokens?: number };
+  };
+  const content = json.choices?.[0]?.message?.content;
+  return {
+    content: typeof content === "string" ? content : undefined,
+    tokens: json.usage?.total_tokens,
+  };
+}
+
+/** Parse the model's JSON and validate it against the caller's schema. */
+function parseAndValidate<T>(
+  content: string | undefined,
+  schema: z.ZodType<T>,
+  stage: string,
+): T {
+  if (!content) throw aiFailedError("AI returned an empty response");
 
   let raw: unknown;
   try {
     raw = JSON.parse(content);
   } catch {
-    captureException(new Error("Mistral returned invalid JSON"), {
-      stage: "mistral.parse",
+    captureException(new Error("AI returned invalid JSON"), {
+      stage: `${stage}.parse`,
       preview: content.slice(0, 500),
     });
-    console.error("mistral response was not JSON:", content.slice(0, 500));
-    throw aiFailedError("Mistral returned invalid JSON");
+    console.error("ai response was not JSON:", content.slice(0, 500));
+    throw aiFailedError("AI returned invalid JSON");
   }
 
-  const parsed = input.schema.safeParse(raw);
+  const parsed = schema.safeParse(raw);
   if (!parsed.success) {
     captureException(new Error("AI response failed schema validation"), {
-      stage: "mistral.schema",
+      stage: `${stage}.schema`,
       issues: parsed.error.issues,
     });
     console.error("AI response failed schema validation:", parsed.error.issues);
     throw aiFailedError("AI response did not match the expected shape");
   }
 
-  return { data: parsed.data, tokens };
+  return parsed.data;
+}
+
+export async function completeJson<T>(
+  input: CompleteJsonInput<T>,
+): Promise<JsonCompletion<T>> {
+  const messages: ChatMessage[] = [{ role: "user", content: input.user }];
+  const { content, tokens } = input.provider
+    ? await callOpenAICompatible(input.provider, input.system, messages)
+    : await callMistral(input.system, messages);
+
+  const data = parseAndValidate(content, input.schema, "ai.json");
+  return { data, tokens };
 }
 
 /**
@@ -116,56 +223,16 @@ export async function completeJson<T>(
 export async function completeChatJson<T>(
   input: CompleteChatJsonInput<T>,
 ): Promise<JsonCompletion<T>> {
-  let content: string | undefined;
-  let tokens: number | undefined;
+  const maxTokens = input.maxTokens ?? 250;
+  const { content, tokens } = input.provider
+    ? await callOpenAICompatible(
+        input.provider,
+        input.system,
+        input.messages,
+        maxTokens,
+      )
+    : await callMistral(input.system, input.messages, maxTokens);
 
-  try {
-    const response = await getMistral().chat.complete({
-      model: MISTRAL_MODEL,
-      responseFormat: { type: "json_object" },
-      maxTokens: input.maxTokens ?? 250,
-      messages: [
-        { role: "system", content: input.system },
-        ...input.messages.map((m) => ({ role: m.role, content: m.content })),
-      ],
-    });
-
-    const message = response.choices?.[0]?.message?.content;
-    content = typeof message === "string" ? message : undefined;
-    tokens = response.usage?.totalTokens;
-  } catch (err) {
-    if (err instanceof Error && err.name === "HttpError") throw err; // AI_NOT_CONFIGURED
-    captureException(err, {
-      stage: "mistral.chat.complete",
-      model: MISTRAL_MODEL,
-    });
-    console.error("mistral.chat.complete failed:", err);
-    throw aiFailedError("Mistral request failed");
-  }
-
-  if (!content) throw aiFailedError("Mistral returned an empty response");
-
-  let raw: unknown;
-  try {
-    raw = JSON.parse(content);
-  } catch {
-    captureException(new Error("Mistral returned invalid JSON"), {
-      stage: "mistral.parse",
-      preview: content.slice(0, 500),
-    });
-    console.error("mistral response was not JSON:", content.slice(0, 500));
-    throw aiFailedError("Mistral returned invalid JSON");
-  }
-
-  const parsed = input.schema.safeParse(raw);
-  if (!parsed.success) {
-    captureException(new Error("AI response failed schema validation"), {
-      stage: "mistral.schema",
-      issues: parsed.error.issues,
-    });
-    console.error("AI response failed schema validation:", parsed.error.issues);
-    throw aiFailedError("AI response did not match the expected shape");
-  }
-
-  return { data: parsed.data, tokens };
+  const data = parseAndValidate(content, input.schema, "ai.chat");
+  return { data, tokens };
 }

@@ -1,4 +1,5 @@
 import { ProfileForm } from "@/features/profile/components/ProfileForm";
+import { ProviderSettings } from "@/features/profile/components/ProviderSettings";
 import { useProfile } from "@/features/profile/hooks/useProfile";
 import { useUpdateProfile } from "@/features/profile/hooks/useUpdateProfile";
 import type { ApiError } from "@/lib/api";
@@ -54,6 +55,10 @@ export default function ProfilePage() {
               : null
           }
         />
+      </div>
+
+      <div className="max-w-xl border-t pt-6">
+        <ProviderSettings />
       </div>
     </div>
   );

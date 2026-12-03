@@ -1,4 +1,4 @@
-.PHONY: help install dev build check typecheck lint format test test-watch clean clean-web sw-help db-generate db-migrate db-seed smoke dev-web dev-api env-link
+.PHONY: help install dev build check typecheck lint format test test-watch clean clean-web sw-help db-generate db-migrate db-seed smoke dev-web dev-api env-link encryption-key
 
 # Port for the web dev server. Override to dodge stale service workers that
 # another project may have registered on the default origin (blank screen):
@@ -23,6 +23,10 @@ env-link: ## Link shared .env files from ~/.config/english-learning (Option A)
 	ln -sf "$(ENV_DIR)/web.env" apps/web/.env
 	ln -sf "$(ENV_DIR)/api.env" apps/api/.env
 	@echo "linked apps/web/.env and apps/api/.env -> $(ENV_DIR)"
+
+encryption-key: ## Generate an AI_PROVIDER_ENCRYPTION_KEY (paste into apps/api/.env)
+	@printf 'AI_PROVIDER_ENCRYPTION_KEY=%s\n' "$$(openssl rand -hex 32)"
+	@echo "# add the line above to apps/api/.env (keep it secret; changing it makes stored keys unreadable)"
 
 dev: ## Run all apps in dev mode
 	pnpm dev

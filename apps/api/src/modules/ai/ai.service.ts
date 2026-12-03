@@ -5,11 +5,9 @@ import type {
   TopicContent,
   WordExplanation,
 } from "@english-learning/shared";
-import { and, count, eq, gte } from "drizzle-orm";
 import { env } from "../../config/env";
 import { getDb } from "../../db";
 import { aiUsageLogs } from "../../db/schema";
-import { quotaExceededError } from "../../lib/errors";
 import {
   type ChatMessage,
   completeChatJson,
@@ -17,6 +15,7 @@ import {
   MISTRAL_MODEL,
 } from "../../lib/mistral";
 import { captureException } from "../../lib/sentry";
+import { getActiveProviderConfig } from "../providers/providers.service";
 import {
   practiceChatSystemPrompt,
   practiceSentenceSystemPrompt,
@@ -33,51 +32,6 @@ import {
 
 export type AiAction = "word" | "topic" | "chat" | "practice";
 
-const startOfLocalDay = () => {
-  const day = new Date();
-  day.setHours(0, 0, 0, 0);
-  return day;
-};
-
-/**
- * Free-tier guard: the Mistral plan has daily limits, so a per-user counter in
- * `ai_usage_logs` caps new generations (`AI_DAILY_LIMIT`, default 10/day).
- * Cache hits never reach this — they don't call Mistral at all.
- */
-export async function assertDailyQuota(userId: string): Promise<void> {
-  const [row] = await getDb()
-    .select({ value: count() })
-    .from(aiUsageLogs)
-    .where(
-      and(
-        eq(aiUsageLogs.userId, userId),
-        gte(aiUsageLogs.createdAt, startOfLocalDay()),
-      ),
-    );
-
-  if ((row?.value ?? 0) >= env.AI_DAILY_LIMIT) throw quotaExceededError();
-}
-
-/**
- * Chat-specific free-tier guard (PER-107): the practice chat is capped
- * separately from generations so a chatty student can't burn the whole daily
- * budget. Counts only `action = 'chat'` rows for today.
- */
-export async function assertChatQuota(userId: string): Promise<void> {
-  const [row] = await getDb()
-    .select({ value: count() })
-    .from(aiUsageLogs)
-    .where(
-      and(
-        eq(aiUsageLogs.userId, userId),
-        eq(aiUsageLogs.action, "chat"),
-        gte(aiUsageLogs.createdAt, startOfLocalDay()),
-      ),
-    );
-
-  if ((row?.value ?? 0) >= env.AI_CHAT_DAILY_LIMIT) throw quotaExceededError();
-}
-
 /**
  * Counts a *successful* generation. Failures are logged, never thrown: a
  * successful explanation must not be lost because the usage row wouldn't insert.
@@ -86,6 +40,7 @@ async function recordUsage(
   userId: string,
   action: AiAction,
   tokens?: number,
+  model: string = MISTRAL_MODEL,
 ): Promise<void> {
   try {
     await getDb()
@@ -93,7 +48,7 @@ async function recordUsage(
       .values({
         userId,
         action,
-        model: MISTRAL_MODEL,
+        model,
         tokensUsed: tokens ?? null,
       });
   } catch (err) {
@@ -109,19 +64,19 @@ export async function generateWordExplanation(input: {
   category?: string | null;
   level: Level;
 }): Promise<WordExplanation> {
-  await assertDailyQuota(input.userId);
-
   const parts = [`Word or expression: ${input.term}`];
   if (input.translation) parts.push(`Known translation: ${input.translation}`);
   if (input.category) parts.push(`Category: ${input.category}`);
 
+  const provider = await getActiveProviderConfig(input.userId);
   const { data, tokens } = await completeJson({
     system: wordSystemPrompt(input.level),
     user: parts.join("\n"),
     schema: wordExplanationSchema,
+    provider: provider ?? undefined,
   });
 
-  await recordUsage(input.userId, "word", tokens);
+  await recordUsage(input.userId, "word", tokens, provider?.model);
   return data;
 }
 
@@ -131,15 +86,15 @@ export async function generateTopicExplanation(input: {
   topicLevel: Level;
   userLevel: Level;
 }): Promise<TopicContent> {
-  await assertDailyQuota(input.userId);
-
+  const provider = await getActiveProviderConfig(input.userId);
   const { data, tokens } = await completeJson({
     system: topicSystemPrompt(input.userLevel),
     user: `Tema: ${input.title} (etiquetado como nivel ${input.topicLevel})`,
     schema: topicContentSchema,
+    provider: provider ?? undefined,
   });
 
-  await recordUsage(input.userId, "topic", tokens);
+  await recordUsage(input.userId, "topic", tokens, provider?.model);
   return data;
 }
 
@@ -155,10 +110,9 @@ export async function practiceChat(input: {
   translation?: string | null;
   history: ChatMessage[];
 }): Promise<PracticeChatResponse> {
-  await assertChatQuota(input.userId);
-
   const windowed = input.history.slice(-env.AI_CHAT_HISTORY);
 
+  const provider = await getActiveProviderConfig(input.userId);
   const { data, tokens } = await completeChatJson({
     system: practiceChatSystemPrompt(
       input.level,
@@ -168,29 +122,29 @@ export async function practiceChat(input: {
     messages: windowed,
     schema: practiceChatResponseSchema,
     maxTokens: env.AI_CHAT_MAX_TOKENS,
+    provider: provider ?? undefined,
   });
 
-  await recordUsage(input.userId, "chat", tokens);
+  await recordUsage(input.userId, "chat", tokens, provider?.model);
   return data;
 }
 
 /**
- * Random practice sentence for the dictation exercise (Mistral, JSON mode).
- * Uses the shared generation quota (`AI_DAILY_LIMIT`).
+ * Random practice sentence for the dictation exercise (JSON mode).
  */
 export async function generatePracticeSentence(input: {
   userId: string;
   level: Level;
 }): Promise<PracticeSentence> {
-  await assertDailyQuota(input.userId);
-
+  const provider = await getActiveProviderConfig(input.userId);
   const { data, tokens } = await completeJson({
     system: practiceSentenceSystemPrompt(input.level),
     user: `Genera una oración aleatoria nueva. Seed: ${Date.now()}`,
     schema: practiceSentenceSchema,
+    provider: provider ?? undefined,
   });
 
-  await recordUsage(input.userId, "practice", tokens);
+  await recordUsage(input.userId, "practice", tokens, provider?.model);
   return data;
 }
 
@@ -204,8 +158,7 @@ export async function generateWordPracticeSentence(input: {
   term: string;
   translation?: string | null;
 }): Promise<PracticeSentence> {
-  await assertDailyQuota(input.userId);
-
+  const provider = await getActiveProviderConfig(input.userId);
   const { data, tokens } = await completeJson({
     system: wordPracticeSentenceSystemPrompt(
       input.level,
@@ -214,8 +167,9 @@ export async function generateWordPracticeSentence(input: {
     ),
     user: `Genera una oración de ejemplo que contenga "${input.term}". Seed: ${Date.now()}`,
     schema: practiceSentenceSchema,
+    provider: provider ?? undefined,
   });
 
-  await recordUsage(input.userId, "practice", tokens);
+  await recordUsage(input.userId, "practice", tokens, provider?.model);
   return data;
 }

@@ -35,7 +35,3 @@ export const cloudflareNotConfiguredError = () =>
 /** Mistral answered but the call or its JSON failed — never cached. */
 export const aiFailedError = (message = "AI generation failed") =>
   new HttpError(502, "AI_FAILED", message);
-
-/** Daily free-tier generation budget exhausted. */
-export const quotaExceededError = () =>
-  new HttpError(429, "AI_QUOTA_EXCEEDED", "Daily AI generation limit reached");

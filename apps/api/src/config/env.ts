@@ -39,10 +39,12 @@ const envSchema = z.object({
 
   // Mistral (AI explanations)
   MISTRAL_API_KEY: secretSchema,
-  /** Free-tier guard: max new AI generations per user per day. */
-  AI_DAILY_LIMIT: z.coerce.number().int().positive().default(10),
-  /** Free-tier guard: max practice-chat turns per user per day (PER-107). */
-  AI_CHAT_DAILY_LIMIT: z.coerce.number().int().positive().default(20),
+  /**
+   * Encrypts user AI provider API keys at rest (AES-256-GCM). Accepts a 64-char
+   * hex key, a base64 32-byte key, or any passphrase (hashed to 32 bytes).
+   * Without it, provider keys cannot be saved (503 ENCRYPTION_NOT_CONFIGURED).
+   */
+  AI_PROVIDER_ENCRYPTION_KEY: optionalString,
   /** Reply cap per chat turn — keeps turns short and cheap. */
   AI_CHAT_MAX_TOKENS: z.coerce.number().int().positive().default(250),
   /** How many recent turns are sent to Mistral (never the whole history). */

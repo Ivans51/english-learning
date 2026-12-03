@@ -21,4 +21,6 @@ Copy `.env.example` in each app to `.env` and fill in values (Neon, Clerk, etc.)
 
 ## Spec
 
-See `specs/PER-96-start-project.md`.
+Specs live in `specs/` (one `PER-<n>-*.md` per feature). Start with
+`specs/PER-96-start-project.md`; see `specs/PER-108-ai-providers.md` for the
+AI providers feature and the removal of the daily AI quota.

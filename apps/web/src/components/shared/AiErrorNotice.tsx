@@ -13,11 +13,6 @@ const NOTICES: Record<string, Notice> = {
     body: "The server has no MISTRAL_API_KEY, so explanations cannot be generated yet. Everything already saved still works.",
     className: "border-border bg-secondary/60",
   },
-  AI_QUOTA_EXCEEDED: {
-    title: "Daily AI limit reached",
-    body: "You have used today's free AI generations. Cached explanations remain available.",
-    className: "border-border bg-secondary/60",
-  },
   AI_FAILED: {
     title: "Could not generate the explanation",
     body: "The AI request failed and nothing was saved — you can try again.",

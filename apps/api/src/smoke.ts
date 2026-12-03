@@ -10,8 +10,16 @@
  */
 import { eq } from "drizzle-orm";
 import { getDb } from "./db";
-import { users, words } from "./db/schema";
+import { aiProviders, users, words } from "./db/schema";
 import { HttpError } from "./lib/errors";
+import {
+  activateProvider,
+  createProvider,
+  deleteProvider,
+  getActiveProviderConfig,
+  listProviders,
+  updateProvider,
+} from "./modules/providers/providers.service";
 import { getTopicBySlug, listTopics } from "./modules/topics/topics.service";
 import {
   getOrCreateByClerkId,
@@ -76,6 +84,66 @@ async function main() {
     "updateProfile persists",
     updated.englishLevel === "B2" && updated.dailyGoalWords === 25,
   );
+
+  // 2b. providers: create, list (key hidden), activate, update, delete
+  if (process.env.AI_PROVIDER_ENCRYPTION_KEY) {
+    const first = await createProvider(user.id, {
+      name: "Test provider",
+      baseUrl: "https://example.com/v1",
+      apiKey: "sk-test",
+      model: "test-model",
+    });
+    check(
+      "first provider is active and hides the key",
+      first.isActive && first.hasApiKey,
+    );
+    const [storedRow] = await db
+      .select({ apiKey: aiProviders.apiKey })
+      .from(aiProviders)
+      .where(eq(aiProviders.id, first.id));
+    check(
+      "api key is encrypted at rest (not plaintext)",
+      storedRow.apiKey !== "sk-test" && storedRow.apiKey.startsWith("v1:"),
+    );
+    const activeConfig = await getActiveProviderConfig(user.id);
+    check(
+      "active provider config decrypts the key server-side",
+      activeConfig?.apiKey === "sk-test" &&
+        activeConfig?.model === "test-model" &&
+        activeConfig?.baseUrl === "https://example.com/v1",
+    );
+    const second = await createProvider(user.id, {
+      name: "Second provider",
+      baseUrl: "https://example.org/v1",
+      apiKey: "sk-2",
+      model: "model-2",
+    });
+    check("second provider is not auto-activated", second.isActive === false);
+    const activated = await activateProvider(user.id, second.id);
+    check("activate switches the active provider", activated.isActive);
+    const updatedProvider = await updateProvider(user.id, second.id, {
+      model: "model-2-new",
+    });
+    check("updateProvider persists", updatedProvider.model === "model-2-new");
+    await deleteProvider(user.id, first.id);
+    const remaining = await listProviders(user.id);
+    check(
+      "deleteProvider removes only the target",
+      remaining.length === 1 && remaining[0].id === second.id,
+    );
+  } else {
+    await expectError(
+      "provider create without an encryption key -> 503 ENCRYPTION_NOT_CONFIGURED",
+      "ENCRYPTION_NOT_CONFIGURED",
+      () =>
+        createProvider(user.id, {
+          name: "Test provider",
+          baseUrl: "https://example.com/v1",
+          apiKey: "sk-test",
+          model: "test-model",
+        }),
+    );
+  }
 
   // 3. list: global words visible, seeded categories attached
   const all = await listWords(user, {});
