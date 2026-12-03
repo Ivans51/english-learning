@@ -1,3 +1,4 @@
+import type { Level } from "@english-learning/shared";
 import {
   completeWordRequestSchema,
   createWordSchema,
@@ -6,7 +7,6 @@ import {
   progressCheckSchema,
   wordsQuerySchema,
 } from "@english-learning/shared";
-import type { Level } from "@english-learning/shared";
 import { Hono } from "hono";
 import { z } from "zod";
 import { env } from "../../config/env";
