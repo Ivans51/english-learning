@@ -8,6 +8,8 @@ import { levelSchema } from "./level";
  * `contentAi` is `null` until it has been generated once — the API fills it in
  * on the first request and every later request is served from Neon.
  * `createdByUserId` is `null` for official topics.
+ * `canDelete` is computed per request: only the student who created a topic
+ * may delete it.
  */
 export const topicSchema = z.object({
   id: z.string().uuid(),
@@ -17,6 +19,25 @@ export const topicSchema = z.object({
   summary: z.string().nullable(),
   contentAi: topicContentSchema.nullable(),
   createdByUserId: z.string().uuid().nullable(),
+  canDelete: z.boolean(),
 });
 
 export type Topic = z.infer<typeof topicSchema>;
+
+/** POST /api/topics/generate — the student types the title of the topic. */
+export const generateTopicSchema = z.object({
+  title: z.string().trim().min(1).max(120),
+});
+
+export type GenerateTopicInput = z.infer<typeof generateTopicSchema>;
+
+/**
+ * What Mistral must return for a given title: the card summary and the level.
+ * The title itself comes from the student, so it is never invented by the model.
+ */
+export const topicDraftSchema = z.object({
+  summary: z.string().trim().min(1).max(400),
+  level: levelSchema,
+});
+
+export type TopicDraft = z.infer<typeof topicDraftSchema>;

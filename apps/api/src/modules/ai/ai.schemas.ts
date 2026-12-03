@@ -11,5 +11,6 @@ export {
   practiceChatResponseSchema,
   practiceSentenceSchema,
   topicContentSchema,
+  topicDraftSchema,
   wordExplanationSchema,
 } from "@english-learning/shared";

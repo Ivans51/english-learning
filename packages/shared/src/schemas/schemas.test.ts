@@ -3,8 +3,10 @@ import {
   aiExampleSchema,
   categorySchema,
   createWordSchema,
+  generateTopicSchema,
   levelSchema,
   topicContentSchema,
+  topicDraftSchema,
   topicSchema,
   updateProfileSchema,
   userSchema,
@@ -217,6 +219,7 @@ describe("topicSchema", () => {
         summary: null,
         contentAi: null,
         createdByUserId: null,
+        canDelete: false,
       }).success,
     ).toBe(true);
   });
@@ -230,6 +233,7 @@ describe("topicSchema", () => {
         summary: null,
         contentAi: null,
         createdByUserId: null,
+        canDelete: false,
       }).success,
     ).toBe(false);
     expect(
@@ -241,7 +245,41 @@ describe("topicSchema", () => {
         summary: null,
         contentAi: null,
         createdByUserId: "not-uuid",
+        canDelete: false,
       }).success,
+    ).toBe(false);
+  });
+});
+
+describe("generateTopicSchema", () => {
+  it("accepts a typed title", () => {
+    expect(
+      generateTopicSchema.safeParse({ title: " Reported Speech " }).success,
+    ).toBe(true);
+  });
+  it("rejects an empty or too long title", () => {
+    expect(generateTopicSchema.safeParse({ title: "   " }).success).toBe(false);
+    expect(
+      generateTopicSchema.safeParse({ title: "x".repeat(121) }).success,
+    ).toBe(false);
+  });
+});
+
+describe("topicDraftSchema", () => {
+  it("accepts a summary and a level", () => {
+    expect(
+      topicDraftSchema.safeParse({
+        summary: "Cómo contar lo que otra persona dijo.",
+        level: "B1",
+      }).success,
+    ).toBe(true);
+  });
+  it("rejects an empty summary and an invalid level", () => {
+    expect(
+      topicDraftSchema.safeParse({ summary: " ", level: "B1" }).success,
+    ).toBe(false);
+    expect(
+      topicDraftSchema.safeParse({ summary: "s", level: "Z9" }).success,
     ).toBe(false);
   });
 });

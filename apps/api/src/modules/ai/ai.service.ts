@@ -5,6 +5,7 @@ import type {
   PracticeChatResponse,
   PracticeSentence,
   TopicContent,
+  TopicDraft,
   WordExplanation,
 } from "@english-learning/shared";
 import { env } from "../../config/env";
@@ -22,6 +23,7 @@ import {
   completeWordSystemPrompt,
   meaningCheckSystemPrompt,
   practiceChatSystemPrompt,
+  topicDraftSystemPrompt,
   topicSystemPrompt,
   wordPracticeSentenceSystemPrompt,
   wordSystemPrompt,
@@ -32,6 +34,7 @@ import {
   practiceChatResponseSchema,
   practiceSentenceSchema,
   topicContentSchema,
+  topicDraftSchema,
   wordExplanationSchema,
 } from "./ai.schemas";
 
@@ -96,6 +99,28 @@ export async function generateTopicExplanation(input: {
     system: topicSystemPrompt(input.userLevel),
     user: `Tema: ${input.title} (etiquetado como nivel ${input.topicLevel})`,
     schema: topicContentSchema,
+    provider: provider ?? undefined,
+  });
+
+  await recordUsage(input.userId, "topic", tokens, provider?.model);
+  return data;
+}
+
+/**
+ * Drafts the summary + level for a topic the student asked for by title. The
+ * title is never invented here — it comes from the request. Nothing is written
+ * by this function: the caller inserts the row.
+ */
+export async function generateTopicDraft(input: {
+  userId: string;
+  title: string;
+  userLevel: Level;
+}): Promise<TopicDraft> {
+  const provider = await getActiveProviderConfig(input.userId);
+  const { data, tokens } = await completeJson({
+    system: topicDraftSystemPrompt(input.userLevel),
+    user: `Tema: ${input.title}`,
+    schema: topicDraftSchema,
     provider: provider ?? undefined,
   });
 

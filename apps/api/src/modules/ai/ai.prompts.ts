@@ -47,6 +47,21 @@ No añadas claves que no estén en esta lista.`;
 }
 
 /**
+ * Prompt for drafting a topic the student asked for by title
+ * (POST /api/topics/generate). The title is sent in the user message; only the
+ * summary and the level come back from the model.
+ */
+export function topicDraftSystemPrompt(userLevel: Level): string {
+  return `Eres un profesor de inglés cuya lengua materna es el español. Preparas la ficha de un tema de gramática que un estudiante de nivel ${userLevel} quiere estudiar.
+${LEVEL_GUIDANCE[userLevel]}
+${JSON_ONLY}
+El JSON debe tener exactamente estas claves:
+- "summary": string — resumen del tema en 2 o 3 frases, en español, para la tarjeta de la lista: qué enseña el tema y por qué es útil.
+- "level": string — uno de "A1", "A2", "B1", "B2", "C1", "C2": el nivel adecuado para estudiar este tema concreto.
+No añadas claves que no estén en esta lista.`;
+}
+
+/**
  * Prompt for completing a word's translation + phonetic (register dialog).
  */
 export function completeWordSystemPrompt(

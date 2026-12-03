@@ -20,7 +20,11 @@ import {
   listProviders,
   updateProvider,
 } from "./modules/providers/providers.service";
-import { getTopicBySlug, listTopics } from "./modules/topics/topics.service";
+import {
+  deleteTopic,
+  getTopicBySlug,
+  listTopics,
+} from "./modules/topics/topics.service";
 import {
   getOrCreateByClerkId,
   toPublicUser,
@@ -215,7 +219,7 @@ async function main() {
   });
 
   // 6. topics: cached one works offline, uncached one needs Mistral
-  const topics = await listTopics();
+  const topics = await listTopics(user);
   check("topic list has seeded topics", topics.length === 3);
   const cachedTopic = await getTopicBySlug(user, "has-vs-have");
   check(
@@ -240,6 +244,13 @@ async function main() {
   }
   await expectError("unknown topic slug -> 404", "NOT_FOUND", () =>
     getTopicBySlug(user, "does-not-exist"),
+  );
+  // Deleting is owner-only: official topics and other students' topics are a 404.
+  await expectError("deleting an official topic -> 404", "NOT_FOUND", () =>
+    deleteTopic(user, "has-vs-have"),
+  );
+  await expectError("deleting an unknown topic -> 404", "NOT_FOUND", () =>
+    deleteTopic(user, "does-not-exist"),
   );
 
   // 7. cleanup
