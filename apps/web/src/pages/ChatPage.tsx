@@ -1,7 +1,7 @@
 import { useAuth } from "@clerk/react";
 import type { ChatMode } from "@english-learning/shared";
 import { RotateCcw, Send, Sparkles, X } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AiErrorNotice } from "@/components/shared/AiErrorNotice";
 import { Button } from "@/components/ui/button";
@@ -26,7 +26,19 @@ export default function ChatPage() {
   const [randomLoading, setRandomLoading] = useState(false);
   const [randomError, setRandomError] = useState<ApiError | null>(null);
 
+  const listRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+
   const lastUser = [...messages].reverse().find((m) => m.role === "user");
+
+  // Keep the newest turn in view while it streams in, and re-focus the
+  // composer once the reply finishes (it is disabled during streaming, which
+  // drops focus).
+  useEffect(() => {
+    const el = listRef.current;
+    if (el && messages.length > 0) el.scrollTop = el.scrollHeight;
+    if (!isStreaming) inputRef.current?.focus();
+  }, [messages, isStreaming]);
 
   const onSend = () => {
     const value = input;
@@ -94,7 +106,10 @@ export default function ChatPage() {
       {randomError && <AiErrorNotice error={randomError} />}
 
       {/* Conversation */}
-      <div className="flex-1 space-y-3 overflow-y-auto rounded-lg border bg-muted/20 p-3">
+      <div
+        ref={listRef}
+        className="flex-1 space-y-3 overflow-y-auto rounded-lg border bg-muted/20 p-3"
+      >
         {messages.length === 0 ? (
           <p className="text-sm text-muted-foreground">{t("chat.empty")}</p>
         ) : (
@@ -117,6 +132,7 @@ export default function ChatPage() {
       {/* Composer */}
       <div className="flex gap-2">
         <Input
+          ref={inputRef}
           autoFocus
           value={input}
           onChange={(e) => setInput(e.target.value)}
