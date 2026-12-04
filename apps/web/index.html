@@ -13,6 +13,10 @@
             ? stored
             : (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
           if (theme === "dark") document.documentElement.classList.add("dark");
+          var locale = localStorage.getItem("locale");
+          if (locale === "en" || locale === "es") {
+            document.documentElement.lang = locale;
+          }
         } catch (e) {}
       })();
     </script>

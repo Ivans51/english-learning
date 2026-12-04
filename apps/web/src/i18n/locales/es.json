@@ -1,0 +1,266 @@
+{
+  "app": {
+    "name": "English Learning",
+    "loading": "Cargando…"
+  },
+  "nav": {
+    "navigation": "Navegación",
+    "words": "Palabras",
+    "topics": "Temas",
+    "chat": "Chat",
+    "profile": "Perfil",
+    "logout": "Cerrar sesión"
+  },
+  "language": {
+    "switch": "Cambiar idioma"
+  },
+  "theme": {
+    "toLight": "Cambiar a tema claro",
+    "toDark": "Cambiar a tema oscuro"
+  },
+  "common": {
+    "cancel": "Cancelar",
+    "delete": "Eliminar",
+    "deleting": "Eliminando…",
+    "edit": "Editar",
+    "use": "Usar",
+    "saving": "Guardando…",
+    "loading": "Cargando…",
+    "check": "Comprobar",
+    "back": "Atrás",
+    "next": "Siguiente",
+    "done": "Listo",
+    "tryAgain": "Intentar de nuevo"
+  },
+  "errors": {
+    "somethingWentWrong": "Algo salió mal",
+    "reload": "Recargar"
+  },
+  "logo": {
+    "ariaLabel": "Logo de {{name}}"
+  },
+  "aiError": {
+    "AI_NOT_CONFIGURED": {
+      "title": "La IA no está configurada",
+      "body": "El servidor no tiene MISTRAL_API_KEY, así que todavía no se pueden generar explicaciones. Todo lo que ya está guardado sigue funcionando."
+    },
+    "AI_FAILED": {
+      "title": "No se pudo generar la explicación",
+      "body": "La solicitud a la IA falló y no se guardó nada: puedes intentarlo de nuevo."
+    },
+    "AI_UNKNOWN": {
+      "title": "Algo salió mal",
+      "body": "No se pudo completar la solicitud."
+    }
+  },
+  "categories": {
+    "numbers": "Números",
+    "essential-verbs": "Verbos esenciales",
+    "phrasal-verbs": "Phrasal verbs",
+    "animals": "Animales",
+    "fruits-vegetables": "Frutas y verduras",
+    "daily-expressions": "Expresiones diarias"
+  },
+  "words": {
+    "title": "Palabras",
+    "subtitle": "Las palabras del catálogo y las que registraste.",
+    "loadError": "No se pudieron cargar las palabras.",
+    "loading": "Cargando palabras…",
+    "empty": "No hay palabras con este filtro — prueba otro o registra una.",
+    "addWord": "Agregar palabra",
+    "registerTitle": "Registrar una palabra",
+    "registerDescription": "Se guardará en tu lista personal, visible solo para ti.",
+    "termLabel": "Palabra o expresión",
+    "completing": "Completando…",
+    "completeWithAI": "✨ Completar con IA",
+    "seeDetails": "Ver detalles",
+    "translationLabel": "Traducción",
+    "phoneticLabel": "Fonética (opcional)",
+    "categoryOptionLabel": "Categoría (opcional)",
+    "noCategory": "Sin categoría",
+    "suggestedCategory": "Categoría nueva sugerida: {{name}}",
+    "saveWord": "Guardar palabra",
+    "wordDetails": "Detalles de la palabra",
+    "wordDetailsDescription": "Explicación de la palabra generada por IA.",
+    "completeError": "No se pudo completar la palabra.",
+    "audioError": "No se pudo reproducir el audio.",
+    "listenAria": "Escuchar {{term}}",
+    "mastered": "Dominada",
+    "learning": "Aprendiendo",
+    "mine": "Mía",
+    "favorite": "Favorita",
+    "showTranslation": "Mostrar traducción",
+    "hideTranslation": "Ocultar traducción",
+    "explaining": "Explicando…",
+    "explanation": "Explicación",
+    "practice": "Practicar",
+    "examples": "Ejemplos",
+    "usage": "Uso",
+    "commonMistakes": "Errores comunes",
+    "scope": {
+      "all": "Todas",
+      "official": "Catálogo",
+      "mine": "Mis palabras"
+    },
+    "scopeAria": "Ámbito",
+    "searchPlaceholder": "Buscar palabras o traducciones…",
+    "searchAria": "Buscar palabras",
+    "allCategories": "Todas",
+    "filterByCategory": "Filtrar por categoría",
+    "searchCategoryPlaceholder": "Buscar categoría…",
+    "searchCategoryAria": "Buscar categoría",
+    "noCategories": "No hay categorías."
+  },
+  "study": {
+    "mastery": "Dominio",
+    "checks": "({done}/4 comprobaciones)",
+    "done": "¡Listo!",
+    "passedChecks": "Superaste {{passed}}/{{total}} comprobaciones.",
+    "masteryScore": "{{score}}% de dominio",
+    "close": "Cerrar",
+    "practiceWithAI": "Practicar con IA",
+    "quickChecks": "Comprobaciones rápidas {{current}}/{{total}}",
+    "passed": "Superadas: {{checks}}",
+    "tryAgain": "✗ Intentar de nuevo",
+    "seeResults": "Ver resultados",
+    "listeningTitle": "1. Comprensión auditiva — escribe lo que escuchas.",
+    "generating": "Generando…",
+    "playing": "Reproduciendo…",
+    "playAudio": "🔊 Reproducir audio",
+    "newSentence": "🔁 Nueva oración",
+    "typeHeard": "Escribe lo que escuchaste…",
+    "match": "{{score}}% de coincidencia",
+    "missing": " — falta: {{words}}",
+    "answer": ". Respuesta: “{{answer}}”",
+    "audioError": "No se pudo generar el audio.",
+    "playError": "No se pudo reproducir el audio.",
+    "checkError": "No se pudo comprobar tu respuesta.",
+    "meaningNoTranslation": "2. Significado — no hay traducción guardada.",
+    "meaningTitle": "2. Significado — ¿qué significa “{{term}}”?",
+    "meaningPlaceholder": "Explica el significado con tus propias palabras…",
+    "writingTitle": "3. Escritura — escribe la palabra en inglés.",
+    "useAudioHint": "Usa el audio como pista.",
+    "typeWord": "Escribe la palabra…",
+    "speakingTitle": "4. Pronunciación — di “{{term}}”.",
+    "stop": "⏹ Detener",
+    "speak": "🎤 Hablar",
+    "micError": "Se denegó el acceso al micrófono o no está disponible.",
+    "speechError": "No se pudo comprobar la pronunciación.",
+    "checkNames": {
+      "listening": "Comprensión auditiva",
+      "meaning": "Significado",
+      "writing": "Escritura",
+      "speaking": "Pronunciación"
+    }
+  },
+  "practice": {
+    "title": "Práctica con IA",
+    "practiseUsing": "Practica usando “{{term}}”.",
+    "exampleSentence": "Oración de ejemplo",
+    "playing": "Reproduciendo…",
+    "listen": "🔊 Escuchar",
+    "generating": "Generando…",
+    "sentenceError": "No se pudo generar la oración.",
+    "tutorTyping": "El tutor está escribiendo…",
+    "masteredContext": "✅ ¡Dominada en contexto!",
+    "writeOwn": "Escribe tu propia oración usando “{{term}}”.",
+    "writePlaceholder": "Escribe tu oración…",
+    "loadError": "No se pudo cargar una oración.",
+    "playError": "No se pudo reproducir el audio."
+  },
+  "topics": {
+    "title": "Temas de gramática",
+    "subtitle": "Explora guías de gramática o genera cualquier tema con IA.",
+    "placeholder": "p. ej. Estilo indirecto",
+    "titleAria": "Título del tema",
+    "generating": "Generando…",
+    "generate": "Generar",
+    "loadError": "No se pudieron cargar los temas.",
+    "loading": "Cargando temas…",
+    "empty": "Aún no hay temas — escribe un título arriba y genera el primero.",
+    "deleteAria": "Eliminar {{title}}",
+    "aiOnDemand": "✨ IA a demanda",
+    "filterAria": "Filtrar por nivel",
+    "allLevels": "Todos",
+    "scopeAria": "Filtrar por autoría",
+    "scope": {
+      "all": "Todos",
+      "official": "Oficiales",
+      "mine": "Míos"
+    },
+    "noMatches": "Ningún tema coincide con estos filtros.",
+    "open": "Abrir tema →",
+    "deleteTitle": "¿Eliminar tema?",
+    "deleteDescription": "“{{title}}” se eliminará de tu lista. Esto no se puede deshacer.",
+    "rules": "Reglas",
+    "examples": "Ejemplos",
+    "commonMistakes": "Errores comunes"
+  },
+  "topicDetail": {
+    "allTopics": "← Todos los temas",
+    "loading": "Cargando tema…",
+    "notFound": "Tema no encontrado.",
+    "explanation": "Explicación",
+    "generating": "Generando la explicación por primera vez — esto puede tardar unos segundos.",
+    "noExplanation": "Aún no hay explicación."
+  },
+  "chat": {
+    "title": "Chat",
+    "subtitle": "Practica inglés con un tutor que explica, corrige o sugiere.",
+    "newChat": "Nuevo chat",
+    "topicPlaceholder": "Tema (opcional)…",
+    "thinking": "Pensando…",
+    "random": "Aleatorio",
+    "clear": "Limpiar",
+    "empty": "Escribe un mensaje en inglés o pide una explicación. Puedes fijar un tema arriba o dejar que el tutor lo elija.",
+    "writePlaceholder": "Escribe en inglés…",
+    "send": "Enviar",
+    "modes": {
+      "explanation": "Explicación",
+      "improvement": "Mejora",
+      "suggestion": "Sugerencia"
+    }
+  },
+  "profile": {
+    "loadError": "No se pudo cargar tu perfil.",
+    "loading": "Cargando perfil…",
+    "title": "Perfil",
+    "subtitle": "Tu nivel decide cómo se redactan las explicaciones de la IA y tu objetivo diario registra el progreso.",
+    "streak": "Racha actual",
+    "streakDays": "{{count}} días",
+    "dailyGoal": "Objetivo diario de palabras",
+    "displayName": "Nombre visible",
+    "englishLevel": "Nivel de inglés",
+    "levelHelp": "Las explicaciones se redactan en este nivel.",
+    "save": "Guardar perfil"
+  },
+  "providers": {
+    "title": "Proveedores de IA",
+    "description": "Agrega tu propio proveedor compatible con OpenAI (OpenAI, OpenRouter, Groq, un servidor local…). El activo se usa para todas las explicaciones y prácticas de IA. Si no hay ninguno, la app usa su proveedor integrado.",
+    "loadError": "No se pudieron cargar los proveedores.",
+    "pleaseTryAgain": "Inténtalo de nuevo.",
+    "active": "Activo",
+    "noKey": "Sin clave",
+    "editTitle": "Editar {{name}}",
+    "addTitle": "Agregar un proveedor",
+    "name": "Nombre",
+    "namePlaceholder": "p. ej. OpenAI, OpenRouter, Local",
+    "baseUrl": "URL base",
+    "baseUrlPlaceholder": "https://api.openai.com/v1",
+    "apiKey": "Clave API",
+    "apiKeyEditPlaceholder": "Déjala en blanco para conservar la actual",
+    "apiKeyCreatePlaceholder": "sk-…",
+    "model": "Modelo",
+    "modelPlaceholder": "p. ej. gpt-4o-mini",
+    "saveChanges": "Guardar cambios",
+    "addProvider": "Agregar proveedor"
+  },
+  "auth": {
+    "signIn": "Iniciar sesión",
+    "signUp": "Registrarse",
+    "loadingSignIn": "Cargando inicio de sesión…",
+    "loadingSignUp": "Cargando registro…",
+    "noAccount": "¿No tienes cuenta? Regístrate",
+    "haveAccount": "¿Ya tienes cuenta? Inicia sesión"
+  }
+}

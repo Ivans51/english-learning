@@ -1,0 +1,266 @@
+{
+  "app": {
+    "name": "English Learning",
+    "loading": "Loading…"
+  },
+  "nav": {
+    "navigation": "Navigation",
+    "words": "Words",
+    "topics": "Topics",
+    "chat": "Chat",
+    "profile": "Profile",
+    "logout": "Log out"
+  },
+  "language": {
+    "switch": "Switch language"
+  },
+  "theme": {
+    "toLight": "Switch to light theme",
+    "toDark": "Switch to dark theme"
+  },
+  "common": {
+    "cancel": "Cancel",
+    "delete": "Delete",
+    "deleting": "Deleting…",
+    "edit": "Edit",
+    "use": "Use",
+    "saving": "Saving…",
+    "loading": "Loading…",
+    "check": "Check",
+    "back": "Back",
+    "next": "Next",
+    "done": "Done",
+    "tryAgain": "Try again"
+  },
+  "errors": {
+    "somethingWentWrong": "Something went wrong",
+    "reload": "Reload"
+  },
+  "logo": {
+    "ariaLabel": "{{name}} logo"
+  },
+  "aiError": {
+    "AI_NOT_CONFIGURED": {
+      "title": "AI is not configured",
+      "body": "The server has no MISTRAL_API_KEY, so explanations cannot be generated yet. Everything already saved still works."
+    },
+    "AI_FAILED": {
+      "title": "Could not generate the explanation",
+      "body": "The AI request failed and nothing was saved — you can try again."
+    },
+    "AI_UNKNOWN": {
+      "title": "Something went wrong",
+      "body": "The request could not be completed."
+    }
+  },
+  "categories": {
+    "numbers": "Numbers",
+    "essential-verbs": "Essential verbs",
+    "phrasal-verbs": "Phrasal verbs",
+    "animals": "Animals",
+    "fruits-vegetables": "Fruits and vegetables",
+    "daily-expressions": "Daily expressions"
+  },
+  "words": {
+    "title": "Words",
+    "subtitle": "Catalog words and the ones you registered.",
+    "loadError": "Could not load the words.",
+    "loading": "Loading words…",
+    "empty": "No words match this filter — try another or register one.",
+    "addWord": "Add word",
+    "registerTitle": "Register a word",
+    "registerDescription": "It will be saved to your personal list, visible only to you.",
+    "termLabel": "Word or expression",
+    "completing": "Completing…",
+    "completeWithAI": "✨ Complete with AI",
+    "seeDetails": "See details",
+    "translationLabel": "Translation",
+    "phoneticLabel": "Phonetic (optional)",
+    "categoryOptionLabel": "Category (optional)",
+    "noCategory": "No category",
+    "suggestedCategory": "Suggested new category: {{name}}",
+    "saveWord": "Save word",
+    "wordDetails": "Word details",
+    "wordDetailsDescription": "AI-generated word explanation.",
+    "completeError": "Could not complete the word.",
+    "audioError": "Could not play the audio.",
+    "listenAria": "Listen to {{term}}",
+    "mastered": "Mastered",
+    "learning": "Learning",
+    "mine": "Mine",
+    "favorite": "Favorite",
+    "showTranslation": "Show translation",
+    "hideTranslation": "Hide translation",
+    "explaining": "Explaining…",
+    "explanation": "Explanation",
+    "practice": "Practise",
+    "examples": "Examples",
+    "usage": "Usage",
+    "commonMistakes": "Common mistakes",
+    "scope": {
+      "all": "All",
+      "official": "Catalog",
+      "mine": "My words"
+    },
+    "scopeAria": "Scope",
+    "searchPlaceholder": "Search words or translations…",
+    "searchAria": "Search words",
+    "allCategories": "All",
+    "filterByCategory": "Filter by category",
+    "searchCategoryPlaceholder": "Search category…",
+    "searchCategoryAria": "Search category",
+    "noCategories": "No categories."
+  },
+  "study": {
+    "mastery": "Mastery",
+    "checks": "({done}/4 checks)",
+    "done": "Done!",
+    "passedChecks": "Passed {{passed}}/{{total}} checks.",
+    "masteryScore": "{{score}}% mastery",
+    "close": "Close",
+    "practiceWithAI": "Practise with AI",
+    "quickChecks": "Quick checks {{current}}/{{total}}",
+    "passed": "Passed: {{checks}}",
+    "tryAgain": "✗ Try again",
+    "seeResults": "See results",
+    "listeningTitle": "1. Listening — type what you hear.",
+    "generating": "Generating…",
+    "playing": "Playing…",
+    "playAudio": "🔊 Play audio",
+    "newSentence": "🔁 New sentence",
+    "typeHeard": "Type what you heard…",
+    "match": "{{score}}% match",
+    "missing": " — missing: {{words}}",
+    "answer": ". Answer: “{{answer}}”",
+    "audioError": "Could not generate the audio.",
+    "playError": "Could not play the audio.",
+    "checkError": "Could not check your answer.",
+    "meaningNoTranslation": "2. Meaning — no translation saved.",
+    "meaningTitle": "2. Meaning — what does “{{term}}” mean?",
+    "meaningPlaceholder": "Explain the meaning in your own words…",
+    "writingTitle": "3. Writing — type the word in English.",
+    "useAudioHint": "Use the audio as a hint.",
+    "typeWord": "Type the word…",
+    "speakingTitle": "4. Speaking — say “{{term}}”.",
+    "stop": "⏹ Stop",
+    "speak": "🎤 Speak",
+    "micError": "Microphone access was denied or is unavailable.",
+    "speechError": "Could not check the speech.",
+    "checkNames": {
+      "listening": "Listening",
+      "meaning": "Meaning",
+      "writing": "Writing",
+      "speaking": "Speaking"
+    }
+  },
+  "practice": {
+    "title": "AI practice",
+    "practiseUsing": "Practise using “{{term}}”.",
+    "exampleSentence": "Example sentence",
+    "playing": "Playing…",
+    "listen": "🔊 Listen",
+    "generating": "Generating…",
+    "sentenceError": "Could not generate the sentence.",
+    "tutorTyping": "Tutor is typing…",
+    "masteredContext": "✅ Mastered in context!",
+    "writeOwn": "Write your own sentence using “{{term}}”.",
+    "writePlaceholder": "Write your sentence…",
+    "loadError": "Could not load a sentence.",
+    "playError": "Could not play the audio."
+  },
+  "topics": {
+    "title": "Grammar topics",
+    "subtitle": "Explore grammar guides or generate a custom topic with AI.",
+    "placeholder": "e.g. Reported Speech",
+    "titleAria": "Topic title",
+    "generating": "Generating…",
+    "generate": "Generate",
+    "loadError": "Could not load topics.",
+    "loading": "Loading topics…",
+    "empty": "No topics yet — type a title above and generate the first one.",
+    "deleteAria": "Delete {{title}}",
+    "aiOnDemand": "✨ AI on demand",
+    "filterAria": "Filter by level",
+    "allLevels": "All",
+    "scopeAria": "Filter by ownership",
+    "scope": {
+      "all": "All",
+      "official": "Official",
+      "mine": "Mine"
+    },
+    "noMatches": "No topics match these filters.",
+    "open": "Open topic →",
+    "deleteTitle": "Delete topic?",
+    "deleteDescription": "“{{title}}” will be removed from your list. This cannot be undone.",
+    "rules": "Rules",
+    "examples": "Examples",
+    "commonMistakes": "Common mistakes"
+  },
+  "topicDetail": {
+    "allTopics": "← All topics",
+    "loading": "Loading topic…",
+    "notFound": "Topic not found.",
+    "explanation": "Explanation",
+    "generating": "Generating the explanation for the first time — this can take a few seconds.",
+    "noExplanation": "No explanation yet."
+  },
+  "chat": {
+    "title": "Chat",
+    "subtitle": "Practise English with a tutor that explains, corrects or suggests.",
+    "newChat": "New chat",
+    "topicPlaceholder": "Topic (optional)…",
+    "thinking": "Thinking…",
+    "random": "Random",
+    "clear": "Clear",
+    "empty": "Write a message in English or ask for an explanation. You can set a topic above or let the tutor choose one.",
+    "writePlaceholder": "Write in English…",
+    "send": "Send",
+    "modes": {
+      "explanation": "Explanation",
+      "improvement": "Improvement",
+      "suggestion": "Suggestion"
+    }
+  },
+  "profile": {
+    "loadError": "Could not load your profile.",
+    "loading": "Loading profile…",
+    "title": "Profile",
+    "subtitle": "Your level decides how AI explanations are written, and your daily goal tracks progress.",
+    "streak": "Current streak",
+    "streakDays": "{{count}} days",
+    "dailyGoal": "Daily word goal",
+    "displayName": "Display name",
+    "englishLevel": "English level",
+    "levelHelp": "Explanations are written at this level.",
+    "save": "Save profile"
+  },
+  "providers": {
+    "title": "AI providers",
+    "description": "Add your own OpenAI-compatible provider (OpenAI, OpenRouter, Groq, a local server…). The active one is used for all AI explanations and practice. If none is set, the app uses its built-in provider.",
+    "loadError": "Could not load providers.",
+    "pleaseTryAgain": "Please try again.",
+    "active": "Active",
+    "noKey": "No key",
+    "editTitle": "Edit {{name}}",
+    "addTitle": "Add a provider",
+    "name": "Name",
+    "namePlaceholder": "e.g. OpenAI, OpenRouter, Local",
+    "baseUrl": "Base URL",
+    "baseUrlPlaceholder": "https://api.openai.com/v1",
+    "apiKey": "API key",
+    "apiKeyEditPlaceholder": "Leave blank to keep current",
+    "apiKeyCreatePlaceholder": "sk-…",
+    "model": "Model",
+    "modelPlaceholder": "e.g. gpt-4o-mini",
+    "saveChanges": "Save changes",
+    "addProvider": "Add provider"
+  },
+  "auth": {
+    "signIn": "Sign in",
+    "signUp": "Sign up",
+    "loadingSignIn": "Loading sign in…",
+    "loadingSignUp": "Loading sign up…",
+    "noAccount": "Don't have an account? Sign up",
+    "haveAccount": "Already have an account? Sign in"
+  }
+}
