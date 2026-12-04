@@ -1,9 +1,12 @@
 import type {
+  ChatMode,
+  ChatStreamEvent,
   CheckMeaningResponse,
   CompleteWordResponse,
   Level,
   PracticeChatResponse,
   PracticeSentence,
+  RandomTopicResponse,
   TopicContent,
   TopicDraft,
   WordExplanation,
@@ -16,13 +19,16 @@ import {
   completeChatJson,
   completeJson,
   MISTRAL_MODEL,
+  streamChatText,
 } from "../../lib/mistral";
 import { captureException } from "../../lib/sentry";
 import { getActiveProviderConfig } from "../providers/providers.service";
 import {
+  chatSystemPrompt,
   completeWordSystemPrompt,
   meaningCheckSystemPrompt,
   practiceChatSystemPrompt,
+  randomTopicSystemPrompt,
   topicDraftSystemPrompt,
   topicSystemPrompt,
   wordPracticeSentenceSystemPrompt,
@@ -33,6 +39,7 @@ import {
   completeWordResponseSchema,
   practiceChatResponseSchema,
   practiceSentenceSchema,
+  randomTopicResponseSchema,
   topicContentSchema,
   topicDraftSchema,
   wordExplanationSchema,
@@ -231,5 +238,104 @@ export async function generateWordPracticeSentence(input: {
   });
 
   await recordUsage(input.userId, "practice", tokens, provider?.model);
+  return data;
+}
+
+/** Map a leading mode tag line to a {@link ChatMode}, or null if none. */
+function parseModeTag(line: string): ChatMode | null {
+  const value = line.toUpperCase();
+  if (value.includes("EXPLICACI") || value.includes("EXPLANAT"))
+    return "explanation";
+  if (value.includes("MEJORA") || value.includes("IMPROV"))
+    return "improvement";
+  if (value.includes("SUGER") || value.includes("SUGGEST")) return "suggestion";
+  return null;
+}
+
+/** Remove a leading mode tag (e.g. "[MEJORA] ") from the first line. */
+function stripLeadingTag(text: string): string {
+  const match = text.match(
+    /^\s*[[({]?\s*(EXPLICACI[OÓ]N|EXPLANATION|MEJORA|IMPROVEMENT|SUGERENCIA|SUGGESTION)\s*[\])}]?\s*[:\-–—]?\s*/i,
+  );
+  return match ? text.slice(match[0].length) : text;
+}
+
+/**
+ * Free-form tutor chat (streaming). Yields high-level events the route serialises
+ * to SSE: a single `mode` (parsed from the model's leading tag), then `delta`
+ * text chunks, then `done`. Only the last `AI_CHAT_HISTORY` turns are sent.
+ */
+export async function* streamChat(input: {
+  userId: string;
+  level: Level;
+  topic?: string | null;
+  history: ChatMessage[];
+}): AsyncGenerator<ChatStreamEvent> {
+  const windowed = input.history.slice(-env.AI_CHAT_HISTORY);
+  const provider = await getActiveProviderConfig(input.userId);
+
+  let tokens: number | undefined;
+  let buffer = "";
+  let modeEmitted = false;
+
+  for await (const chunk of streamChatText({
+    system: chatSystemPrompt(input.level, input.topic),
+    messages: windowed,
+    maxTokens: env.AI_CHAT_MAX_TOKENS,
+    provider: provider ?? undefined,
+  })) {
+    if (chunk.type === "usage") {
+      tokens = chunk.tokens;
+      continue;
+    }
+
+    buffer += chunk.text;
+
+    if (!modeEmitted) {
+      const newline = buffer.indexOf("\n");
+      if (newline === -1) continue; // wait for the first full line
+      const firstLine = buffer.slice(0, newline);
+      buffer = buffer.slice(newline + 1);
+      yield { type: "mode", mode: parseModeTag(firstLine) ?? "explanation" };
+      modeEmitted = true;
+    }
+
+    if (buffer) {
+      yield { type: "delta", text: buffer };
+      buffer = "";
+    }
+  }
+
+  // Stream ended before a newline: recover the mode from what we have.
+  if (!modeEmitted) {
+    yield { type: "mode", mode: parseModeTag(buffer) ?? "explanation" };
+    const stripped = stripLeadingTag(buffer);
+    if (stripped) yield { type: "delta", text: stripped };
+  } else if (buffer) {
+    yield { type: "delta", text: buffer };
+  }
+
+  yield { type: "done" };
+  await recordUsage(input.userId, "chat", tokens, provider?.model);
+}
+
+/**
+ * AI-picked random conversation topic. High temperature for variety; the caller
+ * shows it as a chip the student can accept or replace.
+ */
+export async function generateRandomTopic(input: {
+  userId: string;
+  level: Level;
+}): Promise<RandomTopicResponse> {
+  const provider = await getActiveProviderConfig(input.userId);
+  const { data, tokens } = await completeJson({
+    system: randomTopicSystemPrompt(input.level),
+    user: `Propón un tema NUEVO y DISTINTO cada vez (varía el ámbito: viajes, trabajo, tecnología, comida, etc.). Variación: ${Date.now()}`,
+    schema: randomTopicResponseSchema,
+    temperature: 1.2,
+    provider: provider ?? undefined,
+  });
+
+  await recordUsage(input.userId, "chat", tokens, provider?.model);
   return data;
 }

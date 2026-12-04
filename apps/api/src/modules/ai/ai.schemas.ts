@@ -11,6 +11,7 @@ export {
   practiceChatResponseSchema,
   practiceSentenceSchema,
   progressSetSchema,
+  randomTopicResponseSchema,
   topicContentSchema,
   topicDraftSchema,
   wordExplanationSchema,

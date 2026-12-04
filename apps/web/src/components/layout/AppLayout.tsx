@@ -1,6 +1,6 @@
 import { useClerk } from "@clerk/react";
 import { useQueryClient } from "@tanstack/react-query";
-import { FileText, Languages, User } from "lucide-react";
+import { FileText, Languages, MessageCircle, User } from "lucide-react";
 import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import { Logo } from "@/components/shared/Logo";
 import { ThemeToggle } from "@/components/shared/ThemeToggle";
@@ -25,6 +25,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 const NAV_ITEMS = [
   { to: "/words", label: "Words", icon: Languages },
   { to: "/topics", label: "Topics", icon: FileText },
+  { to: "/chat", label: "Chat", icon: MessageCircle },
   { to: "/profile", label: "Profile", icon: User },
 ];
 
