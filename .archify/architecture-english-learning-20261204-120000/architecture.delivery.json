@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "e1ce11ae-7a72-423b-a051-225d8320982d",
+  "status": "current",
+  "command": "deliver",
+  "type": "architecture",
+  "input": "/project/english-learning/.archify/architecture-english-learning-20261204-120000/candidate.json",
+  "output": "/project/english-learning/.archify/architecture-english-learning-20261204-120000/architecture.html",
+  "specification": {
+    "sha256": "90a87e983ca7f22911696078e58d6525b17e5bb5d8397408b3e18ae9f6a3a650",
+    "bytes": 4873
+  },
+  "artifact": {
+    "sha256": "d455cedd8a2155f588aca5e1f4f4373b315ae30649e45efcb4a068ea7e10ca90",
+    "bytes": 859323
+  }
+}

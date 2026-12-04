@@ -1,0 +1,837 @@
+{
+  "schemaVersion": 1,
+  "ok": false,
+  "command": "finalize",
+  "status": "skipped",
+  "type": "architecture",
+  "quality": "showcase",
+  "startedAt": "2026-12-04T15:52:32.239Z",
+  "specification": {
+    "path": "/project/english-learning/.archify/architecture-english-learning-20261204-120000/candidate.json",
+    "sha256": "90a87e983ca7f22911696078e58d6525b17e5bb5d8397408b3e18ae9f6a3a650",
+    "bytes": 4873
+  },
+  "artifact": {
+    "path": "/project/english-learning/.archify/architecture-english-learning-20261204-120000/architecture.html",
+    "sha256": "d455cedd8a2155f588aca5e1f4f4373b315ae30649e45efcb4a068ea7e10ca90",
+    "bytes": 859323
+  },
+  "stages": {
+    "validate": {
+      "status": "pass",
+      "exitCode": 0,
+      "durationMs": null,
+      "execution": "embedded-in-deliver",
+      "command": [
+        "/home/workshop/.nvm/versions/node/v26.13.1/bin/node",
+        "/home/workshop/.agents/skills/archify/bin/archify.mjs",
+        "deliver",
+        "architecture",
+        "/project/english-learning/.archify/architecture-english-learning-20261204-120000/candidate.json",
+        "/project/english-learning/.archify/architecture-english-learning-20261204-120000/architecture.html",
+        "--quality",
+        "showcase",
+        "--json"
+      ],
+      "receipt": {
+        "schemaVersion": 1,
+        "ok": true,
+        "command": "validate",
+        "specification": {
+          "sha256": "90a87e983ca7f22911696078e58d6525b17e5bb5d8397408b3e18ae9f6a3a650",
+          "bytes": 4873
+        },
+        "validation": {
+          "checksPassed": 9,
+          "checkCount": 9,
+          "compositionProfile": "showcase",
+          "compositionStatus": "pass",
+          "errors": 0,
+          "warnings": 0
+        }
+      }
+    },
+    "deliver": {
+      "status": "pass",
+      "exitCode": 0,
+      "durationMs": 773,
+      "command": [
+        "/home/workshop/.nvm/versions/node/v26.13.1/bin/node",
+        "/home/workshop/.agents/skills/archify/bin/archify.mjs",
+        "deliver",
+        "architecture",
+        "/project/english-learning/.archify/architecture-english-learning-20261204-120000/candidate.json",
+        "/project/english-learning/.archify/architecture-english-learning-20261204-120000/architecture.html",
+        "--quality",
+        "showcase",
+        "--json"
+      ],
+      "receipt": {
+        "schemaVersion": 1,
+        "receiptId": "e1ce11ae-7a72-423b-a051-225d8320982d",
+        "ok": true,
+        "command": "deliver",
+        "type": "architecture",
+        "input": "/project/english-learning/.archify/architecture-english-learning-20261204-120000/candidate.json",
+        "output": "/project/english-learning/.archify/architecture-english-learning-20261204-120000/architecture.html",
+        "specification": {
+          "sha256": "90a87e983ca7f22911696078e58d6525b17e5bb5d8397408b3e18ae9f6a3a650",
+          "bytes": 4873
+        },
+        "artifact": {
+          "sha256": "d455cedd8a2155f588aca5e1f4f4373b315ae30649e45efcb4a068ea7e10ca90",
+          "bytes": 859323
+        },
+        "validation": {
+          "checksPassed": 9,
+          "checkCount": 9,
+          "compositionProfile": "showcase",
+          "compositionStatus": "pass",
+          "errors": 0,
+          "warnings": 0
+        },
+        "update": {
+          "status": "unavailable",
+          "installedVersion": null,
+          "availableVersion": null,
+          "releaseNotes": null,
+          "checkedAt": null,
+          "source": null,
+          "noticeRequired": false,
+          "noticeText": null,
+          "reason": "disabled"
+        }
+      }
+    },
+    "check": {
+      "status": "pass",
+      "exitCode": 0,
+      "durationMs": 216,
+      "command": [
+        "/home/workshop/.nvm/versions/node/v26.13.1/bin/node",
+        "/home/workshop/.agents/skills/archify/bin/archify.mjs",
+        "check",
+        "/project/english-learning/.archify/architecture-english-learning-20261204-120000/architecture.html",
+        "--require-provenance"
+      ],
+      "receipt": {
+        "ok": true,
+        "file": "/project/english-learning/.archify/architecture-english-learning-20261204-120000/architecture.html",
+        "artifact": {
+          "sha256": "d455cedd8a2155f588aca5e1f4f4373b315ae30649e45efcb4a068ea7e10ca90",
+          "bytes": 859323
+        },
+        "checks": [
+          {
+            "name": "single_svg",
+            "ok": true,
+            "details": [
+              "found 1 <svg> block(s)"
+            ]
+          },
+          {
+            "name": "finite_svg",
+            "ok": true,
+            "details": []
+          },
+          {
+            "name": "orthogonal_arrows",
+            "ok": true,
+            "details": []
+          },
+          {
+            "name": "label_route_clearance",
+            "ok": true,
+            "details": []
+          },
+          {
+            "name": "relationship_crossings",
+            "ok": true,
+            "details": []
+          },
+          {
+            "name": "relationship_corridors",
+            "ok": true,
+            "details": []
+          },
+          {
+            "name": "container_border_runs",
+            "ok": true,
+            "details": []
+          },
+          {
+            "name": "route_rhythm",
+            "ok": true,
+            "details": []
+          },
+          {
+            "name": "legend_clearance",
+            "ok": true,
+            "details": []
+          }
+        ],
+        "composition": {
+          "schemaVersion": 1,
+          "profile": "showcase",
+          "status": "pass",
+          "summary": {
+            "errors": 0,
+            "warnings": 0
+          },
+          "metrics": {
+            "properCrossings": 0,
+            "resolvedCrossovers": 16,
+            "ambiguousCorridors": 0,
+            "arrowheadCollisions": 0,
+            "containerBorderRuns": 0,
+            "labelRouteClearanceIssues": 0,
+            "labelCanvasOverflowIssues": 0,
+            "minLabelRouteClearance": 4,
+            "desktopReadabilityIssues": 0,
+            "viewportHeightIssues": 0,
+            "minProjectedNodeTextPx": 6.110131578947369,
+            "maxBends": 5,
+            "routesOverSuggestedBends": 7,
+            "maxStretch": 1.29,
+            "routesOverSuggestedStretch": 0,
+            "minSegmentPx": 24,
+            "minInteriorSegmentPx": 52,
+            "shortSegmentCount": 0,
+            "shortEndpointSegmentCount": 0,
+            "shortInteriorSegmentCount": 0,
+            "microSegmentCount": 0
+          },
+          "suggestedLimits": {
+            "bendsPerRelationship": 2,
+            "stretch": 1.35,
+            "segmentPx": 16,
+            "microSegmentPx": 8
+          },
+          "routeReview": {
+            "crossings": [
+              {
+                "left": {
+                  "id": "web-to-clerk",
+                  "from": "web",
+                  "to": "clerk",
+                  "label": "Sign-in/up UI\ngetToken()",
+                  "collectionIndex": 1,
+                  "artifactIndex": 2
+                },
+                "right": {
+                  "id": "api-to-clerk",
+                  "from": "api",
+                  "to": "clerk",
+                  "label": "clerkMiddleware()\nJWT Verification",
+                  "collectionIndex": 2,
+                  "artifactIndex": 3
+                },
+                "point": [
+                  612,
+                  96
+                ],
+                "sharedNode": "clerk"
+              },
+              {
+                "left": {
+                  "id": "api-to-db",
+                  "from": "api",
+                  "to": "neon-db",
+                  "label": "Drizzle ORM\n@neondatabase/serverless",
+                  "collectionIndex": 3,
+                  "artifactIndex": 4
+                },
+                "right": {
+                  "id": "api-to-storage",
+                  "from": "api",
+                  "to": "neon-storage",
+                  "label": "uploadMedia()\nConstruct URL",
+                  "collectionIndex": 4,
+                  "artifactIndex": 5
+                },
+                "point": [
+                  534,
+                  224
+                ],
+                "sharedNode": "api"
+              },
+              {
+                "left": {
+                  "id": "api-to-db",
+                  "from": "api",
+                  "to": "neon-db",
+                  "label": "Drizzle ORM\n@neondatabase/serverless",
+                  "collectionIndex": 3,
+                  "artifactIndex": 4
+                },
+                "right": {
+                  "id": "api-to-mistral",
+                  "from": "api",
+                  "to": "mistral",
+                  "label": "Default AI\nMISTRAL_API_KEY",
+                  "collectionIndex": 5,
+                  "artifactIndex": 6
+                },
+                "point": [
+                  926,
+                  214
+                ],
+                "sharedNode": "api"
+              },
+              {
+                "left": {
+                  "id": "api-to-db",
+                  "from": "api",
+                  "to": "neon-db",
+                  "label": "Drizzle ORM\n@neondatabase/serverless",
+                  "collectionIndex": 3,
+                  "artifactIndex": 4
+                },
+                "right": {
+                  "id": "api-to-cloudflare",
+                  "from": "api",
+                  "to": "cloudflare",
+                  "label": "TTS (Aura 2)\nSTT (Whisper)",
+                  "collectionIndex": 7,
+                  "artifactIndex": 8
+                },
+                "point": [
+                  465.05,
+                  224
+                ],
+                "sharedNode": "api"
+              },
+              {
+                "left": {
+                  "id": "api-to-db",
+                  "from": "api",
+                  "to": "neon-db",
+                  "label": "Drizzle ORM\n@neondatabase/serverless",
+                  "collectionIndex": 3,
+                  "artifactIndex": 4
+                },
+                "right": {
+                  "id": "api-to-sentry",
+                  "from": "api",
+                  "to": "sentry",
+                  "label": "Capture 5xx\nAI Schema Failures",
+                  "collectionIndex": 8,
+                  "artifactIndex": 9
+                },
+                "point": [
+                  479.05,
+                  224
+                ],
+                "sharedNode": "api"
+              },
+              {
+                "left": {
+                  "id": "api-to-db",
+                  "from": "api",
+                  "to": "neon-db",
+                  "label": "Drizzle ORM\n@neondatabase/serverless",
+                  "collectionIndex": 3,
+                  "artifactIndex": 4
+                },
+                "right": {
+                  "id": "uptime-to-api",
+                  "from": "uptime",
+                  "to": "api",
+                  "label": "GET /api/health\nSELECT 1",
+                  "collectionIndex": 11,
+                  "artifactIndex": 12
+                },
+                "point": [
+                  590.6000000000001,
+                  224
+                ],
+                "sharedNode": "api"
+              },
+              {
+                "left": {
+                  "id": "api-to-storage",
+                  "from": "api",
+                  "to": "neon-storage",
+                  "label": "uploadMedia()\nConstruct URL",
+                  "collectionIndex": 4,
+                  "artifactIndex": 5
+                },
+                "right": {
+                  "id": "uptime-to-api",
+                  "from": "uptime",
+                  "to": "api",
+                  "label": "GET /api/health\nSELECT 1",
+                  "collectionIndex": 11,
+                  "artifactIndex": 12
+                },
+                "point": [
+                  590.6000000000001,
+                  270
+                ],
+                "sharedNode": "api"
+              },
+              {
+                "left": {
+                  "id": "api-to-mistral",
+                  "from": "api",
+                  "to": "mistral",
+                  "label": "Default AI\nMISTRAL_API_KEY",
+                  "collectionIndex": 5,
+                  "artifactIndex": 6
+                },
+                "right": {
+                  "id": "uptime-to-api",
+                  "from": "uptime",
+                  "to": "api",
+                  "label": "GET /api/health\nSELECT 1",
+                  "collectionIndex": 11,
+                  "artifactIndex": 12
+                },
+                "point": [
+                  574,
+                  183.99999999999994
+                ],
+                "sharedNode": "api"
+              },
+              {
+                "left": {
+                  "id": "api-to-byok",
+                  "from": "api",
+                  "to": "byok",
+                  "label": "User Provider\nEncrypted API Key",
+                  "collectionIndex": 6,
+                  "artifactIndex": 7
+                },
+                "right": {
+                  "id": "api-to-cloudflare",
+                  "from": "api",
+                  "to": "cloudflare",
+                  "label": "TTS (Aura 2)\nSTT (Whisper)",
+                  "collectionIndex": 7,
+                  "artifactIndex": 8
+                },
+                "point": [
+                  465.05,
+                  262.00000000000006
+                ],
+                "sharedNode": "api"
+              },
+              {
+                "left": {
+                  "id": "api-to-byok",
+                  "from": "api",
+                  "to": "byok",
+                  "label": "User Provider\nEncrypted API Key",
+                  "collectionIndex": 6,
+                  "artifactIndex": 7
+                },
+                "right": {
+                  "id": "api-to-sentry",
+                  "from": "api",
+                  "to": "sentry",
+                  "label": "Capture 5xx\nAI Schema Failures",
+                  "collectionIndex": 8,
+                  "artifactIndex": 9
+                },
+                "point": [
+                  479.04999999999995,
+                  262.00000000000006
+                ],
+                "sharedNode": "api"
+              },
+              {
+                "left": {
+                  "id": "api-to-byok",
+                  "from": "api",
+                  "to": "byok",
+                  "label": "User Provider\nEncrypted API Key",
+                  "collectionIndex": 6,
+                  "artifactIndex": 7
+                },
+                "right": {
+                  "id": "uptime-to-api",
+                  "from": "uptime",
+                  "to": "api",
+                  "label": "GET /api/health\nSELECT 1",
+                  "collectionIndex": 11,
+                  "artifactIndex": 12
+                },
+                "point": [
+                  590.6000000000001,
+                  262.00000000000006
+                ],
+                "sharedNode": "api"
+              },
+              {
+                "left": {
+                  "id": "api-to-cloudflare",
+                  "from": "api",
+                  "to": "cloudflare",
+                  "label": "TTS (Aura 2)\nSTT (Whisper)",
+                  "collectionIndex": 7,
+                  "artifactIndex": 8
+                },
+                "right": {
+                  "id": "api-to-sentry",
+                  "from": "api",
+                  "to": "sentry",
+                  "label": "Capture 5xx\nAI Schema Failures",
+                  "collectionIndex": 8,
+                  "artifactIndex": 9
+                },
+                "point": [
+                  933.9999999999999,
+                  379.99999999999994
+                ],
+                "sharedNode": "api"
+              },
+              {
+                "left": {
+                  "id": "api-to-cloudflare",
+                  "from": "api",
+                  "to": "cloudflare",
+                  "label": "TTS (Aura 2)\nSTT (Whisper)",
+                  "collectionIndex": 7,
+                  "artifactIndex": 8
+                },
+                "right": {
+                  "id": "uptime-to-api",
+                  "from": "uptime",
+                  "to": "api",
+                  "label": "GET /api/health\nSELECT 1",
+                  "collectionIndex": 11,
+                  "artifactIndex": 12
+                },
+                "point": [
+                  590.6000000000001,
+                  380
+                ],
+                "sharedNode": "api"
+              },
+              {
+                "left": {
+                  "id": "api-to-sentry",
+                  "from": "api",
+                  "to": "sentry",
+                  "label": "Capture 5xx\nAI Schema Failures",
+                  "collectionIndex": 8,
+                  "artifactIndex": 9
+                },
+                "right": {
+                  "id": "uptime-to-api",
+                  "from": "uptime",
+                  "to": "api",
+                  "label": "GET /api/health\nSELECT 1",
+                  "collectionIndex": 11,
+                  "artifactIndex": 12
+                },
+                "point": [
+                  590.6000000000001,
+                  278
+                ],
+                "sharedNode": "api"
+              },
+              {
+                "left": {
+                  "id": "web-to-sentry",
+                  "from": "web",
+                  "to": "sentry",
+                  "label": "React Crashes\nUnhandled Rejections",
+                  "collectionIndex": 9,
+                  "artifactIndex": 10
+                },
+                "right": {
+                  "id": "uptime-to-api",
+                  "from": "uptime",
+                  "to": "api",
+                  "label": "GET /api/health\nSELECT 1",
+                  "collectionIndex": 11,
+                  "artifactIndex": 12
+                },
+                "point": [
+                  590.6000000000001,
+                  492
+                ]
+              },
+              {
+                "left": {
+                  "id": "web-to-analytics",
+                  "from": "web",
+                  "to": "vercel-analytics",
+                  "label": "Auto Page Views",
+                  "collectionIndex": 10,
+                  "artifactIndex": 11
+                },
+                "right": {
+                  "id": "uptime-to-api",
+                  "from": "uptime",
+                  "to": "api",
+                  "label": "GET /api/health\nSELECT 1",
+                  "collectionIndex": 11,
+                  "artifactIndex": 12
+                },
+                "point": [
+                  590.6000000000001,
+                  595
+                ]
+              }
+            ],
+            "crowdedSides": [
+              {
+                "node": "api",
+                "label": "API Server",
+                "side": "right",
+                "relationships": 8,
+                "sidePx": 80,
+                "neededPx": 130
+              }
+            ],
+            "detours": [
+              {
+                "relationship": {
+                  "id": "web-to-api",
+                  "from": "web",
+                  "to": "api",
+                  "label": "HTTPS/JSON\n/api/* + JWT",
+                  "collectionIndex": 0,
+                  "artifactIndex": 1
+                },
+                "bends": 3,
+                "stretch": 1.229
+              },
+              {
+                "relationship": {
+                  "id": "web-to-clerk",
+                  "from": "web",
+                  "to": "clerk",
+                  "label": "Sign-in/up UI\ngetToken()",
+                  "collectionIndex": 1,
+                  "artifactIndex": 2
+                },
+                "bends": 4,
+                "stretch": 1.29
+              },
+              {
+                "relationship": {
+                  "id": "api-to-clerk",
+                  "from": "api",
+                  "to": "clerk",
+                  "label": "clerkMiddleware()\nJWT Verification",
+                  "collectionIndex": 2,
+                  "artifactIndex": 3
+                },
+                "bends": 3,
+                "stretch": 1.211
+              },
+              {
+                "relationship": {
+                  "id": "api-to-db",
+                  "from": "api",
+                  "to": "neon-db",
+                  "label": "Drizzle ORM\n@neondatabase/serverless",
+                  "collectionIndex": 3,
+                  "artifactIndex": 4
+                },
+                "bends": 3,
+                "stretch": 1.088
+              },
+              {
+                "relationship": {
+                  "id": "api-to-mistral",
+                  "from": "api",
+                  "to": "mistral",
+                  "label": "Default AI\nMISTRAL_API_KEY",
+                  "collectionIndex": 5,
+                  "artifactIndex": 6
+                },
+                "bends": 3,
+                "stretch": 1.057
+              },
+              {
+                "relationship": {
+                  "id": "api-to-byok",
+                  "from": "api",
+                  "to": "byok",
+                  "label": "User Provider\nEncrypted API Key",
+                  "collectionIndex": 6,
+                  "artifactIndex": 7
+                },
+                "bends": 5,
+                "stretch": 1.151
+              },
+              {
+                "relationship": {
+                  "id": "api-to-sentry",
+                  "from": "api",
+                  "to": "sentry",
+                  "label": "Capture 5xx\nAI Schema Failures",
+                  "collectionIndex": 8,
+                  "artifactIndex": 9
+                },
+                "bends": 3,
+                "stretch": 1
+              }
+            ]
+          },
+          "leadingSpace": {
+            "measured": true,
+            "emptyTopPx": 58,
+            "emptyTopRatio": 0.07,
+            "occupiedTop": 58,
+            "viewBoxTop": 0,
+            "canvasHeight": 828,
+            "typicalNodeHeight": 70,
+            "reviewSuggested": false
+          },
+          "desktopReadability": {
+            "budgetBasis": "recognized-declared-wide",
+            "readerContract": "declared-wide-v1",
+            "availableDiagramWidth": 1346,
+            "actualBudgetPx": 1346,
+            "actualReaderWidth": 1376,
+            "desiredReaderWidth": 1550,
+            "viewportCap": 1376,
+            "limit": "viewport-cap",
+            "requestedTargetPx": 7.5,
+            "requestedTargetMet": false,
+            "hardFloorPx": 6,
+            "hardFloorMet": true,
+            "minimumOwner": {
+              "kind": "node",
+              "id": "byok"
+            },
+            "minimumSourceTextPx": 6.9,
+            "minimumProjectedTextPx": 6.110131578947369,
+            "semanticTextCount": 37
+          },
+          "issues": []
+        },
+        "provenance": "current",
+        "deliveryReceiptId": "e1ce11ae-7a72-423b-a051-225d8320982d"
+      }
+    },
+    "browser-check": {
+      "status": "skipped",
+      "exitCode": 2,
+      "durationMs": 22,
+      "command": [
+        "/home/workshop/.nvm/versions/node/v26.13.1/bin/node",
+        "/home/workshop/.agents/skills/archify/bin/archify.mjs",
+        "browser-check",
+        "/project/english-learning/.archify/architecture-english-learning-20261204-120000/architecture.html",
+        "--json",
+        "--require-provenance"
+      ],
+      "execution": "in-process",
+      "receipt": {
+        "schemaVersion": 1,
+        "ok": false,
+        "command": "browser-check",
+        "evidenceKind": "automated-browser",
+        "status": "skipped",
+        "visualReview": "not-requested",
+        "provenance": "current",
+        "deliveryReceiptId": "e1ce11ae-7a72-423b-a051-225d8320982d",
+        "artifact": {
+          "path": "/project/english-learning/.archify/architecture-english-learning-20261204-120000/architecture.html",
+          "sha256": "d455cedd8a2155f588aca5e1f4f4373b315ae30649e45efcb4a068ea7e10ca90",
+          "bytes": 859323
+        },
+        "state": {
+          "detail": "read",
+          "motion": "still"
+        },
+        "chrome": {
+          "status": "unavailable",
+          "executable": null
+        },
+        "diagnostics": [
+          {
+            "code": "viewer/chrome-unavailable",
+            "severity": "warning",
+            "message": "No supported browser found. Install Chrome/Chromium (or Microsoft Edge), or set ARCHIFY_CHROME to its executable path.",
+            "subject": {
+              "artifact": "/project/english-learning/.archify/architecture-english-learning-20261204-120000/architecture.html"
+            },
+            "evidence": {
+              "executable": null
+            },
+            "supportedFixes": [
+              "set ARCHIFY_CHROME to a Chrome/Chromium executable (or Microsoft Edge) and rerun browser-check"
+            ]
+          }
+        ],
+        "containment": {
+          "status": "skipped",
+          "policy": "fit-or-reader-declared-readable-vertical-scroll",
+          "viewports": []
+        },
+        "themeStates": {
+          "status": "skipped",
+          "viewports": []
+        },
+        "readability": {
+          "status": "skipped",
+          "minimumProjectedNodeTextPx": 6,
+          "viewports": []
+        },
+        "viewerChrome": {
+          "status": "skipped",
+          "viewports": []
+        },
+        "captures": {
+          "status": "not-requested",
+          "screenshots": [],
+          "contactSheet": null
+        },
+        "sidecars": {
+          "receipt": "architecture.browser-check.json",
+          "files": []
+        },
+        "error": "No supported browser found. Install Chrome/Chromium (or Microsoft Edge), or set ARCHIFY_CHROME to its executable path."
+      }
+    }
+  },
+  "browserCheck": {
+    "requested": true,
+    "ran": false
+  },
+  "diagnostics": [
+    {
+      "code": "viewer/chrome-unavailable",
+      "severity": "warning",
+      "message": "No supported browser found. Install Chrome/Chromium (or Microsoft Edge), or set ARCHIFY_CHROME to its executable path.",
+      "subject": {
+        "artifact": "/project/english-learning/.archify/architecture-english-learning-20261204-120000/architecture.html"
+      },
+      "evidence": {
+        "executable": null
+      },
+      "supportedFixes": [
+        "set ARCHIFY_CHROME to a Chrome/Chromium executable (or Microsoft Edge) and rerun browser-check"
+      ]
+    }
+  ],
+  "evidence": {
+    "receipt": "/project/english-learning/.archify/architecture-english-learning-20261204-120000/architecture.finalize.json",
+    "summaryReceipt": "/project/english-learning/.archify/architecture-english-learning-20261204-120000/architecture.finalize-summary.json",
+    "browserCheckReceipt": "/project/english-learning/.archify/architecture-english-learning-20261204-120000/architecture.browser-check.json"
+  },
+  "visualReview": "not-requested",
+  "failedStage": "browser-check",
+  "finishedAt": "2026-12-04T15:52:33.339Z",
+  "durationMs": 1099,
+  "update": {
+    "status": "update_available",
+    "installedVersion": "3.2.0",
+    "availableVersion": "3.3.4",
+    "releaseNotes": "https://github.com/tt-a1i/archify/releases/tag/v3.3.4",
+    "severity": "normal",
+    "summary": "Defaults Explainer to lightweight offer mode with opt-in proactive and opt-out on-demand, and links contributor card replies to archify.si.",
+    "checkedAt": "2026-12-04T15:46:21.976Z",
+    "source": "cache",
+    "noticeRequired": true,
+    "noticeText": "Archify update: 3.2.0 → 3.3.4. A previous check at 2026-12-04T15:46:21.976Z found a newer release. Release notes: https://github.com/tt-a1i/archify/releases/tag/v3.3.4. Would you like me to update Archify?",
+    "eventKey": "archify@sha256:5fe3dc8ea44ba520fb85bdd7ab7f0ceff6ee8c8957eef91d6540dc947d8c5f99"
+  }
+}

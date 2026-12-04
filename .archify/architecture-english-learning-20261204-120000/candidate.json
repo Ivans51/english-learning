@@ -1,0 +1,46 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "English Learning Platform - System Architecture",
+    "output": "architecture.html",
+    "quality_profile": "showcase"
+  },
+  "components": [
+    { "id": "web", "type": "frontend", "label": "Web App", "sublabel": "React 19 + Vite 8\nPort 5173", "pos": [80, 120], "size": [200, 80], "tag": "TanStack Query · Clerk React · i18next" },
+    { "id": "api", "type": "backend", "label": "API Server", "sublabel": "Hono + TypeScript\nPort 3000", "pos": [350, 120], "size": [200, 80], "tag": "Drizzle ORM · Zod Validation" },
+    { "id": "clerk", "type": "security", "label": "Clerk Auth", "sublabel": "Identity · Sessions\nJWT Verification", "pos": [650, 120], "size": [200, 70], "tag": "@hono/clerk-auth" },
+    { "id": "neon-db", "type": "database", "label": "Neon PostgreSQL", "sublabel": "Serverless Postgres\nDrizzle Migrations", "pos": [950, 120], "size": [200, 70], "tag": "@neondatabase/serverless" },
+    { "id": "neon-storage", "type": "cloud", "label": "Neon Object Storage", "sublabel": "Media Files\nURLs in Postgres", "pos": [950, 230], "size": [200, 80], "tag": "Stub implementation" },
+    { "id": "mistral", "type": "external", "label": "Mistral AI", "sublabel": "mistral-small-latest\nJSON Mode + Streaming", "pos": [1250, 120], "size": [200, 70], "tag": "Default AI Backend" },
+    { "id": "byok", "type": "external", "label": "User BYOK Providers", "sublabel": "OpenAI-compatible\nKeys encrypted (AES-256-GCM)", "pos": [1250, 230], "size": [200, 80], "tag": "OpenAI, Groq, Ollama, etc." },
+    { "id": "cloudflare", "type": "cloud", "label": "Cloudflare Workers AI", "sublabel": "Aura 2 TTS · Whisper STT", "pos": [1250, 340], "size": [200, 80], "tag": "Practice Phase A" },
+    { "id": "sentry", "type": "external", "label": "Sentry", "sublabel": "Error Tracking (Free)\n5xx + AI schema failures", "pos": [1250, 450], "size": [200, 70], "tag": "DSN gated" },
+    { "id": "vercel-analytics", "type": "external", "label": "Vercel Web Analytics", "sublabel": "Page Views (Free Hobby)", "pos": [1250, 560], "size": [200, 70], "tag": "Auto-mounted" },
+    { "id": "uptime", "type": "external", "label": "UptimeRobot", "sublabel": "Monitors /api/health\nExpects 200 + connected", "pos": [1250, 670], "size": [200, 70], "tag": "External monitor" }
+  ],
+  "boundaries": [
+    { "kind": "region", "label": "Client Layer", "wraps": ["web"] },
+    { "kind": "region", "label": "Server Layer", "wraps": ["api"] },
+    { "kind": "region", "label": "External Services", "wraps": ["clerk", "neon-db", "neon-storage", "mistral", "byok", "cloudflare", "sentry", "vercel-analytics", "uptime"] }
+  ],
+  "connections": [
+    { "id": "web-to-api", "from": "web", "to": "api", "label": "HTTPS/JSON\n/api/* + JWT", "variant": "emphasis" },
+    { "id": "web-to-clerk", "from": "web", "to": "clerk", "label": "Sign-in/up UI\ngetToken()", "variant": "default" },
+    { "id": "api-to-clerk", "from": "api", "to": "clerk", "label": "clerkMiddleware()\nJWT Verification", "variant": "security" },
+    { "id": "api-to-db", "from": "api", "to": "neon-db", "label": "Drizzle ORM\n@neondatabase/serverless", "variant": "emphasis" },
+    { "id": "api-to-storage", "from": "api", "to": "neon-storage", "label": "uploadMedia()\nConstruct URL", "variant": "default" },
+    { "id": "api-to-mistral", "from": "api", "to": "mistral", "label": "Default AI\nMISTRAL_API_KEY", "variant": "emphasis" },
+    { "id": "api-to-byok", "from": "api", "to": "byok", "label": "User Provider\nEncrypted API Key", "variant": "emphasis" },
+    { "id": "api-to-cloudflare", "from": "api", "to": "cloudflare", "label": "TTS (Aura 2)\nSTT (Whisper)", "variant": "default" },
+    { "id": "api-to-sentry", "from": "api", "to": "sentry", "label": "Capture 5xx\nAI Schema Failures", "variant": "dashed" },
+    { "id": "web-to-sentry", "from": "web", "to": "sentry", "label": "React Crashes\nUnhandled Rejections", "variant": "dashed" },
+    { "id": "web-to-analytics", "from": "web", "to": "vercel-analytics", "label": "Auto Page Views", "variant": "dashed" },
+    { "id": "uptime-to-api", "from": "uptime", "to": "api", "label": "GET /api/health\nSELECT 1", "variant": "dashed" }
+  ],
+  "cards": [
+    { "dot": "cyan", "title": "Frontend", "items": ["React 19 + Vite 8 + TypeScript", "TanStack Query for server state", "Clerk React for auth UI", "i18next (ES/EN)", "shadcn-style + Radix UI"] },
+    { "dot": "emerald", "title": "Backend", "items": ["Hono + TypeScript", "Drizzle ORM + Neon PostgreSQL", "Zod-validated env + requests", "Dual AI backend (Mistral + BYOK)", "Rate limiting (general + AI)"] },
+    { "dot": "rose", "title": "Security & Observability", "items": ["Clerk JWT verification", "AES-256-GCM for provider keys", "Sentry (5xx + AI failures only)", "UptimeRobot health checks", "Vercel Analytics (free)"] }
+  ]
+}

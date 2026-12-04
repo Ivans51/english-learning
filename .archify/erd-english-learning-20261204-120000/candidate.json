@@ -1,0 +1,168 @@
+{
+  "schema_version": 1,
+  "diagram_type": "erd",
+  "meta": {
+    "title": "English Learning Platform - Database Schema",
+    "output": "erd.html",
+    "quality_profile": "standard"
+  },
+  "layout": {
+    "mode": "grid",
+    "gapY": 38,
+    "gapX": 72
+  },
+  "entities": [
+    {
+      "id": "users",
+      "label": "users",
+      "tag": "auth",
+      "row": 0,
+      "col": 0,
+      "attributes": [
+        { "name": "id", "type": "uuid", "key": "pk" },
+        { "name": "clerk_id", "type": "text", "key": "uk" },
+        { "name": "display_name", "type": "text" },
+        { "name": "english_level", "type": "text" },
+        { "name": "native_language", "type": "text" },
+        { "name": "daily_goal_words", "type": "integer" },
+        { "name": "streak", "type": "integer" },
+        { "name": "created_at", "type": "timestamp" },
+        { "name": "updated_at", "type": "timestamp" }
+      ]
+    },
+    {
+      "id": "categories",
+      "label": "categories",
+      "tag": "vocab",
+      "row": 0,
+      "col": 1,
+      "attributes": [
+        { "name": "id", "type": "uuid", "key": "pk" },
+        { "name": "slug", "type": "text", "key": "uk" },
+        { "name": "name", "type": "text" },
+        { "name": "description", "type": "text" },
+        { "name": "icon", "type": "text" },
+        { "name": "sort_order", "type": "integer" }
+      ]
+    },
+    {
+      "id": "words",
+      "label": "words",
+      "tag": "vocab",
+      "row": 1,
+      "col": 1,
+      "attributes": [
+        { "name": "id", "type": "uuid", "key": "pk" },
+        { "name": "user_id", "type": "uuid", "key": "fk", "references": "users.id" },
+        { "name": "category_id", "type": "uuid", "key": "fk", "references": "categories.id" },
+        { "name": "term", "type": "text" },
+        { "name": "translation", "type": "text" },
+        { "name": "phonetic", "type": "text" },
+        { "name": "audio_url", "type": "text" },
+        { "name": "level", "type": "text" },
+        { "name": "sort_order", "type": "integer" },
+        { "name": "ai_explanation", "type": "jsonb" },
+        { "name": "created_at", "type": "timestamp" }
+      ]
+    },
+    {
+      "id": "user_word_progress",
+      "label": "user_word_progress",
+      "tag": "progress",
+      "row": 2,
+      "col": 1,
+      "width": 260,
+      "attributes": [
+        { "name": "id", "type": "uuid", "key": "pk" },
+        { "name": "user_id", "type": "uuid", "key": ["pk", "fk"], "references": "users.id" },
+        { "name": "word_id", "type": "uuid", "key": ["pk", "fk"], "references": "words.id" },
+        { "name": "status", "type": "text" },
+        { "name": "times_reviewed", "type": "integer" },
+        { "name": "is_favorite", "type": "boolean" },
+        { "name": "last_reviewed_at", "type": "timestamp" },
+        { "name": "mastery_score", "type": "integer" },
+        { "name": "checks_passed", "type": "jsonb" }
+      ]
+    },
+    {
+      "id": "topics",
+      "label": "topics",
+      "tag": "grammar",
+      "row": 0,
+      "col": 4,
+      "attributes": [
+        { "name": "id", "type": "uuid", "key": "pk" },
+        { "name": "slug", "type": "text", "key": "uk" },
+        { "name": "title", "type": "text" },
+        { "name": "level", "type": "text" },
+        { "name": "summary", "type": "text" },
+        { "name": "content_ai", "type": "jsonb" },
+        { "name": "created_by_user_id", "type": "uuid", "key": "fk", "references": "users.id" }
+      ]
+    },
+    {
+      "id": "ai_providers",
+      "label": "ai_providers",
+      "tag": "ai",
+      "row": 2,
+      "col": 4,
+      "attributes": [
+        { "name": "id", "type": "uuid", "key": "pk" },
+        { "name": "user_id", "type": "uuid", "key": "fk", "references": "users.id" },
+        { "name": "name", "type": "text" },
+        { "name": "base_url", "type": "text" },
+        { "name": "api_key", "type": "text" },
+        { "name": "model", "type": "text" },
+        { "name": "is_active", "type": "boolean" },
+        { "name": "created_at", "type": "timestamp" },
+        { "name": "updated_at", "type": "timestamp" }
+      ]
+    },
+    {
+      "id": "ai_usage_logs",
+      "label": "ai_usage_logs",
+      "tag": "ai",
+      "row": 3,
+      "col": 4,
+      "attributes": [
+        { "name": "id", "type": "uuid", "key": "pk" },
+        { "name": "user_id", "type": "uuid", "key": "fk", "references": "users.id" },
+        { "name": "action", "type": "text" },
+        { "name": "model", "type": "text" },
+        { "name": "tokens_used", "type": "integer" },
+        { "name": "created_at", "type": "timestamp" }
+      ]
+    }
+  ],
+  "relationships": [
+    { "id": "users-words", "from": "users", "to": "words", "fromCardinality": "one", "toCardinality": "many", "label": "owns (personal)" },
+    { "id": "categories-words", "from": "categories", "to": "words", "fromCardinality": "one", "toCardinality": "many", "label": "categorizes" },
+    { "id": "users-progress", "from": "users", "to": "user_word_progress", "fromCardinality": "one", "toCardinality": "many", "label": "tracks" },
+    { "id": "words-progress", "from": "words", "to": "user_word_progress", "fromCardinality": "one", "toCardinality": "many", "label": "progress for" },
+    { "id": "users-topics", "from": "users", "to": "topics", "fromCardinality": "one", "toCardinality": "many", "label": "creates" },
+    { "id": "users-providers", "from": "users", "to": "ai_providers", "fromCardinality": "one", "toCardinality": "many", "label": "configures", "fromOptional": true },
+    { "id": "users-usage", "from": "users", "to": "ai_usage_logs", "fromCardinality": "one", "toCardinality": "many", "label": "generates" }
+  ],
+  "cards": [
+    { "dot": "cyan", "title": "Keys & Indexes", "items": [
+      "words: unique index on (category_id, term) WHERE user_id IS NULL (global catalog)",
+      "user_word_progress: composite PK + UK on (user_id, word_id)",
+      "users.clerk_id: unique (Clerk identity)",
+      "categories.slug, topics.slug: unique"
+    ]},
+    { "dot": "amber", "title": "Design Notes", "items": [
+      "words.user_id NULL = official catalog word (visible to all); UUID = student's personal word",
+      "user_word_progress: two students can hold different mastery states for same global word",
+      "ai_explanation + content_ai: cache-first AI (generate once, serve from Neon)",
+      "ai_providers.api_key: encrypted at rest (AES-256-GCM), never returned to client",
+      "Additive-only Drizzle migrations (no destructive schema changes)"
+    ]},
+    { "dot": "emerald", "title": "Domains", "items": [
+      "auth: users",
+      "vocab: categories, words",
+      "progress: user_word_progress",
+      "grammar: topics",
+      "ai: ai_providers, ai_usage_logs"
+    ]}
+  ]
+}

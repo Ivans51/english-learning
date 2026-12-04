@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "ed5d0f4e-d0a3-45d8-b1c9-98394a77af49",
+  "status": "current",
+  "command": "deliver",
+  "type": "erd",
+  "input": "/project/english-learning/.archify/erd-english-learning-20261204-120000/candidate.json",
+  "output": "/project/english-learning/.archify/erd-english-learning-20261204-120000/erd.html",
+  "specification": {
+    "sha256": "901a6c8ae15eb660bcbd5c4bce463168c73287ac2f303596b16cf819b11546ba",
+    "bytes": 6706
+  },
+  "artifact": {
+    "sha256": "d322687b9d865e9fd6c5633521c5cc9b22fdf96f2b2f9af23f4d32ae009ca237",
+    "bytes": 877083
+  }
+}
