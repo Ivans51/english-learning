@@ -1,3 +1,4 @@
+import { useAuth } from "@clerk/react";
 import type { Word } from "@english-learning/shared";
 import { useEffect, useState } from "react";
 import { Badge } from "@/components/ui/badge";
@@ -10,6 +11,8 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import type { ApiError } from "@/lib/api";
+import { fetchSpeech } from "../../practice/practice.api";
 
 /**
  * Presentational word card: plain data and callbacks only, per the "dumb
@@ -28,7 +31,9 @@ export function WordCard({
   onStudy?: (wordId: string) => void;
   onPractice?: (wordId: string) => void;
 }) {
+  const { getToken } = useAuth();
   const [speaking, setSpeaking] = useState(false);
+  const [speakError, setSpeakError] = useState<string | null>(null);
   const [detailsOpen, setDetailsOpen] = useState(false);
   // Set when the user clicks "Explain with AI" so the details dialog opens
   // automatically once the freshly generated explanation arrives. Words that
@@ -48,15 +53,22 @@ export function WordCard({
     onExplain?.(word.id);
   };
 
-  const speak = () => {
-    if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
-    const utterance = new SpeechSynthesisUtterance(word.term);
-    utterance.lang = "en-US";
+  const speak = async () => {
     setSpeaking(true);
-    utterance.onend = () => setSpeaking(false);
-    utterance.onerror = () => setSpeaking(false);
-    window.speechSynthesis.cancel();
-    window.speechSynthesis.speak(utterance);
+    setSpeakError(null);
+    try {
+      const blob = await fetchSpeech(word.term, await getToken());
+      const url = URL.createObjectURL(blob);
+      const audio = new Audio(url);
+      audio.onended = () => {
+        setSpeaking(false);
+        URL.revokeObjectURL(url);
+      };
+      await audio.play();
+    } catch (err) {
+      setSpeaking(false);
+      setSpeakError((err as ApiError).message ?? "Could not play the audio.");
+    }
   };
 
   return (
@@ -145,6 +157,7 @@ export function WordCard({
             </Dialog>
           )}
         </div>
+        {speakError && <p className="text-xs text-destructive">{speakError}</p>}
       </CardContent>
     </Card>
   );
