@@ -51,8 +51,9 @@ export function WordFilter({
   }, [draft, onSearch]);
 
   return (
-    <div className="flex flex-wrap items-center gap-2">
-      <div className="relative min-w-40 flex-1">
+    <div className="flex flex-col gap-2">
+      {/* Search — full width */}
+      <div className="relative">
         <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
         <Input
           type="search"
@@ -64,49 +65,52 @@ export function WordFilter({
         />
       </div>
 
-      <CategorySelect
-        categories={categories}
-        value={selected}
-        onChange={onSelect}
-      />
-
-      <div
-        role="tablist"
-        aria-label={t("words.scopeAria")}
-        className="inline-flex shrink-0 items-center rounded-lg border bg-muted/50 p-0.5"
-      >
-        {SCOPE_OPTIONS.map((option) => (
-          <button
-            key={option.value}
-            type="button"
-            role="tab"
-            aria-selected={scope === option.value}
-            onClick={() => onScope(option.value)}
-            className={cn(
-              "rounded-md px-2.5 py-1 text-sm font-medium whitespace-nowrap transition",
-              scope === option.value
-                ? "bg-background text-foreground shadow-xs ring-1 ring-foreground/10"
-                : "text-muted-foreground hover:text-foreground",
-            )}
-          >
-            {t(option.labelKey)}
-          </button>
-        ))}
-      </div>
-
-      <div className="flex shrink-0 items-center gap-2 text-sm text-muted-foreground">
-        <Switch
-          checked={hideTranslation}
-          onCheckedChange={onHideTranslation}
-          aria-label={t("words.hideTranslation")}
+      {/* Category / Scope / Hide translation — compact row */}
+      <div className="flex flex-wrap items-center gap-2">
+        <CategorySelect
+          categories={categories}
+          value={selected}
+          onChange={onSelect}
         />
-        <button
-          type="button"
-          onClick={() => onHideTranslation(!hideTranslation)}
-          className="cursor-pointer select-none"
+
+        <div
+          role="tablist"
+          aria-label={t("words.scopeAria")}
+          className="inline-flex shrink-0 items-center rounded-lg border bg-muted/50 p-0.5"
         >
-          {t("words.hideTranslation")}
-        </button>
+          {SCOPE_OPTIONS.map((option) => (
+            <button
+              key={option.value}
+              type="button"
+              role="tab"
+              aria-selected={scope === option.value}
+              onClick={() => onScope(option.value)}
+              className={cn(
+                "rounded-md px-2.5 py-1 text-sm font-medium whitespace-nowrap transition",
+                scope === option.value
+                  ? "bg-background text-foreground shadow-xs ring-1 ring-foreground/10"
+                  : "text-muted-foreground hover:text-foreground",
+              )}
+            >
+              {t(option.labelKey)}
+            </button>
+          ))}
+        </div>
+
+        <div className="flex shrink-0 items-center gap-2 text-sm text-muted-foreground">
+          <Switch
+            checked={hideTranslation}
+            onCheckedChange={onHideTranslation}
+            aria-label={t("words.hideTranslation")}
+          />
+          <button
+            type="button"
+            onClick={() => onHideTranslation(!hideTranslation)}
+            className="cursor-pointer select-none"
+          >
+            {t("words.hideTranslation")}
+          </button>
+        </div>
       </div>
     </div>
   );
