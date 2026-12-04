@@ -75,34 +75,34 @@ english-learning/
 
 ## 2. Technology Stack
 
-| Layer | Technology | Version | Purpose |
-|-------|------------|---------|---------|
-| **Package Manager** | pnpm | 9.15.0 | Workspace management, fast installs |
-| **Build Orchestration** | Turborepo | 2.11.0 | Parallel builds, caching |
-| **Language** | TypeScript | 5.9.3 | Type safety across stack |
-| **Linting/Format** | Biome | 2.6.9 | Fast lint + format (replaced ESLint/Prettier) |
-| **Frontend Framework** | React | 19.3.1 | UI with concurrent features |
-| **Build Tool (Web)** | Vite | 8.4.0 | Dev server, production build |
-| **Routing (Web)** | React Router | 7.18.7 | Client-side routing |
-| **State/Data Fetching** | TanStack Query | 5.108.4 | Server state, caching, mutations |
-| **Forms** | React Hook Form + Zod | 7.92.0 / 4.6.7 | Validation, type-safe forms |
-| **UI Primitives** | Radix UI + class-variance-authority | 1.8.1 / 0.7.1 | Accessible, unstyled components |
-| **Styling** | Tailwind CSS | 4.3.5 | Utility-first CSS (Vite plugin) |
-| **Auth (Client)** | @clerk/react | 6.19.7 | Clerk React SDK |
-| **Auth (Server)** | @hono/clerk-auth | 3.1.1 | JWT verification middleware |
-| **Backend Framework** | Hono | 4.13.23 | Lightweight, fast web framework |
-| **Validation (API)** | @hono/zod-validator | 0.9.1 | Request validation with Zod |
-| **Database** | Neon PostgreSQL | — | Serverless Postgres |
-| **ORM** | Drizzle ORM | 0.45.4 | Type-safe SQL, migrations |
-| **DB Driver** | @neondatabase/serverless | 1.2.2 | Neon HTTP/WebSocket driver |
-| **Object Storage** | Neon Object Storage | — | Media files (audio/images) |
-| **AI (Default)** | Mistral AI | 4.0.0 | `mistral-small-latest` for JSON-mode generations |
-| **AI (BYOK)** | OpenAI-compatible | — | User-provided endpoints (OpenAI, Groq, Ollama, etc.) |
-| **Encryption** | Web Crypto API (AES-256-GCM) | — | Provider API keys at rest |
-| **TTS/STT** | Cloudflare Workers AI | — | Deepgram Aura 2 (TTS) + Whisper (STT) |
-| **Observability** | Sentry | 11.21.0 | Error tracking (free tier) |
-| **Analytics** | Vercel Web Analytics | 2.0.1 | Page views (free Hobby) |
-| **i18n** | i18next + react-i18next | 27.2.11 / 18.0.3 | Spanish/English translations |
+| Layer                   | Technology                          | Version          | Purpose                                              |
+| ----------------------- | ----------------------------------- | ---------------- | ---------------------------------------------------- |
+| **Package Manager**     | pnpm                                | 9.15.0           | Workspace management, fast installs                  |
+| **Build Orchestration** | Turborepo                           | 2.11.0           | Parallel builds, caching                             |
+| **Language**            | TypeScript                          | 5.9.3            | Type safety across stack                             |
+| **Linting/Format**      | Biome                               | 2.6.9            | Fast lint + format (replaced ESLint/Prettier)        |
+| **Frontend Framework**  | React                               | 19.3.1           | UI with concurrent features                          |
+| **Build Tool (Web)**    | Vite                                | 8.4.0            | Dev server, production build                         |
+| **Routing (Web)**       | React Router                        | 7.18.7           | Client-side routing                                  |
+| **State/Data Fetching** | TanStack Query                      | 5.108.4          | Server state, caching, mutations                     |
+| **Forms**               | React Hook Form + Zod               | 7.92.0 / 4.6.7   | Validation, type-safe forms                          |
+| **UI Primitives**       | Radix UI + class-variance-authority | 1.8.1 / 0.7.1    | Accessible, unstyled components                      |
+| **Styling**             | Tailwind CSS                        | 4.3.5            | Utility-first CSS (Vite plugin)                      |
+| **Auth (Client)**       | @clerk/react                        | 6.19.7           | Clerk React SDK                                      |
+| **Auth (Server)**       | @hono/clerk-auth                    | 3.1.1            | JWT verification middleware                          |
+| **Backend Framework**   | Hono                                | 4.13.23          | Lightweight, fast web framework                      |
+| **Validation (API)**    | @hono/zod-validator                 | 0.9.1            | Request validation with Zod                          |
+| **Database**            | Neon PostgreSQL                     | —                | Serverless Postgres                                  |
+| **ORM**                 | Drizzle ORM                         | 0.45.4           | Type-safe SQL, migrations                            |
+| **DB Driver**           | @neondatabase/serverless            | 1.2.2            | Neon HTTP/WebSocket driver                           |
+| **Object Storage**      | Neon Object Storage                 | —                | Media files (audio/images)                           |
+| **AI (Default)**        | Mistral AI                          | 4.0.0            | `mistral-small-latest` for JSON-mode generations     |
+| **AI (BYOK)**           | OpenAI-compatible                   | —                | User-provided endpoints (OpenAI, Groq, Ollama, etc.) |
+| **Encryption**          | Web Crypto API (AES-256-GCM)        | —                | Provider API keys at rest                            |
+| **TTS/STT**             | Cloudflare Workers AI               | —                | Deepgram Aura 2 (TTS) + Whisper (STT)                |
+| **Observability**       | Sentry                              | 11.21.0          | Error tracking (free tier)                           |
+| **Analytics**           | Vercel Web Analytics                | 2.0.1            | Page views (free Hobby)                              |
+| **i18n**                | i18next + react-i18next             | 27.2.11 / 18.0.3 | Spanish/English translations                         |
 
 ---
 
@@ -165,14 +165,14 @@ english-learning/
 
 ### 3.3 Key Design Decisions
 
-| Decision | Rationale |
-|----------|-----------|
-| `words.user_id` nullable | `NULL` = official catalog word (visible to all); UUID = student's personal word (private) |
-| `user_word_progress` separate | Two students can have different mastery states for the same global word |
-| `ai_explanation` + `content_ai` as JSONB | Cache-first AI: generate once, serve from DB; schema validated via Zod |
-| `ai_providers.api_key` encrypted | AES-256-GCM with `AI_PROVIDER_ENCRYPTION_KEY`; never returned to client |
-| Single active provider per user | `is_active` boolean, enforced at application level |
-| Additive-only Drizzle migrations | No destructive schema changes; safe for production |
+| Decision                                 | Rationale                                                                                 |
+| ---------------------------------------- | ----------------------------------------------------------------------------------------- |
+| `words.user_id` nullable                 | `NULL` = official catalog word (visible to all); UUID = student's personal word (private) |
+| `user_word_progress` separate            | Two students can have different mastery states for the same global word                   |
+| `ai_explanation` + `content_ai` as JSONB | Cache-first AI: generate once, serve from DB; schema validated via Zod                    |
+| `ai_providers.api_key` encrypted         | AES-256-GCM with `AI_PROVIDER_ENCRYPTION_KEY`; never returned to client                   |
+| Single active provider per user          | `is_active` boolean, enforced at application level                                        |
+| Additive-only Drizzle migrations         | No destructive schema changes; safe for production                                        |
 
 ---
 
@@ -223,46 +223,46 @@ Response: { error, code } | Data
 
 ### 4.2 Endpoint Map
 
-| Method | Path | Auth | Rate Limit | Description |
-|--------|------|------|------------|-------------|
-| GET | `/api/health` | ❌ | General | Health check + DB connectivity |
-| GET | `/api/profile` | ✅ | General | User profile (level, streak, goal) |
-| PATCH | `/api/profile` | ✅ | General | Update profile |
-| GET | `/api/categories` | ✅ | General | Word categories |
-| GET | `/api/words` | ✅ | General | List words (filter: category, q, scope) |
-| POST | `/api/words` | ✅ | General | Register personal word |
-| POST | `/api/words/complete` | ✅ | **AI (10/min)** | AI-complete word (translation, phonetic) |
-| POST | `/api/words/:id/explain` | ✅ | **AI (10/min)** | Cached AI explanation |
-| POST | `/api/words/:id/check` | ✅ | General | Record local check (Phase A) |
-| POST | `/api/words/:id/progress` | ✅ | General | Replace check set (session complete) |
-| POST | `/api/words/:id/practice-sentence` | ✅ | **AI (10/min)** | Random sentence with word |
-| POST | `/api/words/:id/practice-chat` | ✅ | **AI (10/min)** | Phase B: Mistral chat validation |
-| GET | `/api/topics` | ✅ | General | Topic titles only |
-| GET | `/api/topics/:slug` | ✅ | General | Topic + cached explanation |
-| POST | `/api/media` | ✅ | General (12 MB) | Upload audio/image → Neon Object Storage |
-| GET | `/api/providers` | ✅ | General | List user's AI providers |
-| POST | `/api/providers` | ✅ | General | Add provider (first = active) |
-| PATCH | `/api/providers/:id` | ✅ | General | Update provider |
-| POST | `/api/providers/:id/activate` | ✅ | General | Set active provider |
-| DELETE | `/api/providers/:id` | ✅ | General | Remove provider |
-| GET | `/api/chat/stream` | ✅ | General | SSE free-form tutor chat |
+| Method | Path                               | Auth | Rate Limit      | Description                              |
+| ------ | ---------------------------------- | ---- | --------------- | ---------------------------------------- |
+| GET    | `/api/health`                      | ❌   | General         | Health check + DB connectivity           |
+| GET    | `/api/profile`                     | ✅   | General         | User profile (level, streak, goal)       |
+| PATCH  | `/api/profile`                     | ✅   | General         | Update profile                           |
+| GET    | `/api/categories`                  | ✅   | General         | Word categories                          |
+| GET    | `/api/words`                       | ✅   | General         | List words (filter: category, q, scope)  |
+| POST   | `/api/words`                       | ✅   | General         | Register personal word                   |
+| POST   | `/api/words/complete`              | ✅   | **AI (10/min)** | AI-complete word (translation, phonetic) |
+| POST   | `/api/words/:id/explain`           | ✅   | **AI (10/min)** | Cached AI explanation                    |
+| POST   | `/api/words/:id/check`             | ✅   | General         | Record local check (Phase A)             |
+| POST   | `/api/words/:id/progress`          | ✅   | General         | Replace check set (session complete)     |
+| POST   | `/api/words/:id/practice-sentence` | ✅   | **AI (10/min)** | Random sentence with word                |
+| POST   | `/api/words/:id/practice-chat`     | ✅   | **AI (10/min)** | Phase B: Mistral chat validation         |
+| GET    | `/api/topics`                      | ✅   | General         | Topic titles only                        |
+| GET    | `/api/topics/:slug`                | ✅   | General         | Topic + cached explanation               |
+| POST   | `/api/media`                       | ✅   | General (12 MB) | Upload audio/image → Neon Object Storage |
+| GET    | `/api/providers`                   | ✅   | General         | List user's AI providers                 |
+| POST   | `/api/providers`                   | ✅   | General         | Add provider (first = active)            |
+| PATCH  | `/api/providers/:id`               | ✅   | General         | Update provider                          |
+| POST   | `/api/providers/:id/activate`      | ✅   | General         | Set active provider                      |
+| DELETE | `/api/providers/:id`               | ✅   | General         | Remove provider                          |
+| GET    | `/api/chat/stream`                 | ✅   | General         | SSE free-form tutor chat                 |
 
 ### 4.3 Error Contract
 
 **All errors:** `{ error: string, code: string }`
 
-| Code | HTTP | Meaning |
-|------|------|---------|
-| `UNAUTHORIZED` | 401 | Missing/invalid Clerk JWT |
-| `NO_CLERK` | 503 | `CLERK_SECRET_KEY` not configured |
-| `NOT_FOUND` | 404 | Resource not found / not accessible |
-| `WORD_EXISTS` | 409 | Duplicate personal word |
-| `UNKNOWN_CATEGORY` | 400 | Invalid category ID |
-| `AI_NOT_CONFIGURED` | 503 | No `MISTRAL_API_KEY` and no user provider |
-| `ENCRYPTION_NOT_CONFIGURED` | 503 | `AI_PROVIDER_ENCRYPTION_KEY` missing |
-| `AI_FAILED` | 502 | Model error / schema validation failed |
-| `BODY_TOO_LARGE` | 413 | Upload > 12 MB |
-| `INTERNAL_ERROR` | 500 | Unexpected server error |
+| Code                        | HTTP | Meaning                                   |
+| --------------------------- | ---- | ----------------------------------------- |
+| `UNAUTHORIZED`              | 401  | Missing/invalid Clerk JWT                 |
+| `NO_CLERK`                  | 503  | `CLERK_SECRET_KEY` not configured         |
+| `NOT_FOUND`                 | 404  | Resource not found / not accessible       |
+| `WORD_EXISTS`               | 409  | Duplicate personal word                   |
+| `UNKNOWN_CATEGORY`          | 400  | Invalid category ID                       |
+| `AI_NOT_CONFIGURED`         | 503  | No `MISTRAL_API_KEY` and no user provider |
+| `ENCRYPTION_NOT_CONFIGURED` | 503  | `AI_PROVIDER_ENCRYPTION_KEY` missing      |
+| `AI_FAILED`                 | 502  | Model error / schema validation failed    |
+| `BODY_TOO_LARGE`            | 413  | Upload > 12 MB                            |
+| `INTERNAL_ERROR`            | 500  | Unexpected server error                   |
 
 ---
 
@@ -299,16 +299,16 @@ Response: { error, code } | Data
 
 ### 5.2 AI Actions & Caching Strategy
 
-| Action | Endpoint | Cache | Model | Tokens Logged |
-|--------|----------|-------|-------|---------------|
-| Word Explanation | `POST /words/:id/explain` | **Neon `ai_explanation`** (per-word) | Mistral / User | ✅ |
-| Topic Explanation | `GET /topics/:slug` | **Neon `content_ai`** (per-topic) | Mistral / User | ✅ |
-| Word Completion | `POST /words/complete` | ❌ (dialog helper) | Mistral / User | ✅ |
-| Practice Chat | `POST /words/:id/practice-chat` | ❌ (ephemeral) | Mistral / User | ✅ |
-| Practice Sentence | `POST /words/:id/practice-sentence` | ❌ (fresh each time) | Mistral / User | ✅ |
-| Meaning Check | `validateMeaning` | ❌ | Mistral / User | ✅ |
-| Random Topic | `generateRandomTopic` | ❌ | Mistral / User | ✅ |
-| Free-form Chat | `GET /chat/stream` (SSE) | ❌ | Mistral / User | ✅ |
+| Action            | Endpoint                            | Cache                                | Model          | Tokens Logged |
+| ----------------- | ----------------------------------- | ------------------------------------ | -------------- | ------------- |
+| Word Explanation  | `POST /words/:id/explain`           | **Neon `ai_explanation`** (per-word) | Mistral / User | ✅            |
+| Topic Explanation | `GET /topics/:slug`                 | **Neon `content_ai`** (per-topic)    | Mistral / User | ✅            |
+| Word Completion   | `POST /words/complete`              | ❌ (dialog helper)                   | Mistral / User | ✅            |
+| Practice Chat     | `POST /words/:id/practice-chat`     | ❌ (ephemeral)                       | Mistral / User | ✅            |
+| Practice Sentence | `POST /words/:id/practice-sentence` | ❌ (fresh each time)                 | Mistral / User | ✅            |
+| Meaning Check     | `validateMeaning`                   | ❌                                   | Mistral / User | ✅            |
+| Random Topic      | `generateRandomTopic`               | ❌                                   | Mistral / User | ✅            |
+| Free-form Chat    | `GET /chat/stream` (SSE)            | ❌                                   | Mistral / User | ✅            |
 
 **Cache-first rule:** Check Neon first → generate only on miss → persist → serve.  
 **Failed generations are never cached** (prevents poisoning).
@@ -328,11 +328,11 @@ Response: { error, code } | Data
 
 ### 6.1 Clerk Integration
 
-| Layer | Component | Responsibility |
-|-------|-----------|----------------|
-| **Client** | `@clerk/react` | Sign-in/up UI, session management, `getToken()` for API calls |
-| **Server** | `@hono/clerk-auth` | JWT verification middleware (`clerkMiddleware()`) |
-| **Database** | `users` table | Profile data Clerk doesn't have (level, native language, streak, goal) |
+| Layer        | Component          | Responsibility                                                         |
+| ------------ | ------------------ | ---------------------------------------------------------------------- |
+| **Client**   | `@clerk/react`     | Sign-in/up UI, session management, `getToken()` for API calls          |
+| **Server**   | `@hono/clerk-auth` | JWT verification middleware (`clerkMiddleware()`)                      |
+| **Database** | `users` table      | Profile data Clerk doesn't have (level, native language, streak, goal) |
 
 ### 6.2 Auth Flow
 
@@ -409,6 +409,7 @@ src/features/
 ### 7.4 Key UI Flows
 
 #### Words Page (`/words`)
+
 ```
 ┌────────────────────────────────────────────────────────────┐
 │ Sidebar: Categories (slug filter) + Search + Scope toggle │
@@ -421,6 +422,7 @@ src/features/
 ```
 
 #### StudySheet (Phase A + B)
+
 ```
 Phase A (local, free):
   1. Listening → Cloudflare TTS (Aura 2) → user types heard → compareSentences
@@ -435,10 +437,12 @@ Phase B (AI):
 ```
 
 #### Topics Page (`/topics` + `/topics/:slug`)
+
 - List: titles only (no AI generation)
 - Detail: `GET /topics/:slug` → generates + caches explanation on first call
 
 #### Chat Page (`/chat`)
+
 - SSE streaming: `GET /api/chat/stream`
 - System prompt includes user level + optional topic
 - Model emits mode tag (`[EXPLICACIÓN]`, `[MEJORA]`, `[SUGERENCIA]`) parsed client-side
@@ -476,15 +480,15 @@ pnpm db:seed       # or: make db-seed
 
 ### 8.3 Seed Data
 
-| File | Content |
-|------|---------|
-| `categories.json` | 8 categories (Verbos frasales, Viajes, Comida, etc.) |
-| `essential-verbs.json` | ~50 core verbs (A1-A2) |
-| `phrasal-verbs.json` | ~100 phrasal verbs |
-| `animals.json` | Animal vocabulary |
-| `fruits-vegetables.json` | Food vocabulary |
-| `numbers.json` | Numbers, ordinals |
-| `daily-expressions.json` | Common phrases |
+| File                     | Content                                              |
+| ------------------------ | ---------------------------------------------------- |
+| `categories.json`        | 8 categories (Verbos frasales, Viajes, Comida, etc.) |
+| `essential-verbs.json`   | ~50 core verbs (A1-A2)                               |
+| `phrasal-verbs.json`     | ~100 phrasal verbs                                   |
+| `animals.json`           | Animal vocabulary                                    |
+| `fruits-vegetables.json` | Food vocabulary                                      |
+| `numbers.json`           | Numbers, ordinals                                    |
+| `daily-expressions.json` | Common phrases                                       |
 
 ---
 
@@ -520,10 +524,10 @@ Client stores URL in word.audio_url (or other fields)
 
 ### 10.1 Sentry (Free Developer Plan)
 
-| Environment | DSN Variable | Captures |
-|-------------|--------------|----------|
-| API | `SENTRY_DSN` | Unhandled errors, Mistral JSON/schema failures, 5xx HttpErrors |
-| Web | `VITE_SENTRY_DSN` | React render crashes, unhandled promise rejections |
+| Environment | DSN Variable      | Captures                                                       |
+| ----------- | ----------------- | -------------------------------------------------------------- |
+| API         | `SENTRY_DSN`      | Unhandled errors, Mistral JSON/schema failures, 5xx HttpErrors |
+| Web         | `VITE_SENTRY_DSN` | React render crashes, unhandled promise rejections             |
 
 - **4xx / expected HttpErrors:** Dropped (protects 5k/month quota)
 - **Traces sample rate:** `SENTRY_TRACES_SAMPLE_RATE` (default 0)
@@ -560,10 +564,10 @@ GROUP BY 1,2,3 ORDER BY 1 DESC;
 
 ## 11. Rate Limiting
 
-| Limiter | Window | Max | Scope |
-|---------|--------|-----|-------|
-| General | 60 sec | 60 | Per-IP, all `/api/*` |
-| AI Routes | 60 sec | 10 | Per-IP, AI-generating endpoints only |
+| Limiter   | Window | Max | Scope                                |
+| --------- | ------ | --- | ------------------------------------ |
+| General   | 60 sec | 60  | Per-IP, all `/api/*`                 |
+| AI Routes | 60 sec | 10  | Per-IP, AI-generating endpoints only |
 
 **Configuration:** `RATE_LIMIT_WINDOW_MS`, `RATE_LIMIT_MAX`, `AI_RATE_LIMIT_WINDOW_MS`, `AI_RATE_LIMIT_MAX`
 
@@ -573,39 +577,39 @@ GROUP BY 1,2,3 ORDER BY 1 DESC;
 
 ### 12.1 API (`apps/api/.env`)
 
-| Variable | Required | Default | Description |
-|----------|----------|---------|-------------|
-| `PORT` | ❌ | 3000 | API port |
-| `CLERK_SECRET_KEY` | Prod only | — | Clerk secret for JWT verification |
-| `CLERK_PUBLISHABLE_KEY` | ❌ | — | For reference |
-| `DATABASE_URL` | Prod only | — | Neon PostgreSQL connection string |
-| `MISTRAL_API_KEY` | ❌ | — | Default AI model key |
-| `AI_PROVIDER_ENCRYPTION_KEY` | For providers | — | AES-256-GCM key (64-char hex / base64 / passphrase) |
-| `NEON_OBJECT_STORAGE_BUCKET` | ❌ | — | Object storage bucket |
-| `NEON_OBJECT_STORAGE_ACCESS_KEY_ID` | ❌ | — | Object storage access key |
-| `NEON_OBJECT_STORAGE_SECRET_ACCESS_KEY` | ❌ | — | Object storage secret |
-| `NEON_OBJECT_STORAGE_ENDPOINT` | ❌ | — | Custom endpoint (optional) |
-| `CORS_ORIGIN` | ❌ | `http://localhost:5173` | Allowed web origin |
-| `CLOUDFLARE_ACCOUNT_ID` | ❌ | — | For TTS/STT |
-| `CLOUDFLARE_API_TOKEN` | ❌ | — | For TTS/STT |
-| `SENTRY_DSN` | ❌ | — | Sentry error tracking |
-| `SENTRY_ENVIRONMENT` | ❌ | — | Sentry environment name |
-| `SENTRY_TRACES_SAMPLE_RATE` | ❌ | 0 | Transaction sampling |
-| `RATE_LIMIT_WINDOW_MS` | ❌ | 60000 | General rate limit window |
-| `RATE_LIMIT_MAX` | ❌ | 60 | General rate limit max |
-| `AI_RATE_LIMIT_WINDOW_MS` | ❌ | 60000 | AI rate limit window |
-| `AI_RATE_LIMIT_MAX` | ❌ | 10 | AI rate limit max |
-| `AI_CHAT_MAX_TOKENS` | ❌ | 250 | Max tokens per chat turn |
-| `AI_CHAT_HISTORY` | ❌ | 6 | History turns sent to model |
+| Variable                                | Required      | Default                 | Description                                         |
+| --------------------------------------- | ------------- | ----------------------- | --------------------------------------------------- |
+| `PORT`                                  | ❌            | 3000                    | API port                                            |
+| `CLERK_SECRET_KEY`                      | Prod only     | —                       | Clerk secret for JWT verification                   |
+| `CLERK_PUBLISHABLE_KEY`                 | ❌            | —                       | For reference                                       |
+| `DATABASE_URL`                          | Prod only     | —                       | Neon PostgreSQL connection string                   |
+| `MISTRAL_API_KEY`                       | ❌            | —                       | Default AI model key                                |
+| `AI_PROVIDER_ENCRYPTION_KEY`            | For providers | —                       | AES-256-GCM key (64-char hex / base64 / passphrase) |
+| `NEON_OBJECT_STORAGE_BUCKET`            | ❌            | —                       | Object storage bucket                               |
+| `NEON_OBJECT_STORAGE_ACCESS_KEY_ID`     | ❌            | —                       | Object storage access key                           |
+| `NEON_OBJECT_STORAGE_SECRET_ACCESS_KEY` | ❌            | —                       | Object storage secret                               |
+| `NEON_OBJECT_STORAGE_ENDPOINT`          | ❌            | —                       | Custom endpoint (optional)                          |
+| `CORS_ORIGIN`                           | ❌            | `http://localhost:5173` | Allowed web origin                                  |
+| `CLOUDFLARE_ACCOUNT_ID`                 | ❌            | —                       | For TTS/STT                                         |
+| `CLOUDFLARE_API_TOKEN`                  | ❌            | —                       | For TTS/STT                                         |
+| `SENTRY_DSN`                            | ❌            | —                       | Sentry error tracking                               |
+| `SENTRY_ENVIRONMENT`                    | ❌            | —                       | Sentry environment name                             |
+| `SENTRY_TRACES_SAMPLE_RATE`             | ❌            | 0                       | Transaction sampling                                |
+| `RATE_LIMIT_WINDOW_MS`                  | ❌            | 60000                   | General rate limit window                           |
+| `RATE_LIMIT_MAX`                        | ❌            | 60                      | General rate limit max                              |
+| `AI_RATE_LIMIT_WINDOW_MS`               | ❌            | 60000                   | AI rate limit window                                |
+| `AI_RATE_LIMIT_MAX`                     | ❌            | 10                      | AI rate limit max                                   |
+| `AI_CHAT_MAX_TOKENS`                    | ❌            | 250                     | Max tokens per chat turn                            |
+| `AI_CHAT_HISTORY`                       | ❌            | 6                       | History turns sent to model                         |
 
 ### 12.2 Web (`apps/web/.env`)
 
-| Variable | Required | Default | Description |
-|----------|----------|---------|-------------|
-| `VITE_CLERK_PUBLISHABLE_KEY` | ✅ | — | Clerk publishable key |
-| `VITE_API_URL` | ❌ | `http://localhost:3000` | Backend base URL |
-| `VITE_SENTRY_DSN` | ❌ | — | Sentry DSN for web |
-| `VITE_SENTRY_ENVIRONMENT` | ❌ | — | Sentry environment |
+| Variable                     | Required | Default                 | Description           |
+| ---------------------------- | -------- | ----------------------- | --------------------- |
+| `VITE_CLERK_PUBLISHABLE_KEY` | ✅       | —                       | Clerk publishable key |
+| `VITE_API_URL`               | ❌       | `http://localhost:3000` | Backend base URL      |
+| `VITE_SENTRY_DSN`            | ❌       | —                       | Sentry DSN for web    |
+| `VITE_SENTRY_ENVIRONMENT`    | ❌       | —                       | Sentry environment    |
 
 ---
 
@@ -696,79 +700,79 @@ pnpm --filter @english-learning/web build
 
 ## 15. Security Considerations
 
-| Area | Measure |
-|------|---------|
-| **Auth** | Clerk JWT verification; no custom auth logic |
-| **API Keys** | User providers encrypted at rest (AES-256-GCM); never returned to client |
-| **Encryption Key** | `AI_PROVIDER_ENCRYPTION_KEY` — generate: `openssl rand -hex 32` |
-| **Rate Limiting** | Per-IP fixed window (general + stricter AI) |
-| **CORS** | Single origin (`CORS_ORIGIN`) |
-| **Body Limits** | 12 MB max (above media cap) |
-| **Secure Headers** | `hono/secure-headers` middleware |
-| **Input Validation** | Zod on every endpoint (query + JSON body) |
-| **Error Handling** | Consistent `{ error, code }`; no stack traces leaked |
-| **Sentry** | 4xx dropped; only 5xx + unexpected captured |
+| Area                 | Measure                                                                  |
+| -------------------- | ------------------------------------------------------------------------ |
+| **Auth**             | Clerk JWT verification; no custom auth logic                             |
+| **API Keys**         | User providers encrypted at rest (AES-256-GCM); never returned to client |
+| **Encryption Key**   | `AI_PROVIDER_ENCRYPTION_KEY` — generate: `openssl rand -hex 32`          |
+| **Rate Limiting**    | Per-IP fixed window (general + stricter AI)                              |
+| **CORS**             | Single origin (`CORS_ORIGIN`)                                            |
+| **Body Limits**      | 12 MB max (above media cap)                                              |
+| **Secure Headers**   | `hono/secure-headers` middleware                                         |
+| **Input Validation** | Zod on every endpoint (query + JSON body)                                |
+| **Error Handling**   | Consistent `{ error, code }`; no stack traces leaked                     |
+| **Sentry**           | 4xx dropped; only 5xx + unexpected captured                              |
 
 ---
 
 ## 16. Known Limitations & Future Work
 
-| Area | Current State | Planned |
-|------|---------------|---------|
-| **Neon Object Storage** | Stub (URL construction only) | Real S3-compatible upload/delete |
-| **Tailwind/shadcn** | Not installed (despite README) | Add if design system needed |
-| **Tests** | No test suite (Vitest configured, 0 tests) | Unit/integration tests for services |
-| **Spaced Repetition** | Basic mastery score (0-100) | SM-2 or FSRS scheduler |
-| **Offline Support** | None | Service worker + IndexedDB |
-| **Mobile App** | Web only | React Native / Capacitor |
-| **Admin Panel** | None | Separate admin workspace |
+| Area                    | Current State                              | Planned                             |
+| ----------------------- | ------------------------------------------ | ----------------------------------- |
+| **Neon Object Storage** | Stub (URL construction only)               | Real S3-compatible upload/delete    |
+| **Tailwind/shadcn**     | Not installed (despite README)             | Add if design system needed         |
+| **Tests**               | No test suite (Vitest configured, 0 tests) | Unit/integration tests for services |
+| **Spaced Repetition**   | Basic mastery score (0-100)                | SM-2 or FSRS scheduler              |
+| **Offline Support**     | None                                       | Service worker + IndexedDB          |
+| **Mobile App**          | Web only                                   | React Native / Capacitor            |
+| **Admin Panel**         | None                                       | Separate admin workspace            |
 
 ---
 
 ## 17. Key Source Files Reference
 
-| File | Purpose |
-|------|---------|
-| `apps/api/src/index.ts` | App composition, middleware stack, error contract |
-| `apps/api/src/config/env.ts` | Zod-validated environment (single source of truth) |
-| `apps/api/src/db/schema.ts` | Drizzle schema + relations |
-| `apps/api/src/middlewares/auth.middleware.ts` | `requireAuth`, `withUser` |
-| `apps/api/src/middlewares/rate-limit.ts` | Fixed-window per-IP limiter |
-| `apps/api/src/lib/mistral.ts` | Dual-backend AI adapter (Mistral + OpenAI-compat) |
-| `apps/api/src/lib/encryption.ts` | AES-256-GCM for provider keys |
-| `apps/api/src/lib/storage.ts` | Neon Object Storage adapter |
-| `apps/api/src/modules/words/words.service.ts` | Word CRUD, explanations, progress, practice |
-| `apps/api/src/modules/ai/ai.service.ts` | All AI generations + usage logging |
-| `apps/api/src/modules/ai/ai.prompts.ts` | System prompts (Spanish teacher personas) |
-| `apps/api/src/modules/ai/ai.schemas.ts` | Zod schemas for AI JSON responses |
-| `apps/api/src/modules/practice/practice.service.ts` | Local sentence comparison (Phase A) |
-| `apps/web/src/App.tsx` | Routing + auth guard |
-| `apps/web/src/main.tsx` | Providers: Clerk, TanStack Query, Theme, i18n, Sentry |
-| `apps/web/src/features/words/components/StudySheet.tsx` | Phase A + B study flow |
-| `packages/shared/src/index.ts` | All shared Zod schemas + inferred types |
-| `turbo.json` | Turborepo pipeline |
-| `biome.json` | Lint/format config |
+| File                                                    | Purpose                                               |
+| ------------------------------------------------------- | ----------------------------------------------------- |
+| `apps/api/src/index.ts`                                 | App composition, middleware stack, error contract     |
+| `apps/api/src/config/env.ts`                            | Zod-validated environment (single source of truth)    |
+| `apps/api/src/db/schema.ts`                             | Drizzle schema + relations                            |
+| `apps/api/src/middlewares/auth.middleware.ts`           | `requireAuth`, `withUser`                             |
+| `apps/api/src/middlewares/rate-limit.ts`                | Fixed-window per-IP limiter                           |
+| `apps/api/src/lib/mistral.ts`                           | Dual-backend AI adapter (Mistral + OpenAI-compat)     |
+| `apps/api/src/lib/encryption.ts`                        | AES-256-GCM for provider keys                         |
+| `apps/api/src/lib/storage.ts`                           | Neon Object Storage adapter                           |
+| `apps/api/src/modules/words/words.service.ts`           | Word CRUD, explanations, progress, practice           |
+| `apps/api/src/modules/ai/ai.service.ts`                 | All AI generations + usage logging                    |
+| `apps/api/src/modules/ai/ai.prompts.ts`                 | System prompts (Spanish teacher personas)             |
+| `apps/api/src/modules/ai/ai.schemas.ts`                 | Zod schemas for AI JSON responses                     |
+| `apps/api/src/modules/practice/practice.service.ts`     | Local sentence comparison (Phase A)                   |
+| `apps/web/src/App.tsx`                                  | Routing + auth guard                                  |
+| `apps/web/src/main.tsx`                                 | Providers: Clerk, TanStack Query, Theme, i18n, Sentry |
+| `apps/web/src/features/words/components/StudySheet.tsx` | Phase A + B study flow                                |
+| `packages/shared/src/index.ts`                          | All shared Zod schemas + inferred types               |
+| `turbo.json`                                            | Turborepo pipeline                                    |
+| `biome.json`                                            | Lint/format config                                    |
 
 ---
 
 ## 18. Glossary
 
-| Term | Meaning |
-|------|---------|
-| **BYOK** | Bring Your Own Key — user provides their own AI provider |
-| **CEFR** | Common European Framework of Reference (A1–C2 levels) |
-| **Clerk** | Authentication-as-a-service provider |
-| **Drizzle** | Type-safe SQL ORM for TypeScript |
-| **Hono** | Lightweight, fast web framework for edge/serverless |
-| **Mistral** | Default AI model provider (`mistral-small-latest`) |
-| **Neon** | Serverless PostgreSQL + Object Storage |
-| **PER-XX** | Product Engineering Request (design doc) |
-| **Phase A** | Four free local checks (listening, meaning, writing, speaking) |
-| **Phase B** | AI-powered practice chat with Mistral validation |
-| **SSE** | Server-Sent Events (streaming chat) |
-| **TanStack Query** | Server state management (caching, mutations) |
-| **Turborepo** | Monorepo build orchestration |
+| Term               | Meaning                                                        |
+| ------------------ | -------------------------------------------------------------- |
+| **BYOK**           | Bring Your Own Key — user provides their own AI provider       |
+| **CEFR**           | Common European Framework of Reference (A1–C2 levels)          |
+| **Clerk**          | Authentication-as-a-service provider                           |
+| **Drizzle**        | Type-safe SQL ORM for TypeScript                               |
+| **Hono**           | Lightweight, fast web framework for edge/serverless            |
+| **Mistral**        | Default AI model provider (`mistral-small-latest`)             |
+| **Neon**           | Serverless PostgreSQL + Object Storage                         |
+| **PER-XX**         | Product Engineering Request (design doc)                       |
+| **Phase A**        | Four free local checks (listening, meaning, writing, speaking) |
+| **Phase B**        | AI-powered practice chat with Mistral validation               |
+| **SSE**            | Server-Sent Events (streaming chat)                            |
+| **TanStack Query** | Server state management (caching, mutations)                   |
+| **Turborepo**      | Monorepo build orchestration                                   |
 
 ---
 
-*Generated from codebase inspection. Update when architecture changes.*
+_Generated from codebase inspection. Update when architecture changes._
