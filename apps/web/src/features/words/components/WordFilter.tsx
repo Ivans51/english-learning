@@ -31,6 +31,8 @@ export function WordFilter({
   onScope,
   hideTranslation,
   onHideTranslation,
+  hideMastered,
+  onHideMastered,
 }: {
   categories: Category[];
   selected: string;
@@ -41,6 +43,8 @@ export function WordFilter({
   onScope: (scope: Scope) => void;
   hideTranslation: boolean;
   onHideTranslation: (value: boolean) => void;
+  hideMastered: boolean;
+  onHideMastered: (value: boolean) => void;
 }) {
   const { t } = useTranslation();
   const [draft, setDraft] = useState(search);
@@ -109,6 +113,21 @@ export function WordFilter({
             className="cursor-pointer select-none"
           >
             {t("words.hideTranslation")}
+          </button>
+        </div>
+
+        <div className="flex shrink-0 items-center gap-2 text-sm text-muted-foreground">
+          <Switch
+            checked={hideMastered}
+            onCheckedChange={onHideMastered}
+            aria-label={t("words.hideMastered")}
+          />
+          <button
+            type="button"
+            onClick={() => onHideMastered(!hideMastered)}
+            className="cursor-pointer select-none"
+          >
+            {t("words.hideMastered")}
           </button>
         </div>
       </div>

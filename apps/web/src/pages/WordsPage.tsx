@@ -20,13 +20,14 @@ export default function WordsPage() {
   const [q, setQ] = useState("");
   const [scope, setScope] = useState<Scope>("all");
   const [hideTranslation, setHideTranslation] = useState(true);
+  const [hideMastered, setHideMastered] = useState(true);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [studyWordId, setStudyWordId] = useState<string | null>(null);
   const [practiceWordId, setPracticeWordId] = useState<string | null>(null);
 
   const { data: categories = [] } = useCategories();
   const {
-    data: words = [],
+    data: allWords = [],
     isLoading,
     error,
   } = useWords({
@@ -36,6 +37,11 @@ export default function WordsPage() {
   });
   const registerMutation = useRegisterWord();
   const explainMutation = useExplainWord();
+
+  // Client-side filter: hide mastered words when toggle is ON
+  const words = hideMastered
+    ? allWords.filter((w) => w.progress?.status !== "mastered")
+    : allWords;
 
   // Ensure word cards update after a study session closes (fresh progress from DB).
   const prevStudyWordId = useRef(studyWordId);
@@ -86,6 +92,8 @@ export default function WordsPage() {
         onScope={setScope}
         hideTranslation={hideTranslation}
         onHideTranslation={setHideTranslation}
+        hideMastered={hideMastered}
+        onHideMastered={setHideMastered}
       />
 
       {explainMutation.error && (

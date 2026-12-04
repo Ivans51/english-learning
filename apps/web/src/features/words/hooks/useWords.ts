@@ -6,6 +6,7 @@ export interface WordFilters {
   category?: string;
   q?: string;
   scope?: "all" | "official" | "mine";
+  hideMastered?: boolean;
   page?: number;
   limit?: number;
 }
@@ -21,6 +22,7 @@ export function useWords(filters: WordFilters = {}) {
       filters.category ?? "",
       filters.q ?? "",
       filters.scope ?? "all",
+      filters.hideMastered ?? false,
       filters.page ?? 1,
       filters.limit ?? 50,
     ],

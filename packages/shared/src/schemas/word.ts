@@ -44,11 +44,12 @@ export const createWordSchema = z.object({
   sortOrder: z.number().int().optional(),
 });
 
-/** GET /api/words?category=phrasal-verbs&q=give&scope=all&page=1&limit=50 */
+/** GET /api/words?category=phrasal-verbs&q=give&scope=all&page=1&limit=50&hideMastered=false */
 export const wordsQuerySchema = z.object({
   category: z.string().trim().min(1).max(80).optional(),
   q: z.string().trim().min(1).max(80).optional(),
   scope: z.enum(["all", "official", "mine"]).default("all"),
+  hideMastered: z.coerce.boolean().default(false),
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(100).default(50),
 });
