@@ -1,9 +1,22 @@
 import type { Category } from "@english-learning/shared";
+import { Search } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Input } from "@/components/ui/input";
+import { Switch } from "@/components/ui/switch";
+import { CategorySelect } from "@/features/words/components/CategorySelect";
+import { cn } from "@/lib/utils";
+
+export type Scope = "all" | "official" | "mine";
+
+const SCOPE_OPTIONS: Array<{ value: Scope; label: string }> = [
+  { value: "all", label: "Todas" },
+  { value: "official", label: "Catálogo" },
+  { value: "mine", label: "Mis palabras" },
+];
 
 /**
- * Category chips + debounced search. The debounce lives here so callers can
+ * Compact filter bar: debounced search + category select + scope + "hide
+ * translation" toggle, all on one row. The debounce lives here so callers can
  * hand over a plain `useState` setter (stable identity) without worrying about
  * effect loops.
  */
@@ -13,12 +26,20 @@ export function WordFilter({
   onSelect,
   search,
   onSearch,
+  scope,
+  onScope,
+  hideTranslation,
+  onHideTranslation,
 }: {
   categories: Category[];
   selected: string;
   onSelect: (slug: string) => void;
   search: string;
   onSearch: (value: string) => void;
+  scope: Scope;
+  onScope: (scope: Scope) => void;
+  hideTranslation: boolean;
+  onHideTranslation: (value: boolean) => void;
 }) {
   const [draft, setDraft] = useState(search);
 
@@ -27,41 +48,64 @@ export function WordFilter({
     return () => clearTimeout(timer);
   }, [draft, onSearch]);
 
-  const chips: Array<{ slug: string; name: string }> = [
-    { slug: "", name: "All" },
-    ...categories,
-  ];
-
   return (
-    <div className="space-y-3">
-      <div className="flex flex-wrap gap-2">
-        {chips.map((chip) => {
-          const isSelected = chip.slug === selected;
-          return (
-            <button
-              key={chip.slug || "all"}
-              type="button"
-              aria-pressed={isSelected}
-              onClick={() => onSelect(chip.slug)}
-              className={`rounded-full border px-3 py-1 text-sm transition ${
-                isSelected
-                  ? "border-primary bg-primary text-primary-foreground"
-                  : "border-border text-muted-foreground hover:bg-muted"
-              }`}
-            >
-              {chip.name}
-            </button>
-          );
-        })}
+    <div className="flex flex-wrap items-center gap-2">
+      <div className="relative min-w-40 flex-1">
+        <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
+        <Input
+          type="search"
+          value={draft}
+          onChange={(event) => setDraft(event.target.value)}
+          placeholder="Buscar palabras o traducciones…"
+          aria-label="Buscar palabras"
+          className="pl-8"
+        />
       </div>
 
-      <Input
-        type="search"
-        value={draft}
-        onChange={(event) => setDraft(event.target.value)}
-        placeholder="Search words or translations…"
-        aria-label="Search words"
+      <CategorySelect
+        categories={categories}
+        value={selected}
+        onChange={onSelect}
       />
+
+      <div
+        role="tablist"
+        aria-label="Ámbito"
+        className="inline-flex shrink-0 items-center rounded-lg border bg-muted/50 p-0.5"
+      >
+        {SCOPE_OPTIONS.map((option) => (
+          <button
+            key={option.value}
+            type="button"
+            role="tab"
+            aria-selected={scope === option.value}
+            onClick={() => onScope(option.value)}
+            className={cn(
+              "rounded-md px-2.5 py-1 text-sm font-medium whitespace-nowrap transition",
+              scope === option.value
+                ? "bg-background text-foreground shadow-xs ring-1 ring-foreground/10"
+                : "text-muted-foreground hover:text-foreground",
+            )}
+          >
+            {option.label}
+          </button>
+        ))}
+      </div>
+
+      <div className="flex shrink-0 items-center gap-2 text-sm text-muted-foreground">
+        <Switch
+          checked={hideTranslation}
+          onCheckedChange={onHideTranslation}
+          aria-label="Ocultar traducción"
+        />
+        <button
+          type="button"
+          onClick={() => onHideTranslation(!hideTranslation)}
+          className="cursor-pointer select-none"
+        >
+          Ocultar traducción
+        </button>
+      </div>
     </div>
   );
 }

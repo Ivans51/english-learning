@@ -1,5 +1,6 @@
 import { useAuth } from "@clerk/react";
 import type { Word } from "@english-learning/shared";
+import { BookOpen, Check, Sparkles, Volume2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -9,9 +10,10 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from "@/components/ui/dialog";
+import { categoryLabel } from "@/features/categories/categoryLabels";
 import type { ApiError } from "@/lib/api";
+import { cn } from "@/lib/utils";
 import { fetchSpeech } from "../../practice/practice.api";
 
 /**
@@ -21,21 +23,22 @@ import { fetchSpeech } from "../../practice/practice.api";
 export function WordCard({
   word,
   isExplaining,
+  hideTranslation,
   onExplain,
-  onStudy,
   onPractice,
 }: {
   word: Word;
   isExplaining?: boolean;
+  hideTranslation?: boolean;
   onExplain?: (wordId: string) => void;
-  onStudy?: (wordId: string) => void;
   onPractice?: (wordId: string) => void;
 }) {
   const { getToken } = useAuth();
   const [speaking, setSpeaking] = useState(false);
   const [speakError, setSpeakError] = useState<string | null>(null);
   const [detailsOpen, setDetailsOpen] = useState(false);
-  // Set when the user clicks "Explain with AI" so the details dialog opens
+  const [revealed, setRevealed] = useState(false);
+  // Set when the user clicks "Explicación" so the details dialog opens
   // automatically once the freshly generated explanation arrives. Words that
   // already had an explanation on load keep the dialog closed.
   const [autoOpenPending, setAutoOpenPending] = useState(false);
@@ -48,7 +51,11 @@ export function WordCard({
     }
   }, [autoOpenPending, word.aiExplanation]);
 
-  const explain = () => {
+  const openExplanation = () => {
+    if (word.aiExplanation) {
+      setDetailsOpen(true);
+      return;
+    }
     setAutoOpenPending(true);
     onExplain?.(word.id);
   };
@@ -67,98 +74,123 @@ export function WordCard({
       await audio.play();
     } catch (err) {
       setSpeaking(false);
-      setSpeakError((err as ApiError).message ?? "Could not play the audio.");
+      setSpeakError(
+        (err as ApiError).message ?? "No se pudo reproducir el audio.",
+      );
     }
   };
 
+  const mastery = word.progress;
+  const hide = hideTranslation && !revealed && !!word.translation;
+
   return (
-    <Card>
-      <CardHeader className="flex-row items-center justify-between space-y-0">
-        <CardTitle className="text-base">{word.term}</CardTitle>
-        <div className="flex flex-wrap items-center justify-end gap-2">
-          {word.level && <Badge variant="outline">{word.level}</Badge>}
-          <Badge variant={isGlobal ? "secondary" : "outline"}>
-            {isGlobal ? "Catalog" : "Personal"}
-          </Badge>
-          <Button className="px-2" size="sm" onClick={() => onStudy?.(word.id)}>
-            🎯 Validar conocimiento
-          </Button>
-        </div>
-      </CardHeader>
-      <CardContent className="space-y-3">
-        <div>
-          {word.translation && <p>{word.translation}</p>}
-          {word.phonetic && (
-            <p className="text-sm text-muted-foreground">{word.phonetic}</p>
-          )}
-        </div>
-
-        {word.progress && (
-          <div className="flex flex-wrap gap-2 text-xs">
-            {word.progress.isFavorite && (
-              <Badge variant="default">Favorite</Badge>
-            )}
-            <Badge
-              variant={
-                word.progress.status === "mastered"
-                  ? "default"
-                  : word.progress.status === "learning"
-                    ? "secondary"
-                    : "outline"
-              }
+    <Card className="flex h-full flex-col justify-between">
+      <CardHeader className="gap-2">
+        <div className="flex items-start justify-between gap-2">
+          <div className="flex min-w-0 items-center gap-1">
+            <CardTitle className="truncate">{word.term}</CardTitle>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              className="shrink-0 text-muted-foreground"
+              aria-label={`Escuchar ${word.term}`}
+              onClick={speak}
+              disabled={speaking}
             >
-              {word.progress.status}
-              {word.progress.masteryScore > 0
-                ? ` · ${word.progress.masteryScore}%`
-                : ""}
-            </Badge>
+              <Volume2 className={speaking ? "animate-pulse" : undefined} />
+            </Button>
           </div>
+          <div className="flex shrink-0 items-center gap-1.5">
+            {mastery && mastery.status !== "new" && (
+              <span
+                className={cn(
+                  "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-medium whitespace-nowrap",
+                  mastery.status === "mastered"
+                    ? "border-emerald-500/30 bg-emerald-500/15 text-emerald-400"
+                    : "border-border bg-muted text-muted-foreground",
+                )}
+              >
+                {mastery.status === "mastered" && <Check className="size-3" />}
+                {mastery.status === "mastered" ? "Dominada" : "Aprendiendo"}
+                {mastery.masteryScore > 0 ? ` · ${mastery.masteryScore}%` : ""}
+              </span>
+            )}
+            {isGlobal ? (
+              word.category && (
+                <Badge variant="secondary">
+                  {categoryLabel(word.category)}
+                </Badge>
+              )
+            ) : (
+              <Badge variant="outline">Mía</Badge>
+            )}
+          </div>
+        </div>
+        {(word.phonetic || word.level) && (
+          <p className="text-sm text-muted-foreground">
+            {word.phonetic}
+            {word.phonetic && word.level ? " · " : ""}
+            {word.level}
+          </p>
         )}
+      </CardHeader>
 
-        <div className="flex flex-wrap gap-2">
+      <CardContent className="flex flex-1 flex-col justify-between gap-3">
+        <div className="space-y-2">
+          {word.translation &&
+            (hide ? (
+              <button
+                type="button"
+                onClick={() => setRevealed(true)}
+                aria-label="Mostrar traducción"
+                className="cursor-pointer select-none text-base blur-sm transition"
+              >
+                {word.translation}
+              </button>
+            ) : (
+              <p className="text-base">{word.translation}</p>
+            ))}
+          {mastery?.isFavorite && <Badge variant="secondary">Favorita</Badge>}
+        </div>
+
+        <div className="grid grid-cols-2 gap-2">
           <Button
+            type="button"
             variant="outline"
             size="sm"
-            onClick={speak}
-            disabled={speaking}
+            onClick={openExplanation}
+            disabled={!word.aiExplanation && isExplaining}
           >
-            {speaking ? "Speaking…" : "🔊 Listen"}
+            <BookOpen />
+            {isExplaining && !word.aiExplanation
+              ? "Explicando…"
+              : "Explicación"}
           </Button>
           <Button
+            type="button"
             variant="outline"
             size="sm"
             onClick={() => onPractice?.(word.id)}
           >
-            🤖 AI practice
+            <Sparkles />
+            Practicar
           </Button>
-          {!word.aiExplanation && (
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={isExplaining}
-              onClick={explain}
-            >
-              {isExplaining ? "Explaining…" : "Explain with AI"}
-            </Button>
-          )}
-          {word.aiExplanation && (
-            <Dialog open={detailsOpen} onOpenChange={setDetailsOpen}>
-              <DialogTrigger asChild>
-                <Button variant="outline" size="sm">
-                  Details
-                </Button>
-              </DialogTrigger>
-              <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-lg">
-                <DialogHeader>
-                  <DialogTitle>{word.term}</DialogTitle>
-                </DialogHeader>
-                <WordExplanationBlock explanation={word.aiExplanation} />
-              </DialogContent>
-            </Dialog>
-          )}
         </div>
+
         {speakError && <p className="text-xs text-destructive">{speakError}</p>}
       </CardContent>
+
+      <Dialog open={detailsOpen} onOpenChange={setDetailsOpen}>
+        <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>{word.term}</DialogTitle>
+          </DialogHeader>
+          {word.aiExplanation && (
+            <WordExplanationBlock explanation={word.aiExplanation} />
+          )}
+        </DialogContent>
+      </Dialog>
     </Card>
   );
 }
@@ -175,7 +207,7 @@ export function WordExplanationBlock({
 
       {explanation.examples.length > 0 && (
         <div className="space-y-2">
-          <p className="font-medium">Examples</p>
+          <p className="font-medium">Ejemplos</p>
           {explanation.examples.map((example, i) => (
             // biome-ignore lint/suspicious/noArrayIndexKey: static generated list with no stable id
             <div key={i} className="rounded-md bg-muted/50 p-2">
@@ -193,7 +225,7 @@ export function WordExplanationBlock({
 
       {explanation.usageNotes.length > 0 && (
         <div>
-          <p className="font-medium">Usage</p>
+          <p className="font-medium">Uso</p>
           <ul className="list-disc pl-5 text-muted-foreground">
             {explanation.usageNotes.map((note, i) => (
               // biome-ignore lint/suspicious/noArrayIndexKey: static generated list with no stable id
@@ -205,7 +237,7 @@ export function WordExplanationBlock({
 
       {explanation.commonMistakes.length > 0 && (
         <div>
-          <p className="font-medium text-destructive">Common mistakes</p>
+          <p className="font-medium text-destructive">Errores comunes</p>
           <ul className="list-disc pl-5 text-muted-foreground">
             {explanation.commonMistakes.map((mistake, i) => (
               // biome-ignore lint/suspicious/noArrayIndexKey: static generated list with no stable id

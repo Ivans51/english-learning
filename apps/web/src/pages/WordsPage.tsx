@@ -6,7 +6,7 @@ import { AiPracticeDialog } from "@/features/words/components/AiPracticeDialog";
 import { RegisterWordDialog } from "@/features/words/components/RegisterWordDialog";
 import { StudySheet } from "@/features/words/components/StudySheet";
 import { WordCard } from "@/features/words/components/WordCard";
-import { WordFilter } from "@/features/words/components/WordFilter";
+import { type Scope, WordFilter } from "@/features/words/components/WordFilter";
 import { useExplainWord } from "@/features/words/hooks/useExplainWord";
 import { useRegisterWord } from "@/features/words/hooks/useRegisterWord";
 import { useWords } from "@/features/words/hooks/useWords";
@@ -16,7 +16,8 @@ export default function WordsPage() {
   const queryClient = useQueryClient();
   const [category, setCategory] = useState("");
   const [q, setQ] = useState("");
-  const [scope, setScope] = useState<"all" | "official" | "mine">("all");
+  const [scope, setScope] = useState<Scope>("all");
+  const [hideTranslation, setHideTranslation] = useState(false);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [studyWordId, setStudyWordId] = useState<string | null>(null);
   const [practiceWordId, setPracticeWordId] = useState<string | null>(null);
@@ -50,9 +51,9 @@ export default function WordsPage() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h2 className="text-lg font-semibold">Words</h2>
+          <h2 className="text-lg font-semibold">Palabras</h2>
           <p className="text-sm text-muted-foreground">
-            Catalog words plus the ones you registered.
+            Las palabras del catálogo y las que registraste.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -75,29 +76,17 @@ export default function WordsPage() {
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center gap-3">
-        <WordFilter
-          categories={categories}
-          selected={category}
-          onSelect={setCategory}
-          search={q}
-          onSearch={setQ}
-        />
-        <label className="flex items-center gap-2 text-sm">
-          <span className="text-muted-foreground">Scope</span>
-          <select
-            className="rounded-md border bg-background px-2 py-1 text-sm"
-            value={scope}
-            onChange={(e) =>
-              setScope(e.target.value as "all" | "official" | "mine")
-            }
-          >
-            <option value="all">All</option>
-            <option value="official">Official</option>
-            <option value="mine">Mine</option>
-          </select>
-        </label>
-      </div>
+      <WordFilter
+        categories={categories}
+        selected={category}
+        onSelect={setCategory}
+        search={q}
+        onSearch={setQ}
+        scope={scope}
+        onScope={setScope}
+        hideTranslation={hideTranslation}
+        onHideTranslation={setHideTranslation}
+      />
 
       {explainMutation.error && (
         <AiErrorNotice
@@ -112,30 +101,32 @@ export default function WordsPage() {
 
       {error ? (
         <div className="space-y-1">
-          <p className="text-destructive">Could not load words.</p>
+          <p className="text-destructive">
+            No se pudieron cargar las palabras.
+          </p>
           <p className="text-sm text-muted-foreground">
             {(error as ApiError).message}
           </p>
         </div>
       ) : isLoading ? (
-        <p>Loading words…</p>
+        <p>Cargando palabras…</p>
       ) : words.length === 0 ? (
         <p className="text-muted-foreground">
-          No words match — try another filter or register one.
+          No hay palabras con este filtro — prueba otro o registra una.
         </p>
       ) : (
         <ul className="grid gap-4 sm:grid-cols-2">
           {words.map((word) => (
-            <li key={word.id}>
+            <li key={word.id} className="h-full">
               <WordCard
                 word={word}
+                hideTranslation={hideTranslation}
                 isExplaining={
                   explainMutation.isPending &&
                   explainMutation.variables === word.id
                 }
                 onExplain={(wordId) => explainMutation.mutate(wordId)}
-                onStudy={(wordId) => setStudyWordId(wordId)}
-                onPractice={(wordId) => setPracticeWordId(wordId)}
+                onPractice={(wordId) => setStudyWordId(wordId)}
               />
             </li>
           ))}
@@ -146,6 +137,10 @@ export default function WordsPage() {
         word={words.find((w) => w.id === studyWordId) ?? null}
         open={studyWordId !== null}
         onOpenChange={(open) => !open && setStudyWordId(null)}
+        onPractice={(wordId) => {
+          setStudyWordId(null);
+          setPracticeWordId(wordId);
+        }}
       />
 
       {practiceWord && (

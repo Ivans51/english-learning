@@ -5,6 +5,7 @@ import type {
   PracticeSentence,
   Word,
 } from "@english-learning/shared";
+import { Sparkles } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -38,10 +39,12 @@ export function StudySheet({
   word,
   open,
   onOpenChange,
+  onPractice,
 }: {
   word: Word | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  onPractice?: (wordId: string) => void;
 }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -64,6 +67,7 @@ export function StudySheet({
             key={word.id}
             word={word}
             onDone={() => onOpenChange(false)}
+            onPractice={onPractice}
           />
         )}
       </DialogContent>
@@ -71,7 +75,15 @@ export function StudySheet({
   );
 }
 
-function StudyBody({ word, onDone }: { word: Word; onDone: () => void }) {
+function StudyBody({
+  word,
+  onDone,
+  onPractice,
+}: {
+  word: Word;
+  onDone: () => void;
+  onPractice?: (wordId: string) => void;
+}) {
   const [phase, setPhase] = useState<"challenges" | "result">("challenges");
   const [passed, setPassed] = useState<Set<CheckType>>(new Set());
   const checkMutation = useCheckWord();
@@ -116,7 +128,12 @@ function StudyBody({ word, onDone }: { word: Word; onDone: () => void }) {
             onContinue={() => setPhase("result")}
           />
         ) : (
-          <StudyResult word={word} passed={passed} onDone={onDone} />
+          <StudyResult
+            word={word}
+            passed={passed}
+            onDone={onDone}
+            onPractice={onPractice}
+          />
         )}
       </div>
     </>
@@ -127,10 +144,12 @@ function StudyResult({
   word,
   passed,
   onDone,
+  onPractice,
 }: {
   word: Word;
   passed: Set<CheckType>;
   onDone: () => void;
+  onPractice?: (wordId: string) => void;
 }) {
   const { getToken } = useAuth();
 
@@ -177,7 +196,17 @@ function StudyResult({
       <Badge variant={score >= 100 ? "default" : "secondary"}>
         {score}% mastery
       </Badge>
-      <Button onClick={handleDone}>Close</Button>
+      <div className="flex flex-wrap items-center justify-center gap-2">
+        <Button variant="outline" onClick={handleDone}>
+          Cerrar
+        </Button>
+        {onPractice && (
+          <Button onClick={() => onPractice(word.id)}>
+            <Sparkles />
+            Practicar con IA
+          </Button>
+        )}
+      </div>
     </div>
   );
 }
