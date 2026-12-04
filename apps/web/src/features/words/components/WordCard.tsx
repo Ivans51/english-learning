@@ -201,16 +201,16 @@ export function WordExplanationBlock({
   explanation: NonNullable<Word["aiExplanation"]>;
 }) {
   return (
-    <div className="space-y-3 border-t pt-3 text-sm">
+    <div className="space-y-5 border-t pt-5 text-base">
       <p>{explanation.definition}</p>
       <p className="text-muted-foreground italic">{explanation.partOfSpeech}</p>
 
       {explanation.examples.length > 0 && (
-        <div className="space-y-2">
+        <div className="space-y-4">
           <p className="font-medium">Ejemplos</p>
           {explanation.examples.map((example, i) => (
             // biome-ignore lint/suspicious/noArrayIndexKey: static generated list with no stable id
-            <div key={i} className="rounded-md bg-muted/50 p-2">
+            <div key={i} className="rounded-md bg-muted/50 p-3">
               <p>{example.en}</p>
               <p className="text-muted-foreground">{example.es}</p>
               {example.note && (
