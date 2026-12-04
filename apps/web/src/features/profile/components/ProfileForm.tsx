@@ -6,6 +6,7 @@ import {
 } from "@english-learning/shared";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
+import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
@@ -26,6 +27,7 @@ export function ProfileForm({
   isSubmitting: boolean;
   error?: string | null;
 }) {
+  const { t } = useTranslation();
   const {
     register,
     handleSubmit,
@@ -43,7 +45,7 @@ export function ProfileForm({
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
       <div className="space-y-1">
         <label htmlFor="profile-name" className="text-sm font-medium">
-          Display name
+          {t("profile.displayName")}
         </label>
         <Input id="profile-name" {...register("displayName")} />
         {errors.displayName && (
@@ -55,7 +57,7 @@ export function ProfileForm({
 
       <div className="space-y-1">
         <label htmlFor="profile-level" className="text-sm font-medium">
-          English level
+          {t("profile.englishLevel")}
         </label>
         <select
           id="profile-level"
@@ -69,7 +71,7 @@ export function ProfileForm({
           ))}
         </select>
         <p className="text-xs text-muted-foreground">
-          Explanations are written at this level.
+          {t("profile.levelHelp")}
         </p>
         {errors.englishLevel && (
           <p className="text-sm text-destructive">
@@ -80,7 +82,7 @@ export function ProfileForm({
 
       <div className="space-y-1">
         <label htmlFor="profile-goal" className="text-sm font-medium">
-          Daily word goal
+          {t("profile.dailyGoal")}
         </label>
         <Input
           id="profile-goal"
@@ -99,7 +101,7 @@ export function ProfileForm({
       {error && <p className="text-sm text-destructive">{error}</p>}
 
       <Button type="submit" disabled={isSubmitting}>
-        {isSubmitting ? "Saving…" : "Save profile"}
+        {isSubmitting ? t("common.saving") : t("profile.save")}
       </Button>
     </form>
   );

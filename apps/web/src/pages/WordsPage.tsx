@@ -1,5 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { AiErrorNotice } from "@/components/shared/AiErrorNotice";
 import { useCategories } from "@/features/categories/hooks/useCategories";
 import { AiPracticeDialog } from "@/features/words/components/AiPracticeDialog";
@@ -13,6 +14,7 @@ import { useWords } from "@/features/words/hooks/useWords";
 import type { ApiError } from "@/lib/api";
 
 export default function WordsPage() {
+  const { t } = useTranslation();
   const queryClient = useQueryClient();
   const [category, setCategory] = useState("");
   const [q, setQ] = useState("");
@@ -51,10 +53,8 @@ export default function WordsPage() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h2 className="text-lg font-semibold">Palabras</h2>
-          <p className="text-sm text-muted-foreground">
-            Las palabras del catálogo y las que registraste.
-          </p>
+          <h2 className="text-lg font-semibold">{t("words.title")}</h2>
+          <p className="text-sm text-muted-foreground">{t("words.subtitle")}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <RegisterWordDialog
@@ -101,19 +101,15 @@ export default function WordsPage() {
 
       {error ? (
         <div className="space-y-1">
-          <p className="text-destructive">
-            No se pudieron cargar las palabras.
-          </p>
+          <p className="text-destructive">{t("words.loadError")}</p>
           <p className="text-sm text-muted-foreground">
             {(error as ApiError).message}
           </p>
         </div>
       ) : isLoading ? (
-        <p>Cargando palabras…</p>
+        <p>{t("words.loading")}</p>
       ) : words.length === 0 ? (
-        <p className="text-muted-foreground">
-          No hay palabras con este filtro — prueba otro o registra una.
-        </p>
+        <p className="text-muted-foreground">{t("words.empty")}</p>
       ) : (
         <ul className="grid gap-4 sm:grid-cols-2">
           {words.map((word) => (

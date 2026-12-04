@@ -1,7 +1,9 @@
 import { useClerk } from "@clerk/react";
 import { useQueryClient } from "@tanstack/react-query";
 import { FileText, Languages, MessageCircle, User } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
+import { LanguageSwitcher } from "@/components/shared/LanguageSwitcher";
 import { Logo } from "@/components/shared/Logo";
 import { ThemeToggle } from "@/components/shared/ThemeToggle";
 import { Button } from "@/components/ui/button";
@@ -23,14 +25,15 @@ import {
 import { TooltipProvider } from "@/components/ui/tooltip";
 
 const NAV_ITEMS = [
-  { to: "/words", label: "Words", icon: Languages },
-  { to: "/topics", label: "Topics", icon: FileText },
-  { to: "/chat", label: "Chat", icon: MessageCircle },
-  { to: "/profile", label: "Profile", icon: User },
-];
+  { to: "/words", labelKey: "nav.words", icon: Languages },
+  { to: "/topics", labelKey: "nav.topics", icon: FileText },
+  { to: "/chat", labelKey: "nav.chat", icon: MessageCircle },
+  { to: "/profile", labelKey: "nav.profile", icon: User },
+] as const;
 
 /** App shell: vertical sidebar navigation + routed page content. */
 export function AppLayout() {
+  const { t } = useTranslation();
   const { signOut } = useClerk();
   const queryClient = useQueryClient();
   const location = useLocation();
@@ -62,7 +65,7 @@ export function AppLayout() {
 
           <SidebarContent>
             <SidebarGroup>
-              <SidebarGroupLabel>Navigation</SidebarGroupLabel>
+              <SidebarGroupLabel>{t("nav.navigation")}</SidebarGroupLabel>
               <SidebarGroupContent>
                 <SidebarMenu>
                   {NAV_ITEMS.map((item) => (
@@ -70,15 +73,14 @@ export function AppLayout() {
                       <SidebarMenuButton
                         asChild
                         isActive={isActive(item.to)}
-                        tooltip={item.label}
+                        tooltip={t(item.labelKey)}
                       >
                         <NavLink
                           to={item.to}
-                          end={item.to === "/"}
                           className="flex items-center gap-2"
                         >
                           <item.icon className="size-4" />
-                          <span>{item.label}</span>
+                          <span>{t(item.labelKey)}</span>
                         </NavLink>
                       </SidebarMenuButton>
                     </SidebarMenuItem>
@@ -90,7 +92,7 @@ export function AppLayout() {
 
           <SidebarFooter>
             <p className="px-2 text-xs text-muted-foreground">
-              English Learning
+              {t("app.name")}
             </p>
           </SidebarFooter>
         </Sidebar>
@@ -99,13 +101,14 @@ export function AppLayout() {
           <header className="flex h-14 shrink-0 items-center gap-2 border-b px-4">
             <SidebarTrigger />
             <div className="ml-auto flex items-center gap-2">
+              <LanguageSwitcher />
               <ThemeToggle />
               <Button
                 variant="outline"
                 size="sm"
                 onClick={() => void handleSignOut()}
               >
-                Log out
+                {t("nav.logout")}
               </Button>
             </div>
           </header>

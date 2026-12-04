@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import type { ApiError } from "@/lib/api";
 
@@ -7,22 +8,10 @@ interface Notice {
   className: string;
 }
 
-const NOTICES: Record<string, Notice> = {
-  AI_NOT_CONFIGURED: {
-    title: "AI is not configured",
-    body: "The server has no MISTRAL_API_KEY, so explanations cannot be generated yet. Everything already saved still works.",
-    className: "border-border bg-secondary/60",
-  },
-  AI_FAILED: {
-    title: "Could not generate the explanation",
-    body: "The AI request failed and nothing was saved — you can try again.",
-    className: "border-destructive/40 bg-destructive/10",
-  },
-  AI_UNKNOWN: {
-    title: "Something went wrong",
-    body: "The request could not be completed.",
-    className: "border-border bg-muted",
-  },
+const NOTICE_CLASS: Record<string, string> = {
+  AI_NOT_CONFIGURED: "border-border bg-secondary/60",
+  AI_FAILED: "border-destructive/40 bg-destructive/10",
+  AI_UNKNOWN: "border-border bg-muted",
 };
 
 /**
@@ -36,8 +25,16 @@ export function AiErrorNotice({
   error?: ApiError | null;
   onRetry?: () => void;
 }) {
+  const { t } = useTranslation();
   if (!error) return null;
-  const notice = NOTICES[error.code ?? ""] ?? NOTICES.AI_UNKNOWN;
+
+  const code = error.code ?? "";
+  const known = code in NOTICE_CLASS;
+  const notice: Notice = {
+    title: known ? t(`aiError.${code}.title`) : t("aiError.AI_UNKNOWN.title"),
+    body: known ? t(`aiError.${code}.body`) : t("aiError.AI_UNKNOWN.body"),
+    className: NOTICE_CLASS[code] ?? NOTICE_CLASS.AI_UNKNOWN,
+  };
 
   return (
     <div
@@ -46,14 +43,12 @@ export function AiErrorNotice({
     >
       <p className="font-medium">{notice.title}</p>
       <p className="mt-1 text-muted-foreground">{notice.body}</p>
-      {error.code && !NOTICES[error.code] && (
-        <p className="mt-1 font-mono text-xs text-muted-foreground">
-          {error.code}
-        </p>
+      {code && !known && (
+        <p className="mt-1 font-mono text-xs text-muted-foreground">{code}</p>
       )}
       {onRetry && (
         <Button variant="outline" size="sm" className="mt-3" onClick={onRetry}>
-          Try again
+          {t("common.tryAgain")}
         </Button>
       )}
     </div>

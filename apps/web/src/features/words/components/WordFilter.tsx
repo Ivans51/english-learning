@@ -1,6 +1,7 @@
 import type { Category } from "@english-learning/shared";
 import { Search } from "lucide-react";
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { CategorySelect } from "@/features/words/components/CategorySelect";
@@ -8,10 +9,10 @@ import { cn } from "@/lib/utils";
 
 export type Scope = "all" | "official" | "mine";
 
-const SCOPE_OPTIONS: Array<{ value: Scope; label: string }> = [
-  { value: "all", label: "Todas" },
-  { value: "official", label: "Catálogo" },
-  { value: "mine", label: "Mis palabras" },
+const SCOPE_OPTIONS: Array<{ value: Scope; labelKey: string }> = [
+  { value: "all", labelKey: "words.scope.all" },
+  { value: "official", labelKey: "words.scope.official" },
+  { value: "mine", labelKey: "words.scope.mine" },
 ];
 
 /**
@@ -41,6 +42,7 @@ export function WordFilter({
   hideTranslation: boolean;
   onHideTranslation: (value: boolean) => void;
 }) {
+  const { t } = useTranslation();
   const [draft, setDraft] = useState(search);
 
   useEffect(() => {
@@ -56,8 +58,8 @@ export function WordFilter({
           type="search"
           value={draft}
           onChange={(event) => setDraft(event.target.value)}
-          placeholder="Buscar palabras o traducciones…"
-          aria-label="Buscar palabras"
+          placeholder={t("words.searchPlaceholder")}
+          aria-label={t("words.searchAria")}
           className="pl-8"
         />
       </div>
@@ -70,7 +72,7 @@ export function WordFilter({
 
       <div
         role="tablist"
-        aria-label="Ámbito"
+        aria-label={t("words.scopeAria")}
         className="inline-flex shrink-0 items-center rounded-lg border bg-muted/50 p-0.5"
       >
         {SCOPE_OPTIONS.map((option) => (
@@ -87,7 +89,7 @@ export function WordFilter({
                 : "text-muted-foreground hover:text-foreground",
             )}
           >
-            {option.label}
+            {t(option.labelKey)}
           </button>
         ))}
       </div>
@@ -96,14 +98,14 @@ export function WordFilter({
         <Switch
           checked={hideTranslation}
           onCheckedChange={onHideTranslation}
-          aria-label="Ocultar traducción"
+          aria-label={t("words.hideTranslation")}
         />
         <button
           type="button"
           onClick={() => onHideTranslation(!hideTranslation)}
           className="cursor-pointer select-none"
         >
-          Ocultar traducción
+          {t("words.hideTranslation")}
         </button>
       </div>
     </div>

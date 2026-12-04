@@ -7,6 +7,7 @@ import {
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useState } from "react";
 import { type Resolver, useForm } from "react-hook-form";
+import { useTranslation } from "react-i18next";
 import { z } from "zod";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -38,6 +39,7 @@ const editFormSchema = createAiProviderSchema.extend({
  * returned to the client.
  */
 export function ProviderSettings() {
+  const { t } = useTranslation();
   const { data: providers, isLoading, error } = useProviders();
   const createMutation = useCreateProvider();
   const updateMutation = useUpdateProvider();
@@ -51,19 +53,19 @@ export function ProviderSettings() {
   return (
     <div className="space-y-4">
       <div>
-        <h3 className="text-base font-semibold">AI providers</h3>
+        <h3 className="text-base font-semibold">{t("providers.title")}</h3>
         <p className="text-sm text-muted-foreground">
-          Add your own OpenAI-compatible provider (OpenAI, OpenRouter, Groq, a
-          local server…). The active one is used for all AI explanations and
-          practice. If none is set, the app uses its built-in provider.
+          {t("providers.description")}
         </p>
       </div>
 
-      {isLoading && <p className="text-sm text-muted-foreground">Loading…</p>}
+      {isLoading && (
+        <p className="text-sm text-muted-foreground">{t("common.loading")}</p>
+      )}
       {error && (
         <p className="text-sm text-destructive">
-          Could not load providers.{" "}
-          {(error as Error).message ?? "Please try again."}
+          {t("providers.loadError")}{" "}
+          {(error as Error).message ?? t("providers.pleaseTryAgain")}
         </p>
       )}
 
@@ -78,10 +80,10 @@ export function ProviderSettings() {
                 <div className="flex items-center gap-2">
                   <span className="truncate font-medium">{provider.name}</span>
                   {provider.isActive && (
-                    <Badge variant="secondary">Active</Badge>
+                    <Badge variant="secondary">{t("providers.active")}</Badge>
                   )}
                   {!provider.hasApiKey && (
-                    <Badge variant="outline">No key</Badge>
+                    <Badge variant="outline">{t("providers.noKey")}</Badge>
                   )}
                 </div>
                 <p className="truncate text-xs text-muted-foreground">
@@ -95,7 +97,7 @@ export function ProviderSettings() {
                   size="sm"
                   onClick={() => setEditing(provider)}
                 >
-                  Edit
+                  {t("common.edit")}
                 </Button>
                 {!provider.isActive && (
                   <Button
@@ -105,7 +107,7 @@ export function ProviderSettings() {
                     disabled={activateMutation.isPending}
                     onClick={() => activateMutation.mutate(provider.id)}
                   >
-                    Use
+                    {t("common.use")}
                   </Button>
                 )}
                 <Button
@@ -115,7 +117,7 @@ export function ProviderSettings() {
                   disabled={deleteMutation.isPending}
                   onClick={() => deleteMutation.mutate(provider.id)}
                 >
-                  Delete
+                  {t("common.delete")}
                 </Button>
               </div>
             </li>
@@ -190,6 +192,7 @@ function ProviderForm({
   error?: string | null;
   onCancel?: () => void;
 }) {
+  const { t } = useTranslation();
   const resolver = (mode === "edit"
     ? zodResolver(editFormSchema)
     : zodResolver(createAiProviderSchema)) as unknown as Resolver<FormValues>;
@@ -218,8 +221,10 @@ function ProviderForm({
     >
       <p className="text-sm font-medium">
         {mode === "edit"
-          ? `Edit ${provider?.name ?? "provider"}`
-          : "Add a provider"}
+          ? t("providers.editTitle", {
+              name: provider?.name ?? t("providers.addProvider"),
+            })
+          : t("providers.addTitle")}
       </p>
 
       <div className="space-y-1">
@@ -227,11 +232,11 @@ function ProviderForm({
           htmlFor={`provider-name-${mode}`}
           className="text-sm font-medium"
         >
-          Name
+          {t("providers.name")}
         </label>
         <Input
           id={`provider-name-${mode}`}
-          placeholder="e.g. OpenAI, OpenRouter, Local"
+          placeholder={t("providers.namePlaceholder")}
           {...register("name")}
         />
         {errors.name && (
@@ -241,11 +246,11 @@ function ProviderForm({
 
       <div className="space-y-1">
         <label htmlFor={`provider-url-${mode}`} className="text-sm font-medium">
-          Base URL
+          {t("providers.baseUrl")}
         </label>
         <Input
           id={`provider-url-${mode}`}
-          placeholder="https://api.openai.com/v1"
+          placeholder={t("providers.baseUrlPlaceholder")}
           {...register("baseUrl")}
         />
         {errors.baseUrl && (
@@ -255,13 +260,17 @@ function ProviderForm({
 
       <div className="space-y-1">
         <label htmlFor={`provider-key-${mode}`} className="text-sm font-medium">
-          API key
+          {t("providers.apiKey")}
         </label>
         <Input
           id={`provider-key-${mode}`}
           type="password"
           autoComplete="off"
-          placeholder={mode === "edit" ? "Leave blank to keep current" : "sk-…"}
+          placeholder={
+            mode === "edit"
+              ? t("providers.apiKeyEditPlaceholder")
+              : t("providers.apiKeyCreatePlaceholder")
+          }
           {...register("apiKey")}
         />
         {errors.apiKey && (
@@ -274,11 +283,11 @@ function ProviderForm({
           htmlFor={`provider-model-${mode}`}
           className="text-sm font-medium"
         >
-          Model
+          {t("providers.model")}
         </label>
         <Input
           id={`provider-model-${mode}`}
-          placeholder="e.g. gpt-4o-mini"
+          placeholder={t("providers.modelPlaceholder")}
           {...register("model")}
         />
         {errors.model && (
@@ -291,14 +300,14 @@ function ProviderForm({
       <div className="flex items-center gap-2">
         <Button type="submit" disabled={isSubmitting}>
           {isSubmitting
-            ? "Saving…"
+            ? t("common.saving")
             : mode === "edit"
-              ? "Save changes"
-              : "Add provider"}
+              ? t("providers.saveChanges")
+              : t("providers.addProvider")}
         </Button>
         {mode === "edit" && onCancel && (
           <Button type="button" variant="ghost" onClick={onCancel}>
-            Cancel
+            {t("common.cancel")}
           </Button>
         )}
       </div>

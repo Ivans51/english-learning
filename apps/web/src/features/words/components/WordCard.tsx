@@ -2,6 +2,7 @@ import { useAuth } from "@clerk/react";
 import type { Word } from "@english-learning/shared";
 import { BookOpen, Check, Sparkles, Volume2 } from "lucide-react";
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -33,6 +34,7 @@ export function WordCard({
   onExplain?: (wordId: string) => void;
   onPractice?: (wordId: string) => void;
 }) {
+  const { t } = useTranslation();
   const { getToken } = useAuth();
   const [speaking, setSpeaking] = useState(false);
   const [speakError, setSpeakError] = useState<string | null>(null);
@@ -74,9 +76,7 @@ export function WordCard({
       await audio.play();
     } catch (err) {
       setSpeaking(false);
-      setSpeakError(
-        (err as ApiError).message ?? "No se pudo reproducir el audio.",
-      );
+      setSpeakError((err as ApiError).message ?? t("words.audioError"));
     }
   };
 
@@ -94,7 +94,7 @@ export function WordCard({
               variant="ghost"
               size="icon-sm"
               className="shrink-0 text-muted-foreground"
-              aria-label={`Escuchar ${word.term}`}
+              aria-label={t("words.listenAria", { term: word.term })}
               onClick={speak}
               disabled={speaking}
             >
@@ -112,7 +112,9 @@ export function WordCard({
                 )}
               >
                 {mastery.status === "mastered" && <Check className="size-3" />}
-                {mastery.status === "mastered" ? "Dominada" : "Aprendiendo"}
+                {mastery.status === "mastered"
+                  ? t("words.mastered")
+                  : t("words.learning")}
                 {mastery.masteryScore > 0 ? ` · ${mastery.masteryScore}%` : ""}
               </span>
             )}
@@ -123,7 +125,7 @@ export function WordCard({
                 </Badge>
               )
             ) : (
-              <Badge variant="outline">Mía</Badge>
+              <Badge variant="outline">{t("words.mine")}</Badge>
             )}
           </div>
         </div>
@@ -143,7 +145,7 @@ export function WordCard({
               <button
                 type="button"
                 onClick={() => setRevealed(true)}
-                aria-label="Mostrar traducción"
+                aria-label={t("words.showTranslation")}
                 className="cursor-pointer select-none text-base blur-sm transition"
               >
                 {word.translation}
@@ -151,7 +153,9 @@ export function WordCard({
             ) : (
               <p className="text-base">{word.translation}</p>
             ))}
-          {mastery?.isFavorite && <Badge variant="secondary">Favorita</Badge>}
+          {mastery?.isFavorite && (
+            <Badge variant="secondary">{t("words.favorite")}</Badge>
+          )}
         </div>
 
         <div className="grid grid-cols-2 gap-2">
@@ -164,8 +168,8 @@ export function WordCard({
           >
             <BookOpen />
             {isExplaining && !word.aiExplanation
-              ? "Explicando…"
-              : "Explicación"}
+              ? t("words.explaining")
+              : t("words.explanation")}
           </Button>
           <Button
             type="button"
@@ -174,7 +178,7 @@ export function WordCard({
             onClick={() => onPractice?.(word.id)}
           >
             <Sparkles />
-            Practicar
+            {t("words.practice")}
           </Button>
         </div>
 
@@ -200,6 +204,7 @@ export function WordExplanationBlock({
 }: {
   explanation: NonNullable<Word["aiExplanation"]>;
 }) {
+  const { t } = useTranslation();
   return (
     <div className="space-y-5 border-t pt-5 text-base">
       <p>{explanation.definition}</p>
@@ -207,7 +212,7 @@ export function WordExplanationBlock({
 
       {explanation.examples.length > 0 && (
         <div className="space-y-4">
-          <p className="font-medium">Ejemplos</p>
+          <p className="font-medium">{t("words.examples")}</p>
           {explanation.examples.map((example, i) => (
             // biome-ignore lint/suspicious/noArrayIndexKey: static generated list with no stable id
             <div key={i} className="rounded-md bg-muted/50 p-3">
@@ -225,7 +230,7 @@ export function WordExplanationBlock({
 
       {explanation.usageNotes.length > 0 && (
         <div>
-          <p className="font-medium">Uso</p>
+          <p className="font-medium">{t("words.usage")}</p>
           <ul className="list-disc pl-5 text-muted-foreground">
             {explanation.usageNotes.map((note, i) => (
               // biome-ignore lint/suspicious/noArrayIndexKey: static generated list with no stable id
@@ -237,7 +242,9 @@ export function WordExplanationBlock({
 
       {explanation.commonMistakes.length > 0 && (
         <div>
-          <p className="font-medium text-destructive">Errores comunes</p>
+          <p className="font-medium text-destructive">
+            {t("words.commonMistakes")}
+          </p>
           <ul className="list-disc pl-5 text-muted-foreground">
             {explanation.commonMistakes.map((mistake, i) => (
               // biome-ignore lint/suspicious/noArrayIndexKey: static generated list with no stable id

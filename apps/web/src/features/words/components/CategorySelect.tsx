@@ -1,6 +1,7 @@
 import type { Category } from "@english-learning/shared";
 import { Check, ChevronDown, Search, Tag } from "lucide-react";
 import { useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -25,15 +26,16 @@ export function CategorySelect({
   value: string;
   onChange: (slug: string) => void;
 }) {
+  const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
 
   const options = useMemo(
     () => [
-      { slug: "", name: "Todas" },
+      { slug: "", name: t("words.allCategories") },
       ...categories.map((c) => ({ slug: c.slug, name: categoryLabel(c) })),
     ],
-    [categories],
+    [categories, t],
   );
 
   const filtered = options.filter((o) =>
@@ -54,7 +56,7 @@ export function CategorySelect({
           variant="outline"
           size="sm"
           className="shrink-0 gap-1.5 font-normal"
-          aria-label="Filtrar por categoría"
+          aria-label={t("words.filterByCategory")}
         >
           <Tag className="text-muted-foreground" />
           <span className="max-w-32 truncate">{current.name}</span>
@@ -70,8 +72,8 @@ export function CategorySelect({
               type="search"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder="Buscar categoría…"
-              aria-label="Buscar categoría"
+              placeholder={t("words.searchCategoryPlaceholder")}
+              aria-label={t("words.searchCategoryAria")}
               className="h-8 pl-8"
             />
           </div>
@@ -79,7 +81,7 @@ export function CategorySelect({
         <div className="max-h-64 overflow-y-auto">
           {filtered.length === 0 ? (
             <p className="px-3 py-6 text-center text-sm text-muted-foreground">
-              No hay categorías.
+              {t("words.noCategories")}
             </p>
           ) : (
             filtered.map((option) => {

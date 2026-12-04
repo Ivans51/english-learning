@@ -7,6 +7,7 @@ import type {
 } from "@english-learning/shared";
 import { Sparkles } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -84,6 +85,7 @@ function StudyBody({
   onDone: () => void;
   onPractice?: (wordId: string) => void;
 }) {
+  const { t } = useTranslation();
   const [phase, setPhase] = useState<"challenges" | "result">("challenges");
   const [passed, setPassed] = useState<Set<CheckType>>(new Set());
   const checkMutation = useCheckWord();
@@ -111,11 +113,13 @@ function StudyBody({
           <span>{word.term}</span>
         </DialogTitle>
         <DialogDescription className="flex items-center gap-2 text-base">
-          <span>Mastery</span>
+          <span>{t("study.mastery")}</span>
           <Badge variant={score >= 100 ? "default" : "secondary"}>
             {score}%
           </Badge>
-          <span className="text-sm">({flowChecks.length}/4 checks)</span>
+          <span className="text-sm">
+            {t("study.checks", { done: flowChecks.length })}
+          </span>
         </DialogDescription>
       </DialogHeader>
 
@@ -151,6 +155,7 @@ function StudyResult({
   onDone: () => void;
   onPractice?: (wordId: string) => void;
 }) {
+  const { t } = useTranslation();
   const { getToken } = useAuth();
 
   const handleDone = async () => {
@@ -176,9 +181,9 @@ function StudyResult({
   const score = Math.round((passedChecks.length / total) * 100);
   return (
     <div className="flex h-full flex-col items-center justify-center gap-4 text-center">
-      <p className="text-2xl font-semibold">Done!</p>
+      <p className="text-2xl font-semibold">{t("study.done")}</p>
       <p className="text-base text-muted-foreground">
-        Passed {passedChecks.length}/{total} checks.
+        {t("study.passedChecks", { passed: passedChecks.length, total })}
       </p>
       <ul className="space-y-1 text-left text-base">
         {steps.map((step) => {
@@ -188,22 +193,22 @@ function StudyResult({
               key={step}
               className={ok ? "text-emerald-600" : "text-destructive"}
             >
-              {ok ? "✅" : "❌"} {step}
+              {ok ? "✅" : "❌"} {t(`study.checkNames.${step}`)}
             </li>
           );
         })}
       </ul>
       <Badge variant={score >= 100 ? "default" : "secondary"}>
-        {score}% mastery
+        {t("study.masteryScore", { score })}
       </Badge>
       <div className="flex flex-wrap items-center justify-center gap-2">
         <Button variant="outline" onClick={handleDone}>
-          Cerrar
+          {t("study.close")}
         </Button>
         {onPractice && (
           <Button onClick={() => onPractice(word.id)}>
             <Sparkles />
-            Practicar con IA
+            {t("study.practiceWithAI")}
           </Button>
         )}
       </div>
@@ -230,6 +235,7 @@ function Challenges({
   onCredit: (check: CheckType, ok: boolean) => void;
   onContinue: () => void;
 }) {
+  const { t } = useTranslation();
   // Speaking is always offered — Cloudflare Whisper handles transcription.
   const steps: FlowCheck[] = [...CHALLENGE_ORDER, "speaking"];
   const [index, setIndex] = useState(0);
@@ -243,7 +249,10 @@ function Challenges({
     <div className="flex h-full flex-col gap-4 overflow-y-auto">
       <div className="flex items-center justify-between text-sm text-muted-foreground">
         <span>
-          Quick checks {index + 1}/{steps.length}
+          {t("study.quickChecks", {
+            current: index + 1,
+            total: steps.length,
+          })}
         </span>
       </div>
 
@@ -290,7 +299,7 @@ function Challenges({
 
       {passed.size > 0 && (
         <p className="text-sm text-muted-foreground">
-          Passed: {[...passed].join(", ")}
+          {t("study.passed", { checks: [...passed].join(", ") })}
         </p>
       )}
     </div>
@@ -310,20 +319,23 @@ function ChallengeFooter({
   isFirst: boolean;
   isLast: boolean;
 }) {
+  const { t } = useTranslation();
   return (
     <div className="flex items-center gap-2 pt-2">
       <Button variant="ghost" size="sm" onClick={onBack} disabled={isFirst}>
-        Back
+        {t("common.back")}
       </Button>
       <div className="ml-auto flex items-center gap-2">
         {result === true && (
           <span className="text-base text-emerald-600">✓</span>
         )}
         {result === false && (
-          <span className="text-base text-destructive">✗ Try again</span>
+          <span className="text-base text-destructive">
+            {t("study.tryAgain")}
+          </span>
         )}
         <Button size="sm" onClick={onNext}>
-          {isLast ? "See results" : "Next"}
+          {isLast ? t("study.seeResults") : t("common.next")}
         </Button>
       </div>
     </div>
@@ -345,6 +357,7 @@ function ListeningChallenge({
   isFirst: boolean;
   isLast: boolean;
 }) {
+  const { t } = useTranslation();
   const { getToken } = useAuth();
   const [result, setResult] = useState<boolean | null>(null);
   const [playing, setPlaying] = useState(false);
@@ -365,11 +378,11 @@ function ListeningChallenge({
     try {
       setSentence(await getPracticeSentence(word.id, await getToken()));
     } catch (err) {
-      setError((err as ApiError).message ?? "Could not generate the audio.");
+      setError((err as ApiError).message ?? t("study.audioError"));
     } finally {
       setLoading(false);
     }
-  }, [word.id, getToken]);
+  }, [word.id, getToken, t]);
 
   useEffect(() => {
     if (loadedRef.current) return;
@@ -400,7 +413,7 @@ function ListeningChallenge({
       await audio.play();
     } catch (err) {
       setPlaying(false);
-      setError((err as ApiError).message ?? "Could not play the audio.");
+      setError((err as ApiError).message ?? t("study.playError"));
     }
   };
 
@@ -418,7 +431,7 @@ function ListeningChallenge({
       setResult(res.passed);
       onResult(res.passed);
     } catch (err) {
-      setError((err as ApiError).message ?? "Could not check your answer.");
+      setError((err as ApiError).message ?? t("study.checkError"));
     } finally {
       setChecking(false);
     }
@@ -426,9 +439,7 @@ function ListeningChallenge({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3">
-      <p className="text-base font-medium">
-        1. Listening — type what you hear.
-      </p>
+      <p className="text-base font-medium">{t("study.listeningTitle")}</p>
       <div className="flex flex-wrap gap-2">
         <Button
           variant="outline"
@@ -436,7 +447,11 @@ function ListeningChallenge({
           onClick={speak}
           disabled={playing || loading || !sentence}
         >
-          {loading ? "Generating…" : playing ? "Playing…" : "🔊 Play audio"}
+          {loading
+            ? t("study.generating")
+            : playing
+              ? t("study.playing")
+              : t("study.playAudio")}
         </Button>
         <Button
           variant="ghost"
@@ -444,7 +459,7 @@ function ListeningChallenge({
           onClick={regenerate}
           disabled={loading}
         >
-          🔁 New sentence
+          {t("study.newSentence")}
         </Button>
       </div>
       {error && <p className="text-base text-destructive">{error}</p>}
@@ -460,7 +475,7 @@ function ListeningChallenge({
               void submit();
             }
           }}
-          placeholder="Type what you heard…"
+          placeholder={t("study.typeHeard")}
         />
         <div className="flex justify-end">
           <Button
@@ -468,16 +483,15 @@ function ListeningChallenge({
             onClick={submit}
             disabled={checking || !value.trim()}
           >
-            Check
+            {t("common.check")}
           </Button>
         </div>
         {feedback && !feedback.passed && (
           <p className="text-base text-muted-foreground">
-            {feedback.score}% match
-            {feedback.missedWords.length > 0 && (
-              <> — missing: {feedback.missedWords.join(", ")}</>
-            )}
-            . Answer: “{feedback.expectedText}”
+            {t("study.match", { score: feedback.score })}
+            {feedback.missedWords.length > 0 &&
+              t("study.missing", { words: feedback.missedWords.join(", ") })}
+            {t("study.answer", { answer: feedback.expectedText })}
           </p>
         )}
       </div>
@@ -507,6 +521,7 @@ function MeaningChallenge({
   isFirst: boolean;
   isLast: boolean;
 }) {
+  const { t } = useTranslation();
   const { getToken } = useAuth();
   const correct = word.translation ?? "";
   const [result, setResult] = useState<boolean | null>(null);
@@ -520,7 +535,7 @@ function MeaningChallenge({
     return (
       <div className="space-y-3">
         <p className="text-base font-medium">
-          2. Meaning — no translation saved.
+          {t("study.meaningNoTranslation")}
         </p>
         <ChallengeFooter
           result={null}
@@ -548,7 +563,7 @@ function MeaningChallenge({
       setResult(res.passed);
       onResult(res.passed);
     } catch (err) {
-      setError((err as ApiError).message ?? "Could not check your answer.");
+      setError((err as ApiError).message ?? t("study.checkError"));
     } finally {
       setChecking(false);
     }
@@ -557,7 +572,7 @@ function MeaningChallenge({
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3">
       <p className="text-base font-medium">
-        2. Meaning — what does “{word.term}” mean?
+        {t("study.meaningTitle", { term: word.term })}
       </p>
       {error && <p className="text-base text-destructive">{error}</p>}
       <div className="mt-auto space-y-3">
@@ -572,7 +587,7 @@ function MeaningChallenge({
               void submit();
             }
           }}
-          placeholder="Explain the meaning in your own words…"
+          placeholder={t("study.meaningPlaceholder")}
         />
         <div className="flex justify-end">
           <Button
@@ -580,7 +595,7 @@ function MeaningChallenge({
             onClick={submit}
             disabled={checking || !value.trim()}
           >
-            Check
+            {t("common.check")}
           </Button>
         </div>
         {feedback && (
@@ -613,6 +628,7 @@ function WritingChallenge({
   isFirst: boolean;
   isLast: boolean;
 }) {
+  const { t } = useTranslation();
   const { getToken } = useAuth();
   const [value, setValue] = useState("");
   const [result, setResult] = useState<boolean | null>(null);
@@ -645,15 +661,13 @@ function WritingChallenge({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3">
-      <p className="text-base font-medium">
-        3. Writing — type the word in English.
-      </p>
+      <p className="text-base font-medium">{t("study.writingTitle")}</p>
       <p className="text-base text-muted-foreground">
         {loadingHint
-          ? "Generando…"
+          ? t("study.generating")
           : hint
             ? `“${hint}”`
-            : "Use the audio as a hint."}
+            : t("study.useAudioHint")}
       </p>
       <div className="mt-auto space-y-3">
         <Textarea
@@ -667,11 +681,11 @@ function WritingChallenge({
               submit();
             }
           }}
-          placeholder="Type the word…"
+          placeholder={t("study.typeWord")}
         />
         <div className="flex justify-end">
           <Button size="sm" onClick={submit}>
-            Check
+            {t("common.check")}
           </Button>
         </div>
       </div>
@@ -701,6 +715,7 @@ function SpeakingChallenge({
   isFirst: boolean;
   isLast: boolean;
 }) {
+  const { t } = useTranslation();
   const { getToken } = useAuth();
   const [result, setResult] = useState<boolean | null>(null);
   const [recording, setRecording] = useState(false);
@@ -731,14 +746,14 @@ function SpeakingChallenge({
           setResult(res.passed);
           onResult(res.passed);
         } catch (err) {
-          setError((err as ApiError).message ?? "Could not check the speech.");
+          setError((err as ApiError).message ?? t("study.speechError"));
         }
       };
       recorderRef.current = recorder;
       recorder.start();
       setRecording(true);
     } catch {
-      setError("Microphone access was denied or is unavailable.");
+      setError(t("study.micError"));
     }
   };
 
@@ -746,7 +761,9 @@ function SpeakingChallenge({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3">
-      <p className="text-base font-medium">4. Speaking — say “{word.term}”.</p>
+      <p className="text-base font-medium">
+        {t("study.speakingTitle", { term: word.term })}
+      </p>
       <div className="flex flex-1 flex-col items-center justify-center gap-3">
         <Button
           variant={recording ? "destructive" : "outline"}
@@ -754,7 +771,7 @@ function SpeakingChallenge({
           className="h-16 px-8 text-base"
           onClick={recording ? stop : start}
         >
-          {recording ? "⏹ Stop" : "🎤 Speak"}
+          {recording ? t("study.stop") : t("study.speak")}
         </Button>
         {error && <p className="text-base text-destructive">{error}</p>}
       </div>

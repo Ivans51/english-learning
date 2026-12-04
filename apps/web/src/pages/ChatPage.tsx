@@ -2,18 +2,13 @@ import { useAuth } from "@clerk/react";
 import type { ChatMode } from "@english-learning/shared";
 import { RotateCcw, Send, Sparkles, X } from "lucide-react";
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { AiErrorNotice } from "@/components/shared/AiErrorNotice";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { getRandomTopic } from "@/features/chat/chat.api";
 import { type UiChatTurn, useChat } from "@/features/chat/hooks/useChat";
 import type { ApiError } from "@/lib/api";
-
-const MODE_LABEL: Record<ChatMode, string> = {
-  explanation: "Explicación",
-  improvement: "Mejora",
-  suggestion: "Sugerencia",
-};
 
 const MODE_CLASS: Record<ChatMode, string> = {
   explanation: "bg-primary/10 text-primary",
@@ -22,6 +17,7 @@ const MODE_CLASS: Record<ChatMode, string> = {
 };
 
 export default function ChatPage() {
+  const { t } = useTranslation();
   const { getToken } = useAuth();
   const { messages, isStreaming, error, send, reset } = useChat();
 
@@ -57,15 +53,13 @@ export default function ChatPage() {
     <div className="flex h-[calc(100dvh-7.5rem)] flex-col gap-3">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <h2 className="text-lg font-semibold">Chat</h2>
-          <p className="text-sm text-muted-foreground">
-            Practica inglés con un tutor que explica, corrige o sugiere.
-          </p>
+          <h2 className="text-lg font-semibold">{t("chat.title")}</h2>
+          <p className="text-sm text-muted-foreground">{t("chat.subtitle")}</p>
         </div>
         {messages.length > 0 && (
           <Button variant="outline" size="sm" onClick={reset}>
             <RotateCcw />
-            New chat
+            {t("chat.newChat")}
           </Button>
         )}
       </div>
@@ -75,7 +69,7 @@ export default function ChatPage() {
         <Input
           value={topic}
           onChange={(e) => setTopic(e.target.value)}
-          placeholder="Topic (optional)…"
+          placeholder={t("chat.topicPlaceholder")}
           className="h-9"
           maxLength={200}
         />
@@ -87,12 +81,12 @@ export default function ChatPage() {
           aria-busy={randomLoading}
         >
           <Sparkles />
-          {randomLoading ? "Thinking…" : "Random"}
+          {randomLoading ? t("chat.thinking") : t("chat.random")}
         </Button>
         {topic.trim() && (
           <Button variant="ghost" size="sm" onClick={() => setTopic("")}>
             <X />
-            Clear
+            {t("chat.clear")}
           </Button>
         )}
       </div>
@@ -102,10 +96,7 @@ export default function ChatPage() {
       {/* Conversation */}
       <div className="flex-1 space-y-3 overflow-y-auto rounded-lg border bg-muted/20 p-3">
         {messages.length === 0 ? (
-          <p className="text-sm text-muted-foreground">
-            Escribe un mensaje en inglés o pide una explicación. Puedes fijar un
-            tema arriba o dejar que el tutor lo elija.
-          </p>
+          <p className="text-sm text-muted-foreground">{t("chat.empty")}</p>
         ) : (
           messages.map((turn, i) => (
             // biome-ignore lint/suspicious/noArrayIndexKey: append-only chat log
@@ -130,12 +121,12 @@ export default function ChatPage() {
           value={input}
           onChange={(e) => setInput(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && onSend()}
-          placeholder="Write in English…"
+          placeholder={t("chat.writePlaceholder")}
           disabled={isStreaming}
         />
         <Button onClick={onSend} disabled={isStreaming || !input.trim()}>
           <Send />
-          Send
+          {t("chat.send")}
         </Button>
       </div>
     </div>
@@ -143,6 +134,7 @@ export default function ChatPage() {
 }
 
 function Bubble({ turn, streaming }: { turn: UiChatTurn; streaming: boolean }) {
+  const { t } = useTranslation();
   const isUser = turn.role === "user";
   const empty = turn.content.length === 0;
 
@@ -159,7 +151,7 @@ function Bubble({ turn, streaming }: { turn: UiChatTurn; streaming: boolean }) {
           <span
             className={`mb-1 inline-block rounded px-1.5 py-0.5 text-xs font-medium ${MODE_CLASS[turn.mode]}`}
           >
-            {MODE_LABEL[turn.mode]}
+            {t(`chat.modes.${turn.mode}`)}
           </span>
         )}
         {empty && streaming && !isUser ? (

@@ -1,4 +1,5 @@
 import type { TopicContent } from "@english-learning/shared";
+import { useTranslation } from "react-i18next";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 /**
@@ -7,6 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
  * validated by Zod on the server before it was stored.
  */
 export function TopicExplanation({ content }: { content: TopicContent }) {
+  const { t } = useTranslation();
   return (
     <div className="space-y-4">
       <p>{content.summary}</p>
@@ -14,7 +16,7 @@ export function TopicExplanation({ content }: { content: TopicContent }) {
       {content.rules.length > 0 && (
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm">Rules</CardTitle>
+            <CardTitle className="text-sm">{t("topics.rules")}</CardTitle>
           </CardHeader>
           <CardContent>
             <ol className="list-decimal space-y-1 pl-5 text-sm">
@@ -30,7 +32,7 @@ export function TopicExplanation({ content }: { content: TopicContent }) {
       {content.examples.length > 0 && (
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm">Examples</CardTitle>
+            <CardTitle className="text-sm">{t("topics.examples")}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-3">
             {content.examples.map((example, i) => (
@@ -53,7 +55,7 @@ export function TopicExplanation({ content }: { content: TopicContent }) {
         <Card>
           <CardHeader className="pb-2">
             <CardTitle className="text-sm text-destructive">
-              Common mistakes
+              {t("topics.commonMistakes")}
             </CardTitle>
           </CardHeader>
           <CardContent>

@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useNavigate, useParams } from "react-router-dom";
 import { AiErrorNotice } from "@/components/shared/AiErrorNotice";
 import { Badge } from "@/components/ui/badge";
@@ -8,13 +9,14 @@ import { useTopic } from "@/features/topics/hooks/useTopic";
 import type { ApiError } from "@/lib/api";
 
 export default function TopicDetailPage() {
+  const { t } = useTranslation();
   const { slug } = useParams();
   const navigate = useNavigate();
   const { data: topic, isLoading, isFetching, error, refetch } = useTopic(slug);
 
   const back = (
     <Button variant="ghost" onClick={() => navigate("/topics")}>
-      ← All topics
+      {t("topicDetail.allTopics")}
     </Button>
   );
 
@@ -22,7 +24,7 @@ export default function TopicDetailPage() {
     return (
       <div className="space-y-4">
         {back}
-        <p>Loading topic…</p>
+        <p>{t("topicDetail.loading")}</p>
       </div>
     );
   }
@@ -43,7 +45,7 @@ export default function TopicDetailPage() {
     return (
       <div className="space-y-4">
         {back}
-        <p className="text-muted-foreground">Topic not found.</p>
+        <p className="text-muted-foreground">{t("topicDetail.notFound")}</p>
       </div>
     );
   }
@@ -61,13 +63,15 @@ export default function TopicDetailPage() {
       ) : (
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm">Explanation</CardTitle>
+            <CardTitle className="text-sm">
+              {t("topicDetail.explanation")}
+            </CardTitle>
           </CardHeader>
           <CardContent>
             <p className="text-sm text-muted-foreground">
               {isFetching
-                ? "Generating the explanation for the first time — this can take a few seconds."
-                : "No explanation yet."}
+                ? t("topicDetail.generating")
+                : t("topicDetail.noExplanation")}
             </p>
           </CardContent>
         </Card>

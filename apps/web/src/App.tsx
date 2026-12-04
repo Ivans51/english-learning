@@ -1,4 +1,5 @@
 import { useAuth } from "@clerk/react";
+import { useTranslation } from "react-i18next";
 import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { AppLayout } from "@/components/layout/AppLayout";
 import ChatPage from "@/pages/ChatPage";
@@ -11,13 +12,14 @@ import WordsPage from "@/pages/WordsPage";
 
 /** Routes only — data fetching lives in feature hooks, UI in pages/components. */
 export default function App() {
+  const { t } = useTranslation();
   const { isLoaded, isSignedIn } = useAuth();
   const location = useLocation();
 
   if (!isLoaded) {
     return (
       <div className="flex min-h-screen items-center justify-center text-muted-foreground">
-        Loading…
+        {t("app.loading")}
       </div>
     );
   }

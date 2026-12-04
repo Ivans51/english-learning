@@ -1,6 +1,7 @@
 import type { Topic } from "@english-learning/shared";
 import { Trash2 } from "lucide-react";
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -23,6 +24,7 @@ export function TopicCard({
   topic: Topic;
   onOpen: (slug: string) => void;
 }) {
+  const { t } = useTranslation();
   const [confirming, setConfirming] = useState(false);
   const remove = useDeleteTopic();
 
@@ -33,17 +35,20 @@ export function TopicCard({
   };
 
   return (
-    <Card>
+    <Card className="flex h-full flex-col justify-between">
       <CardHeader className="flex-row items-center justify-between space-y-0">
-        <CardTitle className="text-base">{topic.title}</CardTitle>
-        <div className="flex items-center gap-1">
+        <CardTitle className="min-w-0 flex-1 truncate text-base">
+          {topic.title}
+        </CardTitle>
+        <div className="flex shrink-0 items-center gap-1">
           <Badge variant="secondary">{topic.level}</Badge>
           {topic.canDelete && (
             <Button
               type="button"
               variant="ghost"
               size="icon-sm"
-              aria-label={`Delete ${topic.title}`}
+              className="text-muted-foreground hover:text-destructive"
+              aria-label={t("topics.deleteAria", { title: topic.title })}
               onClick={() => setDialog(true)}
             >
               <Trash2 />
@@ -51,31 +56,33 @@ export function TopicCard({
           )}
         </div>
       </CardHeader>
-      <CardContent className="space-y-3">
-        {topic.summary && (
-          <p className="text-sm text-muted-foreground">{topic.summary}</p>
-        )}
-        <p className="text-xs text-muted-foreground">
-          {topic.contentAi
-            ? "Explanation ready"
-            : "Explanation generated the first time you open it"}
-        </p>
-        <button
+      <CardContent className="flex flex-1 flex-col justify-between gap-3">
+        <div className="space-y-2">
+          {topic.summary && (
+            <p className="line-clamp-2 text-sm text-muted-foreground">
+              {topic.summary}
+            </p>
+          )}
+          {!topic.contentAi && (
+            <Badge variant="outline">{t("topics.aiOnDemand")}</Badge>
+          )}
+        </div>
+        <Button
           type="button"
+          variant="secondary"
+          className="w-full"
           onClick={() => onOpen(topic.slug)}
-          className="text-sm font-medium text-primary underline-offset-4 hover:underline"
         >
-          Open topic →
-        </button>
+          {t("topics.open")}
+        </Button>
       </CardContent>
 
       <Dialog open={confirming} onOpenChange={setDialog}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Delete topic?</DialogTitle>
+            <DialogTitle>{t("topics.deleteTitle")}</DialogTitle>
             <DialogDescription>
-              “{topic.title}” will be removed from your list. This cannot be
-              undone.
+              {t("topics.deleteDescription", { title: topic.title })}
             </DialogDescription>
           </DialogHeader>
           {remove.error && (
@@ -90,7 +97,7 @@ export function TopicCard({
               onClick={() => setDialog(false)}
               disabled={remove.isPending}
             >
-              Cancel
+              {t("common.cancel")}
             </Button>
             <Button
               type="button"
@@ -102,7 +109,7 @@ export function TopicCard({
               }
               disabled={remove.isPending}
             >
-              {remove.isPending ? "Deleting…" : "Delete"}
+              {remove.isPending ? t("common.deleting") : t("common.delete")}
             </Button>
           </DialogFooter>
         </DialogContent>

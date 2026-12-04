@@ -5,6 +5,7 @@ import type {
   Word,
 } from "@english-learning/shared";
 import { useCallback, useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { AiErrorNotice } from "@/components/shared/AiErrorNotice";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -27,6 +28,7 @@ export function PracticeExercise({
   onCredit: (ok: boolean) => void;
   onDone: () => void;
 }) {
+  const { t } = useTranslation();
   const { getToken } = useAuth();
   const chatMutation = usePracticeChat();
 
@@ -44,11 +46,11 @@ export function PracticeExercise({
     try {
       setSentence(await getPracticeSentence(word.id, await getToken()));
     } catch (err) {
-      setLocalError((err as ApiError).message ?? "Could not load a sentence.");
+      setLocalError((err as ApiError).message ?? t("practice.loadError"));
     } finally {
       setLoadingSentence(false);
     }
-  }, [word.id, getToken]);
+  }, [word.id, getToken, t]);
 
   useEffect(() => {
     void loadSentence();
@@ -69,7 +71,7 @@ export function PracticeExercise({
       await audio.play();
     } catch (err) {
       setPlaying(false);
-      setLocalError((err as ApiError).message ?? "Could not play the audio.");
+      setLocalError((err as ApiError).message ?? t("practice.playError"));
     }
   };
 
@@ -103,13 +105,13 @@ export function PracticeExercise({
   return (
     <div className="flex h-full flex-col gap-3">
       <div className="flex items-center justify-between">
-        <p className="text-base font-medium">AI practice</p>
+        <p className="text-base font-medium">{t("practice.title")}</p>
       </div>
 
       <div className="space-y-2 rounded-lg border bg-muted/40 p-3">
         <div className="flex items-center justify-between">
           <p className="text-sm font-medium text-muted-foreground">
-            Oración de ejemplo
+            {t("practice.exampleSentence")}
           </p>
           <Button
             variant="outline"
@@ -117,11 +119,13 @@ export function PracticeExercise({
             onClick={play}
             disabled={playing || !sentence}
           >
-            {playing ? "Playing…" : "🔊 Escuchar"}
+            {playing ? t("practice.playing") : t("practice.listen")}
           </Button>
         </div>
         {loadingSentence ? (
-          <p className="text-base text-muted-foreground">Generando…</p>
+          <p className="text-base text-muted-foreground">
+            {t("practice.generating")}
+          </p>
         ) : sentence ? (
           <>
             <p className="text-base font-medium">{sentence.text}</p>
@@ -131,7 +135,7 @@ export function PracticeExercise({
           </>
         ) : (
           <p className="text-base text-destructive">
-            No se pudo generar la oración.
+            {t("practice.sentenceError")}
           </p>
         )}
       </div>
@@ -146,7 +150,9 @@ export function PracticeExercise({
           />
         ))}
         {chatMutation.isPending && (
-          <p className="text-sm text-muted-foreground">Tutor is typing…</p>
+          <p className="text-sm text-muted-foreground">
+            {t("practice.tutorTyping")}
+          </p>
         )}
       </div>
 
@@ -165,15 +171,15 @@ export function PracticeExercise({
 
       {passed ? (
         <div className="flex items-center gap-2">
-          <Badge variant="default">✅ ¡Dominada en contexto!</Badge>
+          <Badge variant="default">{t("practice.masteredContext")}</Badge>
           <Button className="ml-auto" onClick={onDone}>
-            Done
+            {t("common.done")}
           </Button>
         </div>
       ) : (
         <div className="space-y-2">
           <p className="text-base font-medium">
-            Escribe tu propia oración usando “{word.term}”.
+            {t("practice.writeOwn", { term: word.term })}
           </p>
           <div className="flex gap-2">
             <Input
@@ -182,14 +188,14 @@ export function PracticeExercise({
               value={input}
               onChange={(e) => setInput(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && send()}
-              placeholder="Write your sentence…"
+              placeholder={t("practice.writePlaceholder")}
             />
             <Button
               size="sm"
               onClick={() => send()}
               disabled={chatMutation.isPending || !input.trim()}
             >
-              Check
+              {t("common.check")}
             </Button>
           </div>
         </div>

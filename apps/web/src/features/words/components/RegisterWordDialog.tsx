@@ -8,6 +8,7 @@ import {
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
+import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -42,6 +43,7 @@ export function RegisterWordDialog({
   isSubmitting: boolean;
   error?: string | null;
 }) {
+  const { t } = useTranslation();
   const {
     register,
     handleSubmit,
@@ -117,9 +119,7 @@ export function RegisterWordDialog({
       }
       return res.explanation;
     } catch (err) {
-      setCompleteError(
-        (err as ApiError).message ?? "No se pudo completar la palabra.",
-      );
+      setCompleteError((err as ApiError).message ?? t("words.completeError"));
       return null;
     } finally {
       setCompleting(false);
@@ -138,20 +138,20 @@ export function RegisterWordDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogTrigger asChild>
-        <Button>Agregar palabra</Button>
+        <Button>{t("words.addWord")}</Button>
       </DialogTrigger>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Registrar una palabra</DialogTitle>
+          <DialogTitle>{t("words.registerTitle")}</DialogTitle>
           <DialogDescription>
-            Se guardará en tu lista personal, visible solo para ti.
+            {t("words.registerDescription")}
           </DialogDescription>
         </DialogHeader>
 
         <form onSubmit={submit} className="space-y-3">
           <div className="space-y-1">
             <label htmlFor="word-term" className="text-sm font-medium">
-              Palabra o expresión
+              {t("words.termLabel")}
             </label>
             <Input id="word-term" placeholder="give up" {...register("term")} />
             {errors.term && (
@@ -165,7 +165,7 @@ export function RegisterWordDialog({
                 onClick={() => void completeWithAI()}
                 disabled={completing || noTerm}
               >
-                {completing ? "Completando…" : "✨ Completar con IA"}
+                {completing ? t("words.completing") : t("words.completeWithAI")}
               </Button>
               <Button
                 type="button"
@@ -174,7 +174,7 @@ export function RegisterWordDialog({
                 onClick={() => void seeDetails()}
                 disabled={completing || noTerm}
               >
-                Ver detalles
+                {t("words.seeDetails")}
               </Button>
             </div>
             {completeError && (
@@ -184,7 +184,7 @@ export function RegisterWordDialog({
 
           <div className="space-y-1">
             <label htmlFor="word-translation" className="text-sm font-medium">
-              Traducción
+              {t("words.translationLabel")}
             </label>
             <Input
               id="word-translation"
@@ -200,7 +200,7 @@ export function RegisterWordDialog({
 
           <div className="space-y-1">
             <label htmlFor="word-phonetic" className="text-sm font-medium">
-              Fonética (opcional)
+              {t("words.phoneticLabel")}
             </label>
             <Input
               id="word-phonetic"
@@ -211,14 +211,14 @@ export function RegisterWordDialog({
 
           <div className="space-y-1">
             <label htmlFor="word-category" className="text-sm font-medium">
-              Categoría (opcional)
+              {t("words.categoryOptionLabel")}
             </label>
             <select
               id="word-category"
               {...register("categoryId")}
               className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm shadow-xs"
             >
-              <option value="">Sin categoría</option>
+              <option value="">{t("words.noCategory")}</option>
               {categories.map((category) => (
                 <option key={category.id} value={category.id}>
                   {category.name}
@@ -232,7 +232,7 @@ export function RegisterWordDialog({
             )}
             {suggestedCategory && (
               <p className="text-sm text-muted-foreground">
-                Categoría nueva sugerida: {suggestedCategory}
+                {t("words.suggestedCategory", { name: suggestedCategory })}
               </p>
             )}
           </div>
@@ -241,7 +241,7 @@ export function RegisterWordDialog({
 
           <DialogFooter>
             <Button type="submit" disabled={isSubmitting}>
-              {isSubmitting ? "Guardando…" : "Guardar palabra"}
+              {isSubmitting ? t("common.saving") : t("words.saveWord")}
             </Button>
           </DialogFooter>
         </form>
@@ -250,10 +250,10 @@ export function RegisterWordDialog({
           <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-lg">
             <DialogHeader>
               <DialogTitle>
-                {termValue.trim() || "Detalles de la palabra"}
+                {termValue.trim() || t("words.wordDetails")}
               </DialogTitle>
               <DialogDescription>
-                Explicación de la palabra generada por IA.
+                {t("words.wordDetailsDescription")}
               </DialogDescription>
             </DialogHeader>
             {explanation && <WordExplanationBlock explanation={explanation} />}

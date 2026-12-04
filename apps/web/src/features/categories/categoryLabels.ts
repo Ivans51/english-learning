@@ -1,21 +1,19 @@
 import type { Category } from "@english-learning/shared";
+import i18n from "@/i18n";
 
 /**
- * The catalog ships with English category names in the DB. The UI is in Spanish,
- * so map the known slugs to Spanish labels and fall back to the stored name for
- * anything new (e.g. a category the AI suggested).
+ * The catalog ships with English category names in the DB. Map the known slugs
+ * to localized labels and fall back to the stored name for anything new (e.g. a
+ * category the AI suggested).
+ *
+ * Reads from the i18n singleton so it stays in sync with the active language;
+ * components that call this also subscribe to language changes via
+ * `useTranslation`, so they re-render with the new label.
  */
-const SPANISH_LABELS: Record<string, string> = {
-  numbers: "Números",
-  "essential-verbs": "Verbos esenciales",
-  "phrasal-verbs": "Phrasal verbs",
-  animals: "Animales",
-  "fruits-vegetables": "Frutas y verduras",
-  "daily-expressions": "Expresiones diarias",
-};
-
 export function categoryLabel(
   category: Pick<Category, "slug" | "name">,
 ): string {
-  return SPANISH_LABELS[category.slug] ?? category.name;
+  return i18n.t(`categories.${category.slug}`, {
+    defaultValue: category.name,
+  });
 }
