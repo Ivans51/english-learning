@@ -19,7 +19,7 @@ export default function WordsPage() {
   const [category, setCategory] = useState("");
   const [q, setQ] = useState("");
   const [scope, setScope] = useState<Scope>("all");
-  const [hideTranslation, setHideTranslation] = useState(false);
+  const [hideTranslation, setHideTranslation] = useState(true);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [studyWordId, setStudyWordId] = useState<string | null>(null);
   const [practiceWordId, setPracticeWordId] = useState<string | null>(null);
