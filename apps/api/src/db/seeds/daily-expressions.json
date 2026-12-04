@@ -1,85 +1,85 @@
 [
   {
     "term": "never mind",
-    "translation": "no importa / olvídalo",
-    "phonetic": "/ˈnev.ər maɪnd/",
+    "translation": "used to say something is not important or to dismiss a previous statement",
+    "phonetic": "/ˈnevər maɪnd/",
     "level": "A2",
     "sortOrder": 1
   },
   {
     "term": "by the way",
-    "translation": "por cierto / a propósito",
+    "translation": "used to introduce a new topic in conversation",
     "phonetic": "/baɪ ðə weɪ/",
     "level": "A2",
     "sortOrder": 2
   },
   {
     "term": "sounds good",
-    "translation": "suena bien / me parece bien",
+    "translation": "used to express agreement or approval of a suggestion",
     "phonetic": "/saʊndz ɡʊd/",
     "level": "A1",
     "sortOrder": 3
   },
   {
     "term": "no worries",
-    "translation": "no te preocupes",
-    "phonetic": "/noʊ ˈwɜːr.iz/",
+    "translation": "used to say something is not a problem; you're welcome",
+    "phonetic": "/noʊ ˈwɜːriz/",
     "level": "A1",
     "sortOrder": 4
   },
   {
     "term": "excuse me",
-    "translation": "disculpe / permiso",
+    "translation": "used to get attention, apologize, or ask someone to move",
     "phonetic": "/ɪkˈskjuːz miː/",
     "level": "A1",
     "sortOrder": 5
   },
   {
     "term": "thank you",
-    "translation": "gracias",
+    "translation": "an expression of gratitude",
     "phonetic": "/θæŋk juː/",
     "level": "A1",
     "sortOrder": 6
   },
   {
     "term": "you're welcome",
-    "translation": "de nada",
-    "phonetic": "/jʊr ˈwel.kəm/",
+    "translation": "a polite response to 'thank you'",
+    "phonetic": "/jʊr ˈwelkəm/",
     "level": "A1",
     "sortOrder": 7
   },
   {
     "term": "see you later",
-    "translation": "hasta luego",
-    "phonetic": "/siː juː ˈleɪ.tər/",
+    "translation": "a casual way to say goodbye",
+    "phonetic": "/siː juː ˈleɪtər/",
     "level": "A1",
     "sortOrder": 8
   },
   {
     "term": "how are you",
-    "translation": "¿cómo estás?",
+    "translation": "a greeting asking about someone's well-being",
     "phonetic": "/haʊ ɑːr juː/",
     "level": "A1",
     "sortOrder": 9
   },
   {
     "term": "what's up",
-    "translation": "¿qué tal? / ¿qué pasa?",
+    "translation": "an informal greeting asking how someone is or what is happening",
     "phonetic": "/wʌts ʌp/",
     "level": "A1",
     "sortOrder": 10
   },
   {
     "term": "have a good day",
-    "translation": "que tengas un buen día",
+    "translation": "a polite farewell wishing someone a pleasant day",
     "phonetic": "/hæv ə ɡʊd deɪ/",
     "level": "A1",
     "sortOrder": 11
   },
   {
     "term": "take care",
-    "translation": "cuídate",
-    "phonetic": "/teɪk keər/",
+    "translation": "a farewell expression meaning 'be careful' or 'look after yourself'",
+    "phonetic": "/teɪk ker/",
     "level": "A1",
     "sortOrder": 12
   }

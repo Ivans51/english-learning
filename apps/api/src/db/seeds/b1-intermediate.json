@@ -1,0 +1,352 @@
+[
+  {
+    "term": "opinion",
+    "translation": "a view or judgment not necessarily based on fact",
+    "phonetic": "/əˈpɪnjən/",
+    "level": "B1",
+    "sortOrder": 1
+  },
+  {
+    "term": "agree",
+    "translation": "to have the same opinion as someone else",
+    "phonetic": "/əˈɡriː/",
+    "level": "B1",
+    "sortOrder": 2
+  },
+  {
+    "term": "disagree",
+    "translation": "to have a different opinion from someone else",
+    "phonetic": "/ˌdɪsəˈɡriː/",
+    "level": "B1",
+    "sortOrder": 3
+  },
+  {
+    "term": "discuss",
+    "translation": "to talk about something with someone",
+    "phonetic": "/dɪˈskʌs/",
+    "level": "B1",
+    "sortOrder": 4
+  },
+  {
+    "term": "argue",
+    "translation": "to give reasons for or against something",
+    "phonetic": "/ˈɑːrɡjuː/",
+    "level": "B1",
+    "sortOrder": 5
+  },
+  {
+    "term": "suggest",
+    "translation": "to put forward an idea for consideration",
+    "phonetic": "/səˈdʒest/",
+    "level": "B1",
+    "sortOrder": 6
+  },
+  {
+    "term": "recommend",
+    "translation": "to advise someone to do something",
+    "phonetic": "/ˌrekəˈmend/",
+    "level": "B1",
+    "sortOrder": 7
+  },
+  {
+    "term": "decide",
+    "translation": "to make a choice after thinking",
+    "phonetic": "/dɪˈsaɪd/",
+    "level": "B1",
+    "sortOrder": 8
+  },
+  {
+    "term": "choose",
+    "translation": "to pick one thing from several options",
+    "phonetic": "/tʃuːz/",
+    "level": "B1",
+    "sortOrder": 9
+  },
+  {
+    "term": "prefer",
+    "translation": "to like one thing more than another",
+    "phonetic": "/prɪˈfɜːr/",
+    "level": "B1",
+    "sortOrder": 10
+  },
+  {
+    "term": "plan",
+    "translation": "a detailed proposal for doing something",
+    "phonetic": "/plæn/",
+    "level": "B1",
+    "sortOrder": 11
+  },
+  {
+    "term": "arrange",
+    "translation": "to organize or put in order",
+    "phonetic": "/əˈreɪndʒ/",
+    "level": "B1",
+    "sortOrder": 12
+  },
+  {
+    "term": "organize",
+    "translation": "to arrange systematically",
+    "phonetic": "/ˈɔːrɡənaɪz/",
+    "level": "B1",
+    "sortOrder": 13
+  },
+  {
+    "term": "schedule",
+    "translation": "a plan for when things will happen",
+    "phonetic": "/ˈskedʒuːl/",
+    "level": "B1",
+    "sortOrder": 14
+  },
+  {
+    "term": "appointment",
+    "translation": "a formal arrangement to meet someone",
+    "phonetic": "/əˈpɔɪntmənt/",
+    "level": "B1",
+    "sortOrder": 15
+  },
+  {
+    "term": "deadline",
+    "translation": "the latest time by which something must be done",
+    "phonetic": "/ˈdedlaɪn/",
+    "level": "B1",
+    "sortOrder": 16
+  },
+  {
+    "term": "experience",
+    "translation": "knowledge or skill gained over time",
+    "phonetic": "/ɪkˈspɪriəns/",
+    "level": "B1",
+    "sortOrder": 17
+  },
+  {
+    "term": "skill",
+    "translation": "the ability to do something well",
+    "phonetic": "/skɪl/",
+    "level": "B1",
+    "sortOrder": 18
+  },
+  {
+    "term": "ability",
+    "translation": "the power or capacity to do something",
+    "phonetic": "/əˈbɪləti/",
+    "level": "B1",
+    "sortOrder": 19
+  },
+  {
+    "term": "talent",
+    "translation": "a natural aptitude or skill",
+    "phonetic": "/ˈtælənt/",
+    "level": "B1",
+    "sortOrder": 20
+  },
+  {
+    "term": "practice",
+    "translation": "repeated exercise to improve a skill",
+    "phonetic": "/ˈpræktɪs/",
+    "level": "B1",
+    "sortOrder": 21
+  },
+  {
+    "term": "improve",
+    "translation": "to make or become better",
+    "phonetic": "/ɪmˈpruːv/",
+    "level": "B1",
+    "sortOrder": 22
+  },
+  {
+    "term": "learn",
+    "translation": "to gain knowledge or skill by study",
+    "phonetic": "/lɜːrn/",
+    "level": "B1",
+    "sortOrder": 23
+  },
+  {
+    "term": "study",
+    "translation": "to devote time to learning a subject",
+    "phonetic": "/ˈstʌdi/",
+    "level": "B1",
+    "sortOrder": 24
+  },
+  {
+    "term": "understand",
+    "translation": "to know the meaning of something",
+    "phonetic": "/ˌʌndərˈstænd/",
+    "level": "B1",
+    "sortOrder": 25
+  },
+  {
+    "term": "explain",
+    "translation": "to make something clear to someone",
+    "phonetic": "/ɪkˈspleɪn/",
+    "level": "B1",
+    "sortOrder": 26
+  },
+  {
+    "term": "describe",
+    "translation": "to give a detailed account in words",
+    "phonetic": "/dɪˈskraɪb/",
+    "level": "B1",
+    "sortOrder": 27
+  },
+  {
+    "term": "compare",
+    "translation": "to examine similarities and differences",
+    "phonetic": "/kəmˈper/",
+    "level": "B1",
+    "sortOrder": 28
+  },
+  {
+    "term": "contrast",
+    "translation": "to compare in order to show differences",
+    "phonetic": "/kənˈtræst/",
+    "level": "B1",
+    "sortOrder": 29
+  },
+  {
+    "term": "example",
+    "translation": "a thing used to illustrate a rule",
+    "phonetic": "/ɪɡˈzæmpəl/",
+    "level": "B1",
+    "sortOrder": 30
+  },
+  {
+    "term": "reason",
+    "translation": "a cause or explanation for something",
+    "phonetic": "/ˈriːzən/",
+    "level": "B1",
+    "sortOrder": 31
+  },
+  {
+    "term": "cause",
+    "translation": "something that produces an effect",
+    "phonetic": "/kɔːz/",
+    "level": "B1",
+    "sortOrder": 32
+  },
+  {
+    "term": "effect",
+    "translation": "a change that results from an action",
+    "phonetic": "/ɪˈfekt/",
+    "level": "B1",
+    "sortOrder": 33
+  },
+  {
+    "term": "result",
+    "translation": "the outcome of an action or process",
+    "phonetic": "/rɪˈzʌlt/",
+    "level": "B1",
+    "sortOrder": 34
+  },
+  {
+    "term": "problem",
+    "translation": "a matter that is difficult to deal with",
+    "phonetic": "/ˈprɒbləm/",
+    "level": "B1",
+    "sortOrder": 35
+  },
+  {
+    "term": "solution",
+    "translation": "a means of solving a problem",
+    "phonetic": "/səˈluːʃən/",
+    "level": "B1",
+    "sortOrder": 36
+  },
+  {
+    "term": "difficulty",
+    "translation": "the state of being hard to do or understand",
+    "phonetic": "/ˈdɪfɪkəlti/",
+    "level": "B1",
+    "sortOrder": 37
+  },
+  {
+    "term": "challenge",
+    "translation": "a task that tests someone's abilities",
+    "phonetic": "/ˈtʃælɪndʒ/",
+    "level": "B1",
+    "sortOrder": 38
+  },
+  {
+    "term": "succeed",
+    "translation": "to achieve a desired aim or result",
+    "phonetic": "/səkˈsiːd/",
+    "level": "B1",
+    "sortOrder": 39
+  },
+  {
+    "term": "fail",
+    "translation": "to be unsuccessful in achieving a goal",
+    "phonetic": "/feɪl/",
+    "level": "B1",
+    "sortOrder": 40
+  },
+  {
+    "term": "attempt",
+    "translation": "an effort to do something difficult",
+    "phonetic": "/əˈtempt/",
+    "level": "B1",
+    "sortOrder": 41
+  },
+  {
+    "term": "effort",
+    "translation": "a vigorous or determined attempt",
+    "phonetic": "/ˈefərt/",
+    "level": "B1",
+    "sortOrder": 42
+  },
+  {
+    "term": "progress",
+    "translation": "forward movement toward a goal",
+    "phonetic": "/ˈprɒɡres/",
+    "level": "B1",
+    "sortOrder": 43
+  },
+  {
+    "term": "achieve",
+    "translation": "to successfully reach a goal",
+    "phonetic": "/əˈtʃiːv/",
+    "level": "B1",
+    "sortOrder": 44
+  },
+  {
+    "term": "goal",
+    "translation": "an aim or desired result",
+    "phonetic": "/ɡoʊl/",
+    "level": "B1",
+    "sortOrder": 45
+  },
+  {
+    "term": "target",
+    "translation": "a specific objective or result to achieve",
+    "phonetic": "/ˈtɑːrɡɪt/",
+    "level": "B1",
+    "sortOrder": 46
+  },
+  {
+    "term": "purpose",
+    "translation": "the reason for which something is done",
+    "phonetic": "/ˈpɜːrpəs/",
+    "level": "B1",
+    "sortOrder": 47
+  },
+  {
+    "term": "meaning",
+    "translation": "what is intended or expressed by something",
+    "phonetic": "/ˈmiːnɪŋ/",
+    "level": "B1",
+    "sortOrder": 48
+  },
+  {
+    "term": "importance",
+    "translation": "the state of being of great significance",
+    "phonetic": "/ɪmˈpɔːrtəns/",
+    "level": "B1",
+    "sortOrder": 49
+  },
+  {
+    "term": "necessary",
+    "translation": "needed to be done, achieved, or present",
+    "phonetic": "/ˈnesəsəri/",
+    "level": "B1",
+    "sortOrder": 50
+  }
+]

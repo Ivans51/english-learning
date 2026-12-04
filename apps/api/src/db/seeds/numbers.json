@@ -1,92 +1,92 @@
 [
   {
     "term": "one",
-    "translation": "uno",
+    "translation": "the number 1",
     "phonetic": "/wʌn/",
     "level": "A1",
     "sortOrder": 1
   },
   {
     "term": "two",
-    "translation": "dos",
+    "translation": "the number 2",
     "phonetic": "/tuː/",
     "level": "A1",
     "sortOrder": 2
   },
   {
     "term": "three",
-    "translation": "tres",
+    "translation": "the number 3",
     "phonetic": "/θriː/",
     "level": "A1",
     "sortOrder": 3
   },
   {
     "term": "four",
-    "translation": "cuatro",
+    "translation": "the number 4",
     "phonetic": "/fɔːr/",
     "level": "A1",
     "sortOrder": 4
   },
   {
     "term": "five",
-    "translation": "cinco",
+    "translation": "the number 5",
     "phonetic": "/faɪv/",
     "level": "A1",
     "sortOrder": 5
   },
   {
     "term": "six",
-    "translation": "seis",
+    "translation": "the number 6",
     "phonetic": "/sɪks/",
     "level": "A1",
     "sortOrder": 6
   },
   {
     "term": "seven",
-    "translation": "siete",
-    "phonetic": "/ˈsev.ən/",
+    "translation": "the number 7",
+    "phonetic": "/ˈsevən/",
     "level": "A1",
     "sortOrder": 7
   },
   {
     "term": "eight",
-    "translation": "ocho",
+    "translation": "the number 8",
     "phonetic": "/eɪt/",
     "level": "A1",
     "sortOrder": 8
   },
   {
     "term": "nine",
-    "translation": "nueve",
+    "translation": "the number 9",
     "phonetic": "/naɪn/",
     "level": "A1",
     "sortOrder": 9
   },
   {
     "term": "ten",
-    "translation": "diez",
+    "translation": "the number 10",
     "phonetic": "/ten/",
     "level": "A1",
     "sortOrder": 10
   },
   {
     "term": "twenty",
-    "translation": "veinte",
-    "phonetic": "/ˈtwen.ti/",
+    "translation": "the number 20",
+    "phonetic": "/ˈtwenti/",
     "level": "A1",
     "sortOrder": 11
   },
   {
     "term": "hundred",
-    "translation": "cien / cientos",
-    "phonetic": "/ˈhʌn.drəd/",
+    "translation": "the number 100",
+    "phonetic": "/ˈhʌndrəd/",
     "level": "A1",
     "sortOrder": 12
   },
   {
     "term": "thousand",
-    "translation": "mil",
-    "phonetic": "/ˈθaʊ.zənd/",
+    "translation": "the number 1,000",
+    "phonetic": "/ˈθaʊzənd/",
     "level": "A2",
     "sortOrder": 13
   }

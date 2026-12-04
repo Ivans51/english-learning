@@ -64,6 +64,8 @@
   "words": {
     "title": "Words",
     "subtitle": "Catalog words and the ones you registered.",
+    "count": "{{count}} word",
+    "count_plural": "{{count}} words",
     "loadError": "Could not load the words.",
     "loading": "Loading words…",
     "empty": "No words match this filter — try another or register one.",

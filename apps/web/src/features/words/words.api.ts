@@ -8,13 +8,14 @@ import type {
   ProgressCheckInput,
   Word,
   WordsQuery,
+  WordsResponse,
 } from "@english-learning/shared";
 import { apiFetch } from "@/lib/api";
 
 export async function getWords(
   query: Partial<WordsQuery>,
   token: string | null,
-): Promise<Word[]> {
+): Promise<WordsResponse> {
   const params = new URLSearchParams();
   if (query.category) params.set("category", query.category);
   if (query.q) params.set("q", query.q);
@@ -24,7 +25,7 @@ export async function getWords(
   const qs = params.toString();
 
   const res = await apiFetch(`/api/words${qs ? `?${qs}` : ""}`, token);
-  return (await res.json()) as Word[];
+  return (await res.json()) as WordsResponse;
 }
 
 /** "Registrar palabras" — the word becomes owned by the student. */

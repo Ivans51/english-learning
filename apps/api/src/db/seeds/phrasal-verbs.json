@@ -1,112 +1,728 @@
 [
   {
     "term": "give up",
-    "translation": "rendirse / dejar de intentarlo",
+    "translation": "to stop trying to do something; to quit",
     "phonetic": "/ɡɪv ʌp/",
     "level": "B1",
     "sortOrder": 1,
     "aiExplanation": {
-      "definition": "Dejar de intentar algo; renunciar.",
+      "definition": "To stop making an effort; to admit defeat.",
       "partOfSpeech": "phrasal verb",
       "examples": [
         {
           "en": "Don't give up — you're almost there.",
-          "es": "No lo des por perdido, ya casi lo tienes.",
-          "note": "Se anima a alguien que está a punto de abandonar."
+          "es": "No te rindas, casi lo logras.",
+          "note": "Used to encourage someone not to quit."
         }
       ],
-      "usageNotes": ["Con verbos: give up + -ing."],
-      "commonMistakes": ["'Give up' no significa 'give in'."]
+      "usageNotes": ["Followed by -ing form: give up smoking"],
+      "commonMistakes": ["Not to be confused with 'give in' (yield to pressure)"]
     }
   },
   {
     "term": "look after",
-    "translation": "cuidar de",
-    "phonetic": "/lʊk ˈɑːftə/",
+    "translation": "to take care of someone or something",
+    "phonetic": "/lʊk ˈæftər/",
     "level": "B1",
     "sortOrder": 2,
     "aiExplanation": {
-      "definition": "Encargarse de alguien o algo; cuidar.",
+      "definition": "To be responsible for someone or something; to care for.",
       "partOfSpeech": "phrasal verb",
       "examples": [
         {
-          "en": "Can you look after my dog this weekend?",
-          "es": "¿Puedes cuidar a mi perro este fin de semana?",
-          "note": "Se usa para pedir un favor."
+          "en": "Can you look after my cat this weekend?",
+          "es": "¿Puedes cuidar a mi gato este fin de semana?",
+          "note": "Used when asking someone to care for something."
         }
       ],
-      "usageNotes": ["Inseparable: se dice 'look after the kids'."],
-      "commonMistakes": ["No es 'look for' (buscar)."]
+      "usageNotes": ["Inseparable: always 'look after someone', never 'look someone after'"],
+      "commonMistakes": ["Different from 'look for' (search)"]
     }
   },
   {
     "term": "hang out",
-    "translation": "pasar el rato, quedar",
+    "translation": "to spend time relaxing or socializing",
     "phonetic": "/hæŋ aʊt/",
     "level": "B1",
     "sortOrder": 3
   },
   {
     "term": "look for",
-    "translation": "buscar",
+    "translation": "to search for something or someone",
     "phonetic": "/lʊk fɔːr/",
     "level": "A2",
     "sortOrder": 4
   },
   {
     "term": "wake up",
-    "translation": "despertarse",
+    "translation": "to stop sleeping; to become awake",
     "phonetic": "/weɪk ʌp/",
     "level": "A1",
     "sortOrder": 5
   },
   {
     "term": "turn on",
-    "translation": "encender",
+    "translation": "to activate a device or appliance",
     "phonetic": "/tɜːrn ɒn/",
     "level": "A1",
     "sortOrder": 6
   },
   {
     "term": "turn off",
-    "translation": "apagar",
+    "translation": "to deactivate a device or appliance",
     "phonetic": "/tɜːrn ɒf/",
     "level": "A1",
     "sortOrder": 7
   },
   {
     "term": "give in",
-    "translation": "ceder ante la presión",
+    "translation": "to yield to pressure or demands; to surrender",
     "phonetic": "/ɡɪv ɪn/",
     "level": "B2",
     "sortOrder": 8
   },
   {
     "term": "look up",
-    "translation": "buscar (en diccionario)",
+    "translation": "to search for information in a reference source",
     "phonetic": "/lʊk ʌp/",
     "level": "B1",
     "sortOrder": 9
   },
   {
     "term": "put off",
-    "translation": "posponer",
+    "translation": "to postpone or delay something",
     "phonetic": "/pʊt ɒf/",
     "level": "B1",
     "sortOrder": 10
   },
   {
     "term": "find out",
-    "translation": "descubrir / averiguar",
+    "translation": "to discover or learn information",
     "phonetic": "/faɪnd aʊt/",
     "level": "B1",
     "sortOrder": 11
   },
   {
     "term": "carry on",
-    "translation": "continuar",
-    "phonetic": "/ˈkær.i ɒn/",
+    "translation": "to continue doing something",
+    "phonetic": "/ˈkæri ɒn/",
     "level": "B1",
     "sortOrder": 12
+  },
+  {
+    "term": "get up",
+    "translation": "to rise from bed after sleeping",
+    "phonetic": "/ɡet ʌp/",
+    "level": "A1",
+    "sortOrder": 13
+  },
+  {
+    "term": "go on",
+    "translation": "to continue; to happen",
+    "phonetic": "/ɡoʊ ɒn/",
+    "level": "A2",
+    "sortOrder": 14
+  },
+  {
+    "term": "pick up",
+    "translation": "to lift something; to collect someone; to learn casually",
+    "phonetic": "/pɪk ʌp/",
+    "level": "A2",
+    "sortOrder": 15
+  },
+  {
+    "term": "put on",
+    "translation": "to dress oneself in clothing; to apply",
+    "phonetic": "/pʊt ɒn/",
+    "level": "A1",
+    "sortOrder": 16
+  },
+  {
+    "term": "take off",
+    "translation": "to remove clothing; to leave the ground (plane); to become successful",
+    "phonetic": "/teɪk ɒf/",
+    "level": "A2",
+    "sortOrder": 17
+  },
+  {
+    "term": "break down",
+    "translation": "to stop working (machine); to become upset; to analyze",
+    "phonetic": "/breɪk daʊn/",
+    "level": "B1",
+    "sortOrder": 18
+  },
+  {
+    "term": "bring up",
+    "translation": "to mention a topic; to raise a child",
+    "phonetic": "/brɪŋ ʌp/",
+    "level": "B1",
+    "sortOrder": 19
+  },
+  {
+    "term": "call off",
+    "translation": "to cancel an event or activity",
+    "phonetic": "/kɔːl ɒf/",
+    "level": "B1",
+    "sortOrder": 20
+  },
+  {
+    "term": "calm down",
+    "translation": "to become calm; to relax",
+    "phonetic": "/kɑːm daʊn/",
+    "level": "A2",
+    "sortOrder": 21
+  },
+  {
+    "term": "catch up",
+    "translation": "to reach the same level; to talk after not seeing someone",
+    "phonetic": "/kætʃ ʌp/",
+    "level": "B1",
+    "sortOrder": 22
+  },
+  {
+    "term": "check in",
+    "translation": "to register at a hotel/airport; to report one's presence",
+    "phonetic": "/tʃek ɪn/",
+    "level": "A2",
+    "sortOrder": 23
+  },
+  {
+    "term": "check out",
+    "translation": "to leave a hotel; to examine something; to pay for goods",
+    "phonetic": "/tʃek aʊt/",
+    "level": "A2",
+    "sortOrder": 24
+  },
+  {
+    "term": "come across",
+    "translation": "to find by chance; to seem/appear",
+    "phonetic": "/kʌm əˈkrɒs/",
+    "level": "B1",
+    "sortOrder": 25
+  },
+  {
+    "term": "come back",
+    "translation": "to return to a place",
+    "phonetic": "/kʌm bæk/",
+    "level": "A1",
+    "sortOrder": 26
+  },
+  {
+    "term": "come in",
+    "translation": "to enter a place",
+    "phonetic": "/kʌm ɪn/",
+    "level": "A1",
+    "sortOrder": 27
+  },
+  {
+    "term": "come out",
+    "translation": "to leave a place; to be published/released; to become known",
+    "phonetic": "/kʌm aʊt/",
+    "level": "A2",
+    "sortOrder": 28
+  },
+  {
+    "term": "come up",
+    "translation": "to approach; to be mentioned; to arise (problem)",
+    "phonetic": "/kʌm ʌp/",
+    "level": "B1",
+    "sortOrder": 29
+  },
+  {
+    "term": "cut down",
+    "translation": "to reduce consumption; to fell a tree",
+    "phonetic": "/kʌt daʊn/",
+    "level": "B1",
+    "sortOrder": 30
+  },
+  {
+    "term": "cut off",
+    "translation": "to disconnect; to isolate; to stop supply",
+    "phonetic": "/kʌt ɒf/",
+    "level": "B1",
+    "sortOrder": 31
+  },
+  {
+    "term": "do over",
+    "translation": "to do something again from the beginning",
+    "phonetic": "/duː ˈoʊvər/",
+    "level": "B1",
+    "sortOrder": 32
+  },
+  {
+    "term": "dress up",
+    "translation": "to wear formal or fancy clothes",
+    "phonetic": "/dres ʌp/",
+    "level": "A2",
+    "sortOrder": 33
+  },
+  {
+    "term": "drop off",
+    "translation": "to deliver someone/something; to fall asleep",
+    "phonetic": "/drɒp ɒf/",
+    "level": "A2",
+    "sortOrder": 34
+  },
+  {
+    "term": "drop out",
+    "translation": "to quit school or a course",
+    "phonetic": "/drɒp aʊt/",
+    "level": "B1",
+    "sortOrder": 35
+  },
+  {
+    "term": "end up",
+    "translation": "to finally be in a place or situation",
+    "phonetic": "/end ʌp/",
+    "level": "B1",
+    "sortOrder": 36
+  },
+  {
+    "term": "fall down",
+    "translation": "to drop to the ground",
+    "phonetic": "/fɔːl daʊn/",
+    "level": "A1",
+    "sortOrder": 37
+  },
+  {
+    "term": "fall out",
+    "translation": "to have an argument and stop being friends",
+    "phonetic": "/fɔːl aʊt/",
+    "level": "B1",
+    "sortOrder": 38
+  },
+  {
+    "term": "figure out",
+    "translation": "to understand or solve something",
+    "phonetic": "/ˈfɪɡər aʊt/",
+    "level": "B1",
+    "sortOrder": 39
+  },
+  {
+    "term": "fill in",
+    "translation": "to complete a form; to substitute for someone",
+    "phonetic": "/fɪl ɪn/",
+    "level": "A2",
+    "sortOrder": 40
+  },
+  {
+    "term": "fill out",
+    "translation": "to complete a form (US); to become heavier",
+    "phonetic": "/fɪl aʊt/",
+    "level": "A2",
+    "sortOrder": 41
+  },
+  {
+    "term": "find out",
+    "translation": "to discover information",
+    "phonetic": "/faɪnd aʊt/",
+    "level": "B1",
+    "sortOrder": 42
+  },
+  {
+    "term": "get along",
+    "translation": "to have a good relationship",
+    "phonetic": "/ɡet əˈlɒŋ/",
+    "level": "A2",
+    "sortOrder": 43
+  },
+  {
+    "term": "get around",
+    "translation": "to travel; to avoid something",
+    "phonetic": "/ɡet əˈraʊnd/",
+    "level": "B1",
+    "sortOrder": 44
+  },
+  {
+    "term": "get away",
+    "translation": "to escape; to go on vacation",
+    "phonetic": "/ɡet əˈweɪ/",
+    "level": "A2",
+    "sortOrder": 45
+  },
+  {
+    "term": "get back",
+    "translation": "to return; to recover something",
+    "phonetic": "/ɡet bæk/",
+    "level": "A2",
+    "sortOrder": 46
+  },
+  {
+    "term": "get by",
+    "translation": "to manage with difficulty; to survive",
+    "phonetic": "/ɡet baɪ/",
+    "level": "B1",
+    "sortOrder": 47
+  },
+  {
+    "term": "get over",
+    "translation": "to recover from illness or upset",
+    "phonetic": "/ɡet ˈoʊvər/",
+    "level": "B1",
+    "sortOrder": 48
+  },
+  {
+    "term": "get through",
+    "translation": "to finish; to make contact by phone",
+    "phonetic": "/ɡet θruː/",
+    "level": "B1",
+    "sortOrder": 49
+  },
+  {
+    "term": "give away",
+    "translation": "to give something for free; to reveal a secret",
+    "phonetic": "/ɡɪv əˈweɪ/",
+    "level": "A2",
+    "sortOrder": 50
+  },
+  {
+    "term": "give back",
+    "translation": "to return something to its owner",
+    "phonetic": "/ɡɪv bæk/",
+    "level": "A2",
+    "sortOrder": 51
+  },
+  {
+    "term": "go ahead",
+    "translation": "to proceed; to start doing something",
+    "phonetic": "/ɡoʊ əˈhed/",
+    "level": "A2",
+    "sortOrder": 52
+  },
+  {
+    "term": "go around",
+    "translation": "to circulate; to be enough for everyone",
+    "phonetic": "/ɡoʊ əˈraʊnd/",
+    "level": "B1",
+    "sortOrder": 53
+  },
+  {
+    "term": "go away",
+    "translation": "to leave; to disappear",
+    "phonetic": "/ɡoʊ əˈweɪ/",
+    "level": "A1",
+    "sortOrder": 54
+  },
+  {
+    "term": "go back",
+    "translation": "to return",
+    "phonetic": "/ɡoʊ bæk/",
+    "level": "A1",
+    "sortOrder": 55
+  },
+  {
+    "term": "go out",
+    "translation": "to leave home for social activity; to stop burning",
+    "phonetic": "/ɡoʊ aʊt/",
+    "level": "A1",
+    "sortOrder": 56
+  },
+  {
+    "term": "grow up",
+    "translation": "to become an adult; to develop",
+    "phonetic": "/ɡroʊ ʌp/",
+    "level": "A1",
+    "sortOrder": 57
+  },
+  {
+    "term": "hang on",
+    "translation": "to wait; to hold tightly",
+    "phonetic": "/hæŋ ɒn/",
+    "level": "A2",
+    "sortOrder": 58
+  },
+  {
+    "term": "hold on",
+    "translation": "to wait; to hold tightly",
+    "phonetic": "/hoʊld ɒn/",
+    "level": "A2",
+    "sortOrder": 59
+  },
+  {
+    "term": "hurry up",
+    "translation": "to do something faster",
+    "phonetic": "/ˈhʌri ʌp/",
+    "level": "A1",
+    "sortOrder": 60
+  },
+  {
+    "term": "join in",
+    "translation": "to participate in an activity",
+    "phonetic": "/dʒɔɪn ɪn/",
+    "level": "A2",
+    "sortOrder": 61
+  },
+  {
+    "term": "keep on",
+    "translation": "to continue doing something",
+    "phonetic": "/kiːp ɒn/",
+    "level": "A2",
+    "sortOrder": 62
+  },
+  {
+    "term": "let down",
+    "translation": "to disappoint someone",
+    "phonetic": "/let daʊn/",
+    "level": "B1",
+    "sortOrder": 63
+  },
+  {
+    "term": "look around",
+    "translation": "to explore a place; to examine",
+    "phonetic": "/lʊk əˈraʊnd/",
+    "level": "A2",
+    "sortOrder": 64
+  },
+  {
+    "term": "look at",
+    "translation": "to direct one's gaze at something",
+    "phonetic": "/lʊk æt/",
+    "level": "A1",
+    "sortOrder": 65
+  },
+  {
+    "term": "look forward to",
+    "translation": "to anticipate with pleasure",
+    "phonetic": "/lʊk ˈfɔːrwərd tuː/",
+    "level": "B1",
+    "sortOrder": 66
+  },
+  {
+    "term": "look like",
+    "translation": "to resemble in appearance",
+    "phonetic": "/lʊk laɪk/",
+    "level": "A1",
+    "sortOrder": 67
+  },
+  {
+    "term": "look out",
+    "translation": "to be careful; to watch for danger",
+    "phonetic": "/lʊk aʊt/",
+    "level": "A2",
+    "sortOrder": 68
+  },
+  {
+    "term": "make up",
+    "translation": "to invent; to reconcile; to apply cosmetics",
+    "phonetic": "/meɪk ʌp/",
+    "level": "B1",
+    "sortOrder": 69
+  },
+  {
+    "term": "move in",
+    "translation": "to start living in a new home",
+    "phonetic": "/muːv ɪn/",
+    "level": "A2",
+    "sortOrder": 70
+  },
+  {
+    "term": "move out",
+    "translation": "to leave one's home",
+    "phonetic": "/muːv aʊt/",
+    "level": "A2",
+    "sortOrder": 71
+  },
+  {
+    "term": "pass away",
+    "translation": "to die (polite expression)",
+    "phonetic": "/pæs əˈweɪ/",
+    "level": "B1",
+    "sortOrder": 72
+  },
+  {
+    "term": "pass out",
+    "translation": "to faint; to distribute",
+    "phonetic": "/pæs aʊt/",
+    "level": "B1",
+    "sortOrder": 73
+  },
+  {
+    "term": "pay back",
+    "translation": "to return money owed",
+    "phonetic": "/peɪ bæk/",
+    "level": "A2",
+    "sortOrder": 74
+  },
+  {
+    "term": "pick out",
+    "translation": "to choose; to distinguish",
+    "phonetic": "/pɪk aʊt/",
+    "level": "A2",
+    "sortOrder": 75
+  },
+  {
+    "term": "point out",
+    "translation": "to indicate; to draw attention to",
+    "phonetic": "/pɔɪnt aʊt/",
+    "level": "B1",
+    "sortOrder": 76
+  },
+  {
+    "term": "put away",
+    "translation": "to store; to save money",
+    "phonetic": "/pʊt əˈweɪ/",
+    "level": "A2",
+    "sortOrder": 77
+  },
+  {
+    "term": "put down",
+    "translation": "to place on a surface; to insult; to euthanize",
+    "phonetic": "/pʊt daʊn/",
+    "level": "B1",
+    "sortOrder": 78
+  },
+  {
+    "term": "put up",
+    "translation": "to tolerate; to provide accommodation; to build",
+    "phonetic": "/pʊt ʌp/",
+    "level": "B1",
+    "sortOrder": 79
+  },
+  {
+    "term": "put up with",
+    "translation": "to tolerate something unpleasant",
+    "phonetic": "/pʊt ʌp wɪð/",
+    "level": "B1",
+    "sortOrder": 80
+  },
+  {
+    "term": "run into",
+    "translation": "to meet by chance; to collide",
+    "phonetic": "/rʌn ˈɪntuː/",
+    "level": "B1",
+    "sortOrder": 81
+  },
+  {
+    "term": "run out of",
+    "translation": "to have no more of something",
+    "phonetic": "/rʌn aʊt əv/",
+    "level": "A2",
+    "sortOrder": 82
+  },
+  {
+    "term": "set up",
+    "translation": "to establish; to arrange; to frame someone",
+    "phonetic": "/set ʌp/",
+    "level": "B1",
+    "sortOrder": 83
+  },
+  {
+    "term": "show up",
+    "translation": "to arrive; to appear; to embarrass",
+    "phonetic": "/ʃoʊ ʌp/",
+    "level": "A2",
+    "sortOrder": 84
+  },
+  {
+    "term": "shut down",
+    "translation": "to close a business; to turn off computer",
+    "phonetic": "/ʃʌt daʊn/",
+    "level": "A2",
+    "sortOrder": 85
+  },
+  {
+    "term": "sit down",
+    "translation": "to take a seat",
+    "phonetic": "/sɪt daʊn/",
+    "level": "A1",
+    "sortOrder": 86
+  },
+  {
+    "term": "stand up",
+    "translation": "to rise to one's feet; to fail to meet someone",
+    "phonetic": "/stænd ʌp/",
+    "level": "A1",
+    "sortOrder": 87
+  },
+  {
+    "term": "take after",
+    "translation": "to resemble a parent or ancestor",
+    "phonetic": "/teɪk ˈæftər/",
+    "level": "B1",
+    "sortOrder": 88
+  },
+  {
+    "term": "take back",
+    "translation": "to return something; to retract a statement",
+    "phonetic": "/teɪk bæk/",
+    "level": "A2",
+    "sortOrder": 89
+  },
+  {
+    "term": "take care of",
+    "translation": "to look after; to handle a task",
+    "phonetic": "/teɪk ker əv/",
+    "level": "A2",
+    "sortOrder": 90
+  },
+  {
+    "term": "take out",
+    "translation": "to remove; to take someone on a date; to get a loan",
+    "phonetic": "/teɪk aʊt/",
+    "level": "A2",
+    "sortOrder": 91
+  },
+  {
+    "term": "take over",
+    "translation": "to assume control",
+    "phonetic": "/teɪk ˈoʊvər/",
+    "level": "B1",
+    "sortOrder": 92
+  },
+  {
+    "term": "throw away",
+    "translation": "to discard; to waste",
+    "phonetic": "/θroʊ əˈweɪ/",
+    "level": "A2",
+    "sortOrder": 93
+  },
+  {
+    "term": "try on",
+    "translation": "to test clothing for fit",
+    "phonetic": "/traɪ ɒn/",
+    "level": "A1",
+    "sortOrder": 94
+  },
+  {
+    "term": "try out",
+    "translation": "to test something",
+    "phonetic": "/traɪ aʊt/",
+    "level": "A2",
+    "sortOrder": 95
+  },
+  {
+    "term": "turn around",
+    "translation": "to rotate; to improve a situation",
+    "phonetic": "/tɜːrn əˈraʊnd/",
+    "level": "B1",
+    "sortOrder": 96
+  },
+  {
+    "term": "turn down",
+    "translation": "to reject; to lower volume",
+    "phonetic": "/tɜːrn daʊn/",
+    "level": "A2",
+    "sortOrder": 97
+  },
+  {
+    "term": "turn up",
+    "translation": "to arrive; to increase volume; to be found",
+    "phonetic": "/tɜːrn ʌp/",
+    "level": "A2",
+    "sortOrder": 98
+  },
+  {
+    "term": "use up",
+    "translation": "to consume completely",
+    "phonetic": "/juːz ʌp/",
+    "level": "B1",
+    "sortOrder": 99
+  },
+  {
+    "term": "wait for",
+    "translation": "to stay until someone/something arrives",
+    "phonetic": "/weɪt fɔːr/",
+    "level": "A1",
+    "sortOrder": 100
   }
 ]

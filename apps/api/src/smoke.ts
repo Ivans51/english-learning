@@ -151,25 +151,25 @@ async function main() {
 
   // 3. list: global words visible, seeded categories attached
   const all = await listWords(user, {});
-  check("seeded global words are visible", all.length >= 11, all.length);
+  check("seeded global words are visible", all.words.length >= 11, all.words.length);
   check(
     "category is joined onto words",
-    all.some((w) => w.category?.slug === "phrasal-verbs"),
+    all.words.some((w) => w.category?.slug === "phrasal-verbs"),
   );
 
   const filtered = await listWords(user, { category: "animals" });
   check(
     "category filter works",
-    filtered.length > 0 &&
-      filtered.every((w) => w.category?.slug === "animals"),
+    filtered.words.length > 0 &&
+      filtered.words.every((w) => w.category?.slug === "animals"),
   );
   check(
     "search narrows the list",
-    (await listWords(user, { q: "give" })).length >= 1,
+    (await listWords(user, { q: "give" })).words.length >= 1,
   );
   check(
     "unknown category returns empty",
-    (await listWords(user, { category: "nope" })).length === 0,
+    (await listWords(user, { category: "nope" })).words.length === 0,
   );
 
   // 4. register + duplicate
@@ -186,7 +186,7 @@ async function main() {
   );
 
   // 5. cache-first explanation
-  const explained = all.find((w) => w.aiExplanation);
+  const explained = all.words.find((w) => w.aiExplanation);
   check("seed already has an explained word", Boolean(explained));
   // biome-ignore lint/style/noNonNullAssertion: explained is guaranteed by the preceding check
   const cached = await explainWord(user, explained!.id);
@@ -194,7 +194,7 @@ async function main() {
     "cached explanation is returned as-is",
     Boolean(cached.aiExplanation?.definition),
   );
-  const uncached = all.find((w) => !w.aiExplanation);
+  const uncached = all.words.find((w) => !w.aiExplanation);
   if (process.env.MISTRAL_API_KEY) {
     check("uncached word generates when the key is set", Boolean(uncached));
     if (uncached) {

@@ -9,6 +9,7 @@ import type {
   ProgressSetInput,
   Word,
   WordsQuery,
+  WordsResponse,
 } from "@english-learning/shared";
 import { levelSchema } from "@english-learning/shared";
 import { and, asc, eq, ilike, isNull, or, type SQL, sql } from "drizzle-orm";
@@ -89,7 +90,7 @@ async function findWordWithCategory(id: string) {
 export async function listWords(
   user: UserRow,
   query: Partial<WordsQuery>,
-): Promise<Word[]> {
+): Promise<WordsResponse> {
   const db = getDb();
   const scope = query.scope ?? "all";
   const page = query.page ?? 1;
@@ -110,7 +111,7 @@ export async function listWords(
       .select({ id: categories.id })
       .from(categories)
       .where(eq(categories.slug, query.category));
-    if (!category) return []; // unknown filter narrows to nothing, it is not an error
+    if (!category) return { words: [], total: 0, page, limit }; // unknown filter narrows to nothing
     conditions.push(eq(words.categoryId, category.id));
   }
 
@@ -120,6 +121,14 @@ export async function listWords(
       or(ilike(words.term, pattern), ilike(words.translation, pattern)),
     );
   }
+
+  const whereClause = and(...conditions);
+
+  // Get total count
+  const [{ count: total }] = await db
+    .select({ count: sql<number>`count(*)::int` })
+    .from(words)
+    .where(whereClause);
 
   const rows = await db
     .select({ word: words, category: categories, progress: userWordProgress })
@@ -132,7 +141,7 @@ export async function listWords(
         eq(userWordProgress.userId, user.id),
       ),
     )
-    .where(and(...conditions))
+    .where(whereClause)
     .orderBy(
       asc(sql`COALESCE(${categories.sortOrder}, 999999)`),
       asc(words.sortOrder),
@@ -141,9 +150,11 @@ export async function listWords(
     .limit(limit)
     .offset((page - 1) * limit);
 
-  return rows.map(({ word, category, progress }) =>
+  const wordsList = rows.map(({ word, category, progress }) =>
     toPublicWord(word, category, progress ?? null),
   );
+
+  return { words: wordsList, total, page, limit };
 }
 
 /** "Registrar palabras": the word belongs to the student who registers it. */

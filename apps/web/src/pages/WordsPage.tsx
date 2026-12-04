@@ -27,7 +27,8 @@ export default function WordsPage() {
 
   const { data: categories = [] } = useCategories();
   const {
-    data: allWords = [],
+    words: allWords = [],
+    total,
     isLoading,
     error,
   } = useWords({
@@ -42,6 +43,8 @@ export default function WordsPage() {
   const words = hideMastered
     ? allWords.filter((w) => w.progress?.status !== "mastered")
     : allWords;
+  // Use filtered count for display (matches what user sees)
+  const displayCount = words.length;
 
   // Ensure word cards update after a study session closes (fresh progress from DB).
   const prevStudyWordId = useRef(studyWordId);
@@ -61,6 +64,7 @@ export default function WordsPage() {
         <div>
           <h2 className="text-lg font-semibold">{t("words.title")}</h2>
           <p className="text-sm text-muted-foreground">{t("words.subtitle")}</p>
+          <p className="text-sm text-muted-foreground mt-1">{t("words.count", { count: displayCount })}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <RegisterWordDialog

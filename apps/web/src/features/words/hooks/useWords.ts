@@ -1,6 +1,7 @@
 import { useAuth } from "@clerk/react";
 import { useQuery } from "@tanstack/react-query";
 import { getWords } from "../words.api";
+import type { Word } from "@english-learning/shared";
 
 export interface WordFilters {
   category?: string;
@@ -11,11 +12,20 @@ export interface WordFilters {
   limit?: number;
 }
 
+export interface UseWordsResult {
+  words: Word[];
+  total: number;
+  page: number;
+  limit: number;
+  isLoading: boolean;
+  error: Error | null;
+}
+
 /** Words the signed-in student can see, narrowed by category, search and scope. */
-export function useWords(filters: WordFilters = {}) {
+export function useWords(filters: WordFilters = {}): UseWordsResult {
   const { getToken, isSignedIn, userId } = useAuth();
 
-  return useQuery({
+  const { data, isLoading, error } = useQuery({
     queryKey: [
       "words",
       userId,
@@ -29,4 +39,13 @@ export function useWords(filters: WordFilters = {}) {
     queryFn: async () => getWords(filters, await getToken()),
     enabled: !!isSignedIn,
   });
+
+  return {
+    words: data?.words ?? [],
+    total: data?.total ?? 0,
+    page: data?.page ?? 1,
+    limit: data?.limit ?? 50,
+    isLoading,
+    error: error as Error | null,
+  };
 }

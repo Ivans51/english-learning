@@ -1,84 +1,84 @@
 [
   {
     "term": "make",
-    "translation": "hacer / fabricar",
+    "translation": "to create or produce something",
     "phonetic": "/meɪk/",
     "level": "A1",
     "sortOrder": 1
   },
   {
     "term": "do",
-    "translation": "hacer (actividades)",
+    "translation": "to perform an action",
     "phonetic": "/duː/",
     "level": "A1",
     "sortOrder": 2
   },
   {
     "term": "take",
-    "translation": "tomar / llevar",
+    "translation": "to grasp, carry, or remove something",
     "phonetic": "/teɪk/",
     "level": "A1",
     "sortOrder": 3
   },
   {
     "term": "know",
-    "translation": "saber / conocer",
+    "translation": "to be aware of through observation or study",
     "phonetic": "/noʊ/",
     "level": "A1",
     "sortOrder": 4
   },
   {
     "term": "think",
-    "translation": "pensar",
+    "translation": "to have an opinion or idea",
     "phonetic": "/θɪŋk/",
     "level": "A1",
     "sortOrder": 5
   },
   {
     "term": "get",
-    "translation": "obtener / conseguir",
+    "translation": "to receive, obtain, or become",
     "phonetic": "/ɡet/",
     "level": "A1",
     "sortOrder": 6
   },
   {
     "term": "go",
-    "translation": "ir",
+    "translation": "to move from one place to another",
     "phonetic": "/ɡoʊ/",
     "level": "A1",
     "sortOrder": 7
   },
   {
     "term": "come",
-    "translation": "venir",
+    "translation": "to move toward the speaker",
     "phonetic": "/kʌm/",
     "level": "A1",
     "sortOrder": 8
   },
   {
     "term": "see",
-    "translation": "ver",
+    "translation": "to perceive with the eyes",
     "phonetic": "/siː/",
     "level": "A1",
     "sortOrder": 9
   },
   {
     "term": "want",
-    "translation": "querer",
-    "phonetic": "/wɑːnt/",
+    "translation": "to desire or wish for something",
+    "phonetic": "/wɒnt/",
     "level": "A1",
     "sortOrder": 10
   },
   {
     "term": "need",
-    "translation": "necesitar",
+    "translation": "to require something because it is essential",
     "phonetic": "/niːd/",
     "level": "A1",
     "sortOrder": 11
   },
   {
     "term": "use",
-    "translation": "usar / utilizar",
+    "translation": "to employ something for a purpose",
     "phonetic": "/juːz/",
     "level": "A1",
     "sortOrder": 12

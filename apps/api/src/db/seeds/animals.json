@@ -1,85 +1,85 @@
 [
   {
     "term": "dog",
-    "translation": "perro",
+    "translation": "a domesticated carnivorous mammal, often kept as a pet",
     "phonetic": "/dɒɡ/",
     "level": "A1",
     "sortOrder": 1
   },
   {
     "term": "cat",
-    "translation": "gato",
+    "translation": "a small domesticated carnivorous mammal with soft fur",
     "phonetic": "/kæt/",
     "level": "A1",
     "sortOrder": 2
   },
   {
     "term": "bird",
-    "translation": "pájaro",
+    "translation": "a warm-blooded egg-laying vertebrate with feathers and wings",
     "phonetic": "/bɜːrd/",
     "level": "A1",
     "sortOrder": 3
   },
   {
     "term": "horse",
-    "translation": "caballo",
+    "translation": "a large domesticated mammal used for riding and pulling loads",
     "phonetic": "/hɔːrs/",
     "level": "A1",
     "sortOrder": 4
   },
   {
     "term": "shark",
-    "translation": "tiburón",
+    "translation": "a large predatory fish with sharp teeth",
     "phonetic": "/ʃɑːrk/",
     "level": "A2",
     "sortOrder": 5
   },
   {
     "term": "lion",
-    "translation": "león",
-    "phonetic": "/ˈlaɪ.ən/",
+    "translation": "a large wild cat with a mane, known as the king of beasts",
+    "phonetic": "/ˈlaɪən/",
     "level": "A1",
     "sortOrder": 6
   },
   {
     "term": "elephant",
-    "translation": "elefante",
-    "phonetic": "/ˈel.ɪ.fənt/",
+    "translation": "a very large mammal with a trunk and tusks",
+    "phonetic": "/ˈeləfənt/",
     "level": "A1",
     "sortOrder": 7
   },
   {
     "term": "rabbit",
-    "translation": "conejo",
-    "phonetic": "/ˈræb.ɪt/",
+    "translation": "a small mammal with long ears and a short tail",
+    "phonetic": "/ˈræbɪt/",
     "level": "A1",
     "sortOrder": 8
   },
   {
     "term": "fish",
-    "translation": "pez / pescado",
+    "translation": "a cold-blooded vertebrate animal that lives in water",
     "phonetic": "/fɪʃ/",
     "level": "A1",
     "sortOrder": 9
   },
   {
     "term": "snake",
-    "translation": "serpiente",
+    "translation": "a long legless reptile with a flexible body",
     "phonetic": "/sneɪk/",
     "level": "A2",
     "sortOrder": 10
   },
   {
     "term": "bear",
-    "translation": "oso",
-    "phonetic": "/beər/",
+    "translation": "a large heavy mammal with thick fur",
+    "phonetic": "/ber/",
     "level": "A1",
     "sortOrder": 11
   },
   {
     "term": "monkey",
-    "translation": "mono",
-    "phonetic": "/ˈmʌŋ.ki/",
+    "translation": "a primate with a long tail, typically living in trees",
+    "phonetic": "/ˈmʌŋki/",
     "level": "A1",
     "sortOrder": 12
   }

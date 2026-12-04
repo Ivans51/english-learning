@@ -1,0 +1,352 @@
+[
+  {
+    "term": "family",
+    "translation": "a group of people related by blood or marriage",
+    "phonetic": "/ˈfæməli/",
+    "level": "A2",
+    "sortOrder": 1
+  },
+  {
+    "term": "friend",
+    "translation": "a person you know well and like",
+    "phonetic": "/frend/",
+    "level": "A2",
+    "sortOrder": 2
+  },
+  {
+    "term": "mother",
+    "translation": "a female parent",
+    "phonetic": "/ˈmʌðər/",
+    "level": "A2",
+    "sortOrder": 3
+  },
+  {
+    "term": "father",
+    "translation": "a male parent",
+    "phonetic": "/ˈfɑːðər/",
+    "level": "A2",
+    "sortOrder": 4
+  },
+  {
+    "term": "brother",
+    "translation": "a male sibling",
+    "phonetic": "/ˈbrʌðər/",
+    "level": "A2",
+    "sortOrder": 5
+  },
+  {
+    "term": "sister",
+    "translation": "a female sibling",
+    "phonetic": "/ˈsɪstər/",
+    "level": "A2",
+    "sortOrder": 6
+  },
+  {
+    "term": "house",
+    "translation": "a building for people to live in",
+    "phonetic": "/haʊs/",
+    "level": "A2",
+    "sortOrder": 7
+  },
+  {
+    "term": "home",
+    "translation": "the place where you live",
+    "phonetic": "/hoʊm/",
+    "level": "A2",
+    "sortOrder": 8
+  },
+  {
+    "term": "room",
+    "translation": "a separate area inside a building",
+    "phonetic": "/ruːm/",
+    "level": "A2",
+    "sortOrder": 9
+  },
+  {
+    "term": "kitchen",
+    "translation": "a room where food is cooked",
+    "phonetic": "/ˈkɪtʃɪn/",
+    "level": "A2",
+    "sortOrder": 10
+  },
+  {
+    "term": "bedroom",
+    "translation": "a room for sleeping",
+    "phonetic": "/ˈbedruːm/",
+    "level": "A2",
+    "sortOrder": 11
+  },
+  {
+    "term": "food",
+    "translation": "something that people eat",
+    "phonetic": "/fuːd/",
+    "level": "A2",
+    "sortOrder": 12
+  },
+  {
+    "term": "water",
+    "translation": "a clear liquid essential for life",
+    "phonetic": "/ˈwɔːtər/",
+    "level": "A2",
+    "sortOrder": 13
+  },
+  {
+    "term": "bread",
+    "translation": "a food made from flour and water",
+    "phonetic": "/bred/",
+    "level": "A2",
+    "sortOrder": 14
+  },
+  {
+    "term": "milk",
+    "translation": "a white liquid from cows or other animals",
+    "phonetic": "/mɪlk/",
+    "level": "A2",
+    "sortOrder": 15
+  },
+  {
+    "term": "apple",
+    "translation": "a round fruit with red or green skin",
+    "phonetic": "/ˈæpəl/",
+    "level": "A2",
+    "sortOrder": 16
+  },
+  {
+    "term": "rice",
+    "translation": "small white grains cooked as food",
+    "phonetic": "/raɪs/",
+    "level": "A2",
+    "sortOrder": 17
+  },
+  {
+    "term": "chicken",
+    "translation": "a bird raised for its meat and eggs",
+    "phonetic": "/ˈtʃɪkɪn/",
+    "level": "A2",
+    "sortOrder": 18
+  },
+  {
+    "term": "fish",
+    "translation": "an animal that lives in water",
+    "phonetic": "/fɪʃ/",
+    "level": "A2",
+    "sortOrder": 19
+  },
+  {
+    "term": "eat",
+    "translation": "to put food in your mouth and swallow",
+    "phonetic": "/iːt/",
+    "level": "A2",
+    "sortOrder": 20
+  },
+  {
+    "term": "drink",
+    "translation": "to take liquid into your mouth",
+    "phonetic": "/drɪŋk/",
+    "level": "A2",
+    "sortOrder": 21
+  },
+  {
+    "term": "cook",
+    "translation": "to prepare food by heating",
+    "phonetic": "/kʊk/",
+    "level": "A2",
+    "sortOrder": 22
+  },
+  {
+    "term": "buy",
+    "translation": "to get something by paying money",
+    "phonetic": "/baɪ/",
+    "level": "A2",
+    "sortOrder": 23
+  },
+  {
+    "term": "sell",
+    "translation": "to give something for money",
+    "phonetic": "/sel/",
+    "level": "A2",
+    "sortOrder": 24
+  },
+  {
+    "term": "money",
+    "translation": "coins or notes used to buy things",
+    "phonetic": "/ˈmʌni/",
+    "level": "A2",
+    "sortOrder": 25
+  },
+  {
+    "term": "shop",
+    "translation": "a place where you buy things",
+    "phonetic": "/ʃɒp/",
+    "level": "A2",
+    "sortOrder": 26
+  },
+  {
+    "term": "market",
+    "translation": "a place where people buy and sell goods",
+    "phonetic": "/ˈmɑːrkɪt/",
+    "level": "A2",
+    "sortOrder": 27
+  },
+  {
+    "term": "price",
+    "translation": "the amount of money something costs",
+    "phonetic": "/praɪs/",
+    "level": "A2",
+    "sortOrder": 28
+  },
+  {
+    "term": "cheap",
+    "translation": "costing little money",
+    "phonetic": "/tʃiːp/",
+    "level": "A2",
+    "sortOrder": 29
+  },
+  {
+    "term": "expensive",
+    "translation": "costing a lot of money",
+    "phonetic": "/ɪkˈspensɪv/",
+    "level": "A2",
+    "sortOrder": 30
+  },
+  {
+    "term": "car",
+    "translation": "a road vehicle with four wheels",
+    "phonetic": "/kɑːr/",
+    "level": "A2",
+    "sortOrder": 31
+  },
+  {
+    "term": "bus",
+    "translation": "a large vehicle for carrying passengers",
+    "phonetic": "/bʌs/",
+    "level": "A2",
+    "sortOrder": 32
+  },
+  {
+    "term": "train",
+    "translation": "a series of connected vehicles on rails",
+    "phonetic": "/treɪn/",
+    "level": "A2",
+    "sortOrder": 33
+  },
+  {
+    "term": "plane",
+    "translation": "a flying vehicle with wings",
+    "phonetic": "/pleɪn/",
+    "level": "A2",
+    "sortOrder": 34
+  },
+  {
+    "term": "ticket",
+    "translation": "a paper showing you paid for a journey",
+    "phonetic": "/ˈtɪkɪt/",
+    "level": "A2",
+    "sortOrder": 35
+  },
+  {
+    "term": "station",
+    "translation": "a place where trains or buses stop",
+    "phonetic": "/ˈsteɪʃən/",
+    "level": "A2",
+    "sortOrder": 36
+  },
+  {
+    "term": "airport",
+    "translation": "a place where planes take off and land",
+    "phonetic": "/ˈeərpɔːrt/",
+    "level": "A2",
+    "sortOrder": 37
+  },
+  {
+    "term": "travel",
+    "translation": "to go from one place to another",
+    "phonetic": "/ˈtrævl/",
+    "level": "A2",
+    "sortOrder": 38
+  },
+  {
+    "term": "trip",
+    "translation": "a journey to a place and back",
+    "phonetic": "/trɪp/",
+    "level": "A2",
+    "sortOrder": 39
+  },
+  {
+    "term": "hotel",
+    "translation": "a building where you pay to stay",
+    "phonetic": "/hoʊˈtel/",
+    "level": "A2",
+    "sortOrder": 40
+  },
+  {
+    "term": "work",
+    "translation": "activity done to earn money",
+    "phonetic": "/wɜːrk/",
+    "level": "A2",
+    "sortOrder": 41
+  },
+  {
+    "term": "job",
+    "translation": "regular work for which you are paid",
+    "phonetic": "/dʒɒb/",
+    "level": "A2",
+    "sortOrder": 42
+  },
+  {
+    "term": "office",
+    "translation": "a room where people work at desks",
+    "phonetic": "/ˈɒfɪs/",
+    "level": "A2",
+    "sortOrder": 43
+  },
+  {
+    "term": "school",
+    "translation": "a place where children learn",
+    "phonetic": "/skuːl/",
+    "level": "A2",
+    "sortOrder": 44
+  },
+  {
+    "term": "teacher",
+    "translation": "a person who helps students learn",
+    "phonetic": "/ˈtiːtʃər/",
+    "level": "A2",
+    "sortOrder": 45
+  },
+  {
+    "term": "student",
+    "translation": "a person who is learning at school",
+    "phonetic": "/ˈstuːdənt/",
+    "level": "A2",
+    "sortOrder": 46
+  },
+  {
+    "term": "book",
+    "translation": "a written work with pages",
+    "phonetic": "/bʊk/",
+    "level": "A2",
+    "sortOrder": 47
+  },
+  {
+    "term": "pen",
+    "translation": "a tool for writing with ink",
+    "phonetic": "/pen/",
+    "level": "A2",
+    "sortOrder": 48
+  },
+  {
+    "term": "paper",
+    "translation": "thin material for writing on",
+    "phonetic": "/ˈpeɪpər/",
+    "level": "A2",
+    "sortOrder": 49
+  },
+  {
+    "term": "read",
+    "translation": "to look at and understand written words",
+    "phonetic": "/riːd/",
+    "level": "A2",
+    "sortOrder": 50
+  }
+]

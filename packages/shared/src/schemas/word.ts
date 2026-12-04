@@ -54,7 +54,16 @@ export const wordsQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(100).default(50),
 });
 
+/** Paginated words response with total count. */
+export const wordsResponseSchema = z.object({
+  words: z.array(wordSchema),
+  total: z.number().int().min(0),
+  page: z.number().int().min(1),
+  limit: z.number().int().min(1),
+});
+
 export type Word = z.infer<typeof wordSchema>;
+export type WordsResponse = z.infer<typeof wordsResponseSchema>;
 export type CreateWordInput = z.infer<typeof createWordSchema>;
 
 /** POST /api/words/complete — AI fills translation + phonetic for a term. */

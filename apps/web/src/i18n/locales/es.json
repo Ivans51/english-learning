@@ -64,6 +64,8 @@
   "words": {
     "title": "Palabras",
     "subtitle": "Las palabras del catálogo y las que registraste.",
+    "count": "{{count}} palabra",
+    "count_plural": "{{count}} palabras",
     "loadError": "No se pudieron cargar las palabras.",
     "loading": "Cargando palabras…",
     "empty": "No hay palabras con este filtro — prueba otro o registra una.",

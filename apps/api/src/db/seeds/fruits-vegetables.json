@@ -1,85 +1,85 @@
 [
   {
     "term": "apple",
-    "translation": "manzana",
-    "phonetic": "/ˈæp.əl/",
+    "translation": "a round fruit with red or green skin and crisp flesh",
+    "phonetic": "/ˈæpəl/",
     "level": "A1",
     "sortOrder": 1
   },
   {
     "term": "avocado",
-    "translation": "aguacate",
-    "phonetic": "/ˌæv.əˈkɑː.doʊ/",
+    "translation": "a pear-shaped fruit with green skin and creamy yellow flesh",
+    "phonetic": "/ˌævəˈkɑːdoʊ/",
     "level": "A2",
     "sortOrder": 2
   },
   {
     "term": "carrot",
-    "translation": "zanahoria",
-    "phonetic": "/ˈkær.ət/",
+    "translation": "a long orange root vegetable",
+    "phonetic": "/ˈkærət/",
     "level": "A1",
     "sortOrder": 3
   },
   {
     "term": "onion",
-    "translation": "cebolla",
-    "phonetic": "/ˈʌn.jən/",
+    "translation": "a round vegetable with layers and a strong smell",
+    "phonetic": "/ˈʌnjən/",
     "level": "A1",
     "sortOrder": 4
   },
   {
     "term": "banana",
-    "translation": "plátano",
-    "phonetic": "/bəˈnæn.ə/",
+    "translation": "a long curved fruit with yellow skin and soft sweet flesh",
+    "phonetic": "/bəˈnænə/",
     "level": "A1",
     "sortOrder": 5
   },
   {
     "term": "orange",
-    "translation": "naranja",
-    "phonetic": "/ˈɔːr.ɪndʒ/",
+    "translation": "a round citrus fruit with orange skin and juicy segments",
+    "phonetic": "/ˈɔːrɪndʒ/",
     "level": "A1",
     "sortOrder": 6
   },
   {
     "term": "tomato",
-    "translation": "tomate",
-    "phonetic": "/təˈmeɪ.toʊ/",
+    "translation": "a red or yellow fruit eaten as a vegetable",
+    "phonetic": "/təˈmeɪtoʊ/",
     "level": "A1",
     "sortOrder": 7
   },
   {
     "term": "potato",
-    "translation": "patata / papa",
-    "phonetic": "/pəˈteɪ.toʊ/",
+    "translation": "a starchy tuber vegetable grown underground",
+    "phonetic": "/pəˈteɪtoʊ/",
     "level": "A1",
     "sortOrder": 8
   },
   {
     "term": "grape",
-    "translation": "uva",
+    "translation": "a small round fruit growing in clusters on vines",
     "phonetic": "/ɡreɪp/",
     "level": "A1",
     "sortOrder": 9
   },
   {
     "term": "strawberry",
-    "translation": "fresa",
-    "phonetic": "/ˈstrɔːˌber.i/",
+    "translation": "a small red fruit with seeds on the surface",
+    "phonetic": "/ˈstrɔːberi/",
     "level": "A2",
     "sortOrder": 10
   },
   {
     "term": "lettuce",
-    "translation": "lechuga",
-    "phonetic": "/ˈlet.ɪs/",
+    "translation": "a leafy green vegetable used in salads",
+    "phonetic": "/ˈletɪs/",
     "level": "A2",
     "sortOrder": 11
   },
   {
     "term": "pepper",
-    "translation": "pimiento / pimienta",
-    "phonetic": "/ˈpep.ər/",
+    "translation": "a hollow vegetable with seeds, can be sweet or spicy",
+    "phonetic": "/ˈpepər/",
     "level": "A2",
     "sortOrder": 12
   }

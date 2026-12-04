@@ -1,0 +1,352 @@
+[
+  {
+    "term": "paradigm",
+    "translation": "a typical example or pattern of something; a model",
+    "phonetic": "/ˈpærədaɪm/",
+    "level": "C1",
+    "sortOrder": 1
+  },
+  {
+    "term": "phenomenon",
+    "translation": "a fact or situation observed to exist or happen",
+    "phonetic": "/fəˈnɒmɪnən/",
+    "level": "C1",
+    "sortOrder": 2
+  },
+  {
+    "term": "epistemology",
+    "translation": "the theory of knowledge, especially with regard to its methods and validity",
+    "phonetic": "/ɪˌpɪstəˈmɒlədʒi/",
+    "level": "C1",
+    "sortOrder": 3
+  },
+  {
+    "term": "methodology",
+    "translation": "a system of methods used in a particular area of study or activity",
+    "phonetic": "/ˌmeθəˈdɒlədʒi/",
+    "level": "C1",
+    "sortOrder": 4
+  },
+  {
+    "term": "heuristic",
+    "translation": "enabling a person to discover or learn something for themselves",
+    "phonetic": "/hjuˈrɪstɪk/",
+    "level": "C1",
+    "sortOrder": 5
+  },
+  {
+    "term": "empirical",
+    "translation": "based on observation or experience rather than theory",
+    "phonetic": "/ɪmˈpɪrɪkl/",
+    "level": "C1",
+    "sortOrder": 6
+  },
+  {
+    "term": "theoretical",
+    "translation": "concerned with or involving the theory of a subject rather than its practical application",
+    "phonetic": "/ˌθɪəˈretɪkl/",
+    "level": "C1",
+    "sortOrder": 7
+  },
+  {
+    "term": "hypothetical",
+    "translation": "based on or serving as a hypothesis; supposed",
+    "phonetic": "/ˌhaɪpəˈθetɪkl/",
+    "level": "C1",
+    "sortOrder": 8
+  },
+  {
+    "term": "speculative",
+    "translation": "based on conjecture rather than knowledge",
+    "phonetic": "/ˈspekjələtɪv/",
+    "level": "C1",
+    "sortOrder": 9
+  },
+  {
+    "term": "conjecture",
+    "translation": "an opinion or conclusion formed on the basis of incomplete information",
+    "phonetic": "/kənˈdʒektʃər/",
+    "level": "C1",
+    "sortOrder": 10
+  },
+  {
+    "term": "postulate",
+    "translation": "suggest or assume the existence, fact, or truth of something",
+    "phonetic": "/ˈpɒstjuleɪt/",
+    "level": "C1",
+    "sortOrder": 11
+  },
+  {
+    "term": "presuppose",
+    "translation": "require as a precondition of possibility or coherence",
+    "phonetic": "/ˌpriːsəˈpoʊz/",
+    "level": "C1",
+    "sortOrder": 12
+  },
+  {
+    "term": "imply",
+    "translation": "strongly suggest the truth or existence of something not expressly stated",
+    "phonetic": "/ɪmˈplaɪ/",
+    "level": "C1",
+    "sortOrder": 13
+  },
+  {
+    "term": "infer",
+    "translation": "deduce or conclude from evidence and reasoning rather than explicit statement",
+    "phonetic": "/ɪnˈfɜːr/",
+    "level": "C1",
+    "sortOrder": 14
+  },
+  {
+    "term": "deduce",
+    "translation": "arrive at a conclusion by reasoning from known premises",
+    "phonetic": "/dɪˈduːs/",
+    "level": "C1",
+    "sortOrder": 15
+  },
+  {
+    "term": "derive",
+    "translation": "obtain something from a specified source; arrive at by reasoning",
+    "phonetic": "/dɪˈraɪv/",
+    "level": "C1",
+    "sortOrder": 16
+  },
+  {
+    "term": "synthesize",
+    "translation": "combine a number of things into a coherent whole",
+    "phonetic": "/ˈsɪnθəsaɪz/",
+    "level": "C1",
+    "sortOrder": 17
+  },
+  {
+    "term": "integrate",
+    "translation": "combine one thing with another so that they become a whole",
+    "phonetic": "/ˈɪntɪɡreɪt/",
+    "level": "C1",
+    "sortOrder": 18
+  },
+  {
+    "term": "incorporate",
+    "translation": "take in or contain as part of a whole; include",
+    "phonetic": "/ɪnˈkɔːrpəreɪt/",
+    "level": "C1",
+    "sortOrder": 19
+  },
+  {
+    "term": "encompass",
+    "translation": "surround and have or hold within; include comprehensively",
+    "phonetic": "/ɪnˈkʌmpəs/",
+    "level": "C1",
+    "sortOrder": 20
+  },
+  {
+    "term": "comprise",
+    "translation": "consist of; be made up of",
+    "phonetic": "/kəmˈpraɪz/",
+    "level": "C1",
+    "sortOrder": 21
+  },
+  {
+    "term": "constitute",
+    "translation": "be a part of a whole; form a part of",
+    "phonetic": "/ˈkɒnstɪtjuːt/",
+    "level": "C1",
+    "sortOrder": 22
+  },
+  {
+    "term": "exemplify",
+    "translation": "be a typical example of; illustrate by example",
+    "phonetic": "/ɪɡˈzemplɪfaɪ/",
+    "level": "C1",
+    "sortOrder": 23
+  },
+  {
+    "term": "illustrate",
+    "translation": "make clear by giving examples; provide with pictures",
+    "phonetic": "/ˈɪləstreɪt/",
+    "level": "C1",
+    "sortOrder": 24
+  },
+  {
+    "term": "elucidate",
+    "translation": "make something clear; explain",
+    "phonetic": "/ɪˈluːsɪdeɪt/",
+    "level": "C1",
+    "sortOrder": 25
+  },
+  {
+    "term": "expound",
+    "translation": "present and explain a theory or idea systematically and in detail",
+    "phonetic": "/ɪkˈspaʊnd/",
+    "level": "C1",
+    "sortOrder": 26
+  },
+  {
+    "term": "articulate",
+    "translation": "express an idea or feeling fluently and coherently",
+    "phonetic": "/ɑːrˈtɪkjuleɪt/",
+    "level": "C1",
+    "sortOrder": 27
+  },
+  {
+    "term": "elaborate",
+    "translation": "explain in greater detail; develop a theory or idea",
+    "phonetic": "/ɪˈlæbəreɪt/",
+    "level": "C1",
+    "sortOrder": 28
+  },
+  {
+    "term": "expatiate",
+    "translation": "speak or write at length or in detail about a subject",
+    "phonetic": "/ɪkˈspeɪʃieɪt/",
+    "level": "C1",
+    "sortOrder": 29
+  },
+  {
+    "term": "expound",
+    "translation": "explain in detail; set forth",
+    "phonetic": "/ɪkˈspaʊnd/",
+    "level": "C1",
+    "sortOrder": 30
+  },
+  {
+    "term": "substantiate",
+    "translation": "provide evidence to support or prove the truth of",
+    "phonetic": "/səbˈstænʃieɪt/",
+    "level": "C1",
+    "sortOrder": 31
+  },
+  {
+    "term": "corroborate",
+    "translation": "confirm or give support to a statement, theory, or finding",
+    "phonetic": "/kəˈrɒbəreɪt/",
+    "level": "C1",
+    "sortOrder": 32
+  },
+  {
+    "term": "validate",
+    "translation": "check or prove the validity or accuracy of something",
+    "phonetic": "/ˈvælədeɪt/",
+    "level": "C1",
+    "sortOrder": 33
+  },
+  {
+    "term": "verify",
+    "translation": "make sure that something is true, accurate, or justified",
+    "phonetic": "/ˈverɪfaɪ/",
+    "level": "C1",
+    "sortOrder": 34
+  },
+  {
+    "term": "authenticate",
+    "translation": "prove that something is genuine",
+    "phonetic": "/ɔːˈθentɪkeɪt/",
+    "level": "C1",
+    "sortOrder": 35
+  },
+  {
+    "term": "legitimate",
+    "translation": "conforming to the law or to rules; able to be defended with logic or justification",
+    "phonetic": "/ləˈdʒɪtəmət/",
+    "level": "C1",
+    "sortOrder": 36
+  },
+  {
+    "term": "justify",
+    "translation": "show or prove to be right or reasonable",
+    "phonetic": "/ˈdʒʌstɪfaɪ/",
+    "level": "C1",
+    "sortOrder": 37
+  },
+  {
+    "term": "rationalize",
+    "translation": "attempt to explain or justify behavior with logical reasons",
+    "phonetic": "/ˈræʃənəlaɪz/",
+    "level": "C1",
+    "sortOrder": 38
+  },
+  {
+    "term": "advocate",
+    "translation": "publicly recommend or support a cause or policy",
+    "phonetic": "/ˈædvəkeɪt/",
+    "level": "C1",
+    "sortOrder": 39
+  },
+  {
+    "term": "champion",
+    "translation": "support the cause of; defend or fight for",
+    "phonetic": "/ˈtʃæmpiən/",
+    "level": "C1",
+    "sortOrder": 40
+  },
+  {
+    "term": "endorse",
+    "translation": "declare one's public approval or support of",
+    "phonetic": "/ɪnˈdɔːrs/",
+    "level": "C1",
+    "sortOrder": 41
+  },
+  {
+    "term": "promote",
+    "translation": "support or actively encourage a cause, venture, or aim",
+    "phonetic": "/prəˈmoʊt/",
+    "level": "C1",
+    "sortOrder": 42
+  },
+  {
+    "term": "facilitate",
+    "translation": "make an action or process easy or easier",
+    "phonetic": "/fəˈsɪlɪteɪt/",
+    "level": "C1",
+    "sortOrder": 43
+  },
+  {
+    "term": "enable",
+    "translation": "give someone the authority or means to do something",
+    "phonetic": "/ɪˈneɪbl/",
+    "level": "C1",
+    "sortOrder": 44
+  },
+  {
+    "term": "empower",
+    "translation": "give someone the authority or power to do something",
+    "phonetic": "/ɪmˈpaʊər/",
+    "level": "C1",
+    "sortOrder": 45
+  },
+  {
+    "term": "entail",
+    "translation": "involve something as a necessary or inevitable part or consequence",
+    "phonetic": "/ɪnˈteɪl/",
+    "level": "C1",
+    "sortOrder": 46
+  },
+  {
+    "term": "necessitate",
+    "translation": "make something necessary as a condition or consequence",
+    "phonetic": "/nəˈsesɪteɪt/",
+    "level": "C1",
+    "sortOrder": 47
+  },
+  {
+    "term": "prerequisite",
+    "translation": "a thing that is required as a prior condition for something else to happen or exist",
+    "phonetic": "/ˌpriːˈrekwəzɪt/",
+    "level": "C1",
+    "sortOrder": 48
+  },
+  {
+    "term": "precondition",
+    "translation": "a condition that must be fulfilled before other things can happen",
+    "phonetic": "/ˌpriːkənˈdɪʃən/",
+    "level": "C1",
+    "sortOrder": 49
+  },
+  {
+    "term": "imperative",
+    "translation": "of vital importance; crucial; giving an authoritative command",
+    "phonetic": "/ɪmˈperətɪv/",
+    "level": "C1",
+    "sortOrder": 50
+  }
+]

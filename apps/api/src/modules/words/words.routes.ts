@@ -7,6 +7,7 @@ import {
   progressCheckSchema,
   progressSetSchema,
   wordsQuerySchema,
+  wordsResponseSchema,
 } from "@english-learning/shared";
 import { Hono } from "hono";
 import { z } from "zod";
@@ -30,9 +31,16 @@ export const routes = new Hono<AuthEnv>();
 const wordIdSchema = z.string().uuid();
 
 /** GET /api/words?category=phrasal-verbs&q=give — global + own words. */
-routes.get("/words", queryValidator(wordsQuerySchema), withUser, async (c) => {
-  return c.json(await listWords(c.var.user, c.req.valid("query")));
-});
+routes.get(
+  "/words",
+  queryValidator(wordsQuerySchema),
+  withUser,
+  async (c) => {
+    const result = await listWords(c.var.user, c.req.valid("query"));
+    // Validate response shape
+    return c.json(wordsResponseSchema.parse(result));
+  },
+);
 
 /** POST /api/words — register a word for the signed-in student. */
 routes.post("/words", jsonValidator(createWordSchema), withUser, async (c) => {
