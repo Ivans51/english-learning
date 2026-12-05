@@ -1,7 +1,9 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { useEffect, useRef, useState } from "react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AiErrorNotice } from "@/components/shared/AiErrorNotice";
+import { Button } from "@/components/ui/button";
 import { useCategories } from "@/features/categories/hooks/useCategories";
 import { AiPracticeDialog } from "@/features/words/components/AiPracticeDialog";
 import { RegisterWordDialog } from "@/features/words/components/RegisterWordDialog";
@@ -24,20 +26,38 @@ export default function WordsPage() {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [studyWordId, setStudyWordId] = useState<string | null>(null);
   const [practiceWordId, setPracticeWordId] = useState<string | null>(null);
+  const [page, setPage] = useState(1);
 
   const { data: categories = [] } = useCategories();
   const {
     words: allWords = [],
     total,
+    limit,
     isLoading,
     error,
   } = useWords({
     category,
     q,
     scope,
+    page,
   });
   const registerMutation = useRegisterWord();
   const explainMutation = useExplainWord();
+
+  // Changing a filter returns to the first page. These setters must be stable
+  // (useCallback) because WordFilter's debounce effect depends on onSearch.
+  const changeCategory = useCallback((value: string) => {
+    setCategory(value);
+    setPage(1);
+  }, []);
+  const changeQuery = useCallback((value: string) => {
+    setQ(value);
+    setPage(1);
+  }, []);
+  const changeScope = useCallback((value: Scope) => {
+    setScope(value);
+    setPage(1);
+  }, []);
 
   // Client-side filter: hide mastered words when toggle is ON
   const words = hideMastered
@@ -45,6 +65,7 @@ export default function WordsPage() {
     : allWords;
   // Use filtered count for display (matches what user sees)
   const displayCount = words.length;
+  const totalPages = Math.max(1, Math.ceil(total / limit));
 
   // Ensure word cards update after a study session closes (fresh progress from DB).
   const prevStudyWordId = useRef(studyWordId);
@@ -64,7 +85,7 @@ export default function WordsPage() {
         <div>
           <h2 className="text-lg font-semibold">{t("words.title")}</h2>
           <p className="text-sm text-muted-foreground">{t("words.subtitle")}</p>
-          <p className="text-sm text-muted-foreground mt-1">{t("words.count", { count: displayCount })}</p>
+          <p className="text-sm text-muted-foreground mt-1">{t("words.countOf", { shown: displayCount, total })}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <RegisterWordDialog
@@ -89,11 +110,11 @@ export default function WordsPage() {
       <WordFilter
         categories={categories}
         selected={category}
-        onSelect={setCategory}
+        onSelect={changeCategory}
         search={q}
-        onSearch={setQ}
+        onSearch={changeQuery}
         scope={scope}
-        onScope={setScope}
+        onScope={changeScope}
         hideTranslation={hideTranslation}
         onHideTranslation={setHideTranslation}
         hideMastered={hideMastered}
@@ -123,7 +144,7 @@ export default function WordsPage() {
       ) : words.length === 0 ? (
         <p className="text-muted-foreground">{t("words.empty")}</p>
       ) : (
-        <ul className="grid gap-4 sm:grid-cols-2">
+        <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {words.map((word) => (
             <li key={word.id} className="h-full">
               <WordCard
@@ -139,6 +160,32 @@ export default function WordsPage() {
             </li>
           ))}
         </ul>
+      )}
+
+      {!isLoading && !error && totalPages > 1 && (
+        <div className="flex items-center justify-between gap-2 pt-2">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setPage((p) => Math.max(1, p - 1))}
+            disabled={page <= 1}
+          >
+            <ChevronLeft />
+            {t("words.previous")}
+          </Button>
+          <span className="text-sm text-muted-foreground">
+            {t("words.pageOf", { page, total: totalPages })}
+          </span>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+            disabled={page >= totalPages}
+          >
+            {t("words.next")}
+            <ChevronRight />
+          </Button>
+        </div>
       )}
 
       <StudySheet

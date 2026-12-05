@@ -151,7 +151,7 @@ export default function TopicsPage() {
       ) : visibleTopics.length === 0 ? (
         <p className="text-muted-foreground">{t("topics.noMatches")}</p>
       ) : (
-        <ul className="grid gap-4 sm:grid-cols-2">
+        <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {visibleTopics.map((topic: Topic) => (
             <li key={topic.id} className="h-full">
               <TopicCard
