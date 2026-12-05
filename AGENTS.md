@@ -17,6 +17,12 @@
 
 There is no test suite or test script in this repo.
 
+### Before committing / pushing
+
+- Run `pnpm check` and make sure it is green. CI runs the same command, so a red check fails the build.
+- If it fails only on formatting/import order, auto-fix with `pnpm exec biome check --write .`, then re-run `pnpm check`.
+- `noExplicitAny` (and similar `lint/suspicious` items) are **warnings**, not errors — they do not fail `pnpm check`.
+
 ## Architecture
 
 - Monorepo: `apps/web` (React 19 + Vite), `apps/api` (Hono), `packages/shared` (Zod schemas + inferred types).
