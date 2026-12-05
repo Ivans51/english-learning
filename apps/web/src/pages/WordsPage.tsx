@@ -20,7 +20,7 @@ export default function WordsPage() {
   const queryClient = useQueryClient();
   const [category, setCategory] = useState("");
   const [q, setQ] = useState("");
-  const [scope, setScope] = useState<Scope>("all");
+  const [scope, setScope] = useState<Scope>("mine");
   const [hideTranslation, setHideTranslation] = useState(true);
   const [hideMastered, setHideMastered] = useState(true);
   const [dialogOpen, setDialogOpen] = useState(false);
