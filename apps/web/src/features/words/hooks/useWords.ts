@@ -1,7 +1,7 @@
 import { useAuth } from "@clerk/react";
+import type { Word } from "@english-learning/shared";
 import { useQuery } from "@tanstack/react-query";
 import { getWords } from "../words.api";
-import type { Word } from "@english-learning/shared";
 
 export interface WordFilters {
   category?: string;

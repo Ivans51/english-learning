@@ -85,7 +85,9 @@ export default function WordsPage() {
         <div>
           <h2 className="text-lg font-semibold">{t("words.title")}</h2>
           <p className="text-sm text-muted-foreground">{t("words.subtitle")}</p>
-          <p className="text-sm text-muted-foreground mt-1">{t("words.countOf", { shown: displayCount, total })}</p>
+          <p className="text-sm text-muted-foreground mt-1">
+            {t("words.countOf", { shown: displayCount, total })}
+          </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <RegisterWordDialog

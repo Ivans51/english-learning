@@ -151,7 +151,11 @@ async function main() {
 
   // 3. list: global words visible, seeded categories attached
   const all = await listWords(user, {});
-  check("seeded global words are visible", all.words.length >= 11, all.words.length);
+  check(
+    "seeded global words are visible",
+    all.words.length >= 11,
+    all.words.length,
+  );
   check(
     "category is joined onto words",
     all.words.some((w) => w.category?.slug === "phrasal-verbs"),

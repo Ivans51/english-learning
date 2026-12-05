@@ -31,16 +31,11 @@ export const routes = new Hono<AuthEnv>();
 const wordIdSchema = z.string().uuid();
 
 /** GET /api/words?category=phrasal-verbs&q=give — global + own words. */
-routes.get(
-  "/words",
-  queryValidator(wordsQuerySchema),
-  withUser,
-  async (c) => {
-    const result = await listWords(c.var.user, c.req.valid("query"));
-    // Validate response shape
-    return c.json(wordsResponseSchema.parse(result));
-  },
-);
+routes.get("/words", queryValidator(wordsQuerySchema), withUser, async (c) => {
+  const result = await listWords(c.var.user, c.req.valid("query"));
+  // Validate response shape
+  return c.json(wordsResponseSchema.parse(result));
+});
 
 /** POST /api/words — register a word for the signed-in student. */
 routes.post("/words", jsonValidator(createWordSchema), withUser, async (c) => {

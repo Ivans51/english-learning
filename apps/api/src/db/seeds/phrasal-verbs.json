@@ -16,7 +16,9 @@
         }
       ],
       "usageNotes": ["Followed by -ing form: give up smoking"],
-      "commonMistakes": ["Not to be confused with 'give in' (yield to pressure)"]
+      "commonMistakes": [
+        "Not to be confused with 'give in' (yield to pressure)"
+      ]
     }
   },
   {
@@ -35,7 +37,9 @@
           "note": "Used when asking someone to care for something."
         }
       ],
-      "usageNotes": ["Inseparable: always 'look after someone', never 'look someone after'"],
+      "usageNotes": [
+        "Inseparable: always 'look after someone', never 'look someone after'"
+      ],
       "commonMistakes": ["Different from 'look for' (search)"]
     }
   },
