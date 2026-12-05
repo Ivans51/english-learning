@@ -140,7 +140,7 @@ export function RegisterWordDialog({
       <DialogTrigger asChild>
         <Button>{t("words.addWord")}</Button>
       </DialogTrigger>
-      <DialogContent>
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>{t("words.registerTitle")}</DialogTitle>
           <DialogDescription>
@@ -153,7 +153,17 @@ export function RegisterWordDialog({
             <label htmlFor="word-term" className="text-sm font-medium">
               {t("words.termLabel")}
             </label>
-            <Input id="word-term" placeholder="give up" {...register("term")} />
+            <Input
+              id="word-term"
+              placeholder="give up"
+              {...register("term")}
+              onKeyDown={(event) => {
+                if (event.key === "Enter") {
+                  event.preventDefault();
+                  if (!completing && !noTerm) void completeWithAI();
+                }
+              }}
+            />
             {errors.term && (
               <p className="text-sm text-destructive">{errors.term.message}</p>
             )}
@@ -247,7 +257,7 @@ export function RegisterWordDialog({
         </form>
 
         <Dialog open={detailsOpen} onOpenChange={setDetailsOpen}>
-          <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-lg">
+          <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
             <DialogHeader>
               <DialogTitle>
                 {termValue.trim() || t("words.wordDetails")}
