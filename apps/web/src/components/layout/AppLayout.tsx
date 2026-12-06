@@ -57,7 +57,7 @@ export function AppLayout() {
             <SidebarMenu>
               <SidebarMenuItem>
                 <Link to="/" className="block w-full">
-                  <Logo className="h-auto w-32" />
+                  <Logo className="h-auto w-40" />
                 </Link>
               </SidebarMenuItem>
             </SidebarMenu>
@@ -65,7 +65,9 @@ export function AppLayout() {
 
           <SidebarContent>
             <SidebarGroup>
-              <SidebarGroupLabel>{t("nav.navigation")}</SidebarGroupLabel>
+              <SidebarGroupLabel className="text-sm">
+                {t("nav.navigation")}
+              </SidebarGroupLabel>
               <SidebarGroupContent>
                 <SidebarMenu>
                   {NAV_ITEMS.map((item) => (
@@ -74,13 +76,14 @@ export function AppLayout() {
                         asChild
                         isActive={isActive(item.to)}
                         tooltip={t(item.labelKey)}
+                        className="min-h-11"
                       >
                         <NavLink
                           to={item.to}
-                          className="flex items-center gap-2"
+                          className="flex items-center gap-2.5"
                         >
-                          <item.icon className="size-4" />
-                          <span>{t(item.labelKey)}</span>
+                          <item.icon className="size-5" />
+                          <span className="text-base">{t(item.labelKey)}</span>
                         </NavLink>
                       </SidebarMenuButton>
                     </SidebarMenuItem>
@@ -91,28 +94,28 @@ export function AppLayout() {
           </SidebarContent>
 
           <SidebarFooter>
-            <p className="px-2 text-xs text-muted-foreground">
+            <p className="px-2 text-sm text-muted-foreground">
               {t("app.name")}
             </p>
           </SidebarFooter>
         </Sidebar>
 
         <SidebarInset>
-          <header className="flex h-14 shrink-0 items-center gap-2 border-b px-4">
-            <SidebarTrigger />
+          <header className="flex h-16 shrink-0 items-center gap-2 border-b px-4">
+            <SidebarTrigger className="min-h-10 min-w-10" />
             <div className="ml-auto flex items-center gap-2">
               <LanguageSwitcher />
               <ThemeToggle />
               <Button
                 variant="outline"
-                size="sm"
+                className="h-11 px-4 text-base"
                 onClick={() => void handleSignOut()}
               >
                 {t("nav.logout")}
               </Button>
             </div>
           </header>
-          <main className="flex-1 p-4 md:p-6">
+          <main className="flex-1 p-4 pb-8 md:p-6">
             <div className="mx-auto w-full max-w-3xl">
               <Outlet />
             </div>

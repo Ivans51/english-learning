@@ -51,7 +51,7 @@ export function StudySheet({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         overlayClassName="bg-black/30 supports-backdrop-filter:backdrop-blur-md"
-        className="flex max-h-[90vh] w-full flex-col gap-0 p-0 text-base sm:max-w-lg"
+        className="flex max-h-[92dvh] w-full flex-col gap-0 p-0 text-base sm:max-w-lg"
         onOpenAutoFocus={(e) => {
           // Keep focus in the step's input instead of Radix's default (close
           // button). autoFocus handles later step transitions.
@@ -108,22 +108,25 @@ function StudyBody({
 
   return (
     <>
-      <DialogHeader className="border-b p-4">
-        <DialogTitle className="flex items-center gap-2 text-lg">
+      <DialogHeader className="gap-2 border-b p-4">
+        <DialogTitle className="flex items-center gap-2 text-2xl">
           <span>{word.term}</span>
         </DialogTitle>
-        <DialogDescription className="flex items-center gap-2 text-base">
+        <DialogDescription className="flex flex-wrap items-center gap-2 text-base">
           <span>{t("study.mastery")}</span>
-          <Badge variant={score >= 100 ? "default" : "secondary"}>
+          <Badge
+            variant={score >= 100 ? "default" : "secondary"}
+            className="text-sm"
+          >
             {score}%
           </Badge>
-          <span className="text-sm">
+          <span className="text-base">
             {t("study.checks", { done: flowChecks.length })}
           </span>
         </DialogDescription>
       </DialogHeader>
 
-      <div className="h-[50vh] p-4">
+      <div className="h-[60dvh] p-4">
         {phase === "challenges" ? (
           <Challenges
             word={word}
@@ -198,15 +201,25 @@ function StudyResult({
           );
         })}
       </ul>
-      <Badge variant={score >= 100 ? "default" : "secondary"}>
+      <Badge
+        variant={score >= 100 ? "default" : "secondary"}
+        className="text-base"
+      >
         {t("study.masteryScore", { score })}
       </Badge>
-      <div className="flex flex-wrap items-center justify-center gap-2">
-        <Button variant="outline" onClick={handleDone}>
+      <div className="flex w-full flex-col items-center justify-center gap-2 sm:flex-row">
+        <Button
+          variant="outline"
+          className="h-12 w-full text-base sm:w-auto"
+          onClick={handleDone}
+        >
           {t("study.close")}
         </Button>
         {onPractice && (
-          <Button onClick={() => onPractice(word.id)}>
+          <Button
+            className="h-12 w-full text-base sm:w-auto"
+            onClick={() => onPractice(word.id)}
+          >
             <Sparkles />
             {t("study.practiceWithAI")}
           </Button>
@@ -247,7 +260,7 @@ function Challenges({
 
   return (
     <div className="flex h-full flex-col gap-4 overflow-y-auto">
-      <div className="flex items-center justify-between text-sm text-muted-foreground">
+      <div className="flex items-center justify-between text-base text-muted-foreground">
         <span>
           {t("study.quickChecks", {
             current: index + 1,
@@ -298,7 +311,7 @@ function Challenges({
       )}
 
       {passed.size > 0 && (
-        <p className="text-sm text-muted-foreground">
+        <p className="text-base text-muted-foreground">
           {t("study.passed", { checks: [...passed].join(", ") })}
         </p>
       )}
@@ -322,19 +335,22 @@ function ChallengeFooter({
   const { t } = useTranslation();
   return (
     <div className="flex items-center gap-2 pt-2">
-      <Button variant="ghost" size="sm" onClick={onBack} disabled={isFirst}>
+      <Button
+        variant="ghost"
+        className="h-11 px-3 text-base"
+        onClick={onBack}
+        disabled={isFirst}
+      >
         {t("common.back")}
       </Button>
       <div className="ml-auto flex items-center gap-2">
-        {result === true && (
-          <span className="text-base text-emerald-600">✓</span>
-        )}
+        {result === true && <span className="text-xl text-emerald-600">✓</span>}
         {result === false && (
           <span className="text-base text-destructive">
             {t("study.tryAgain")}
           </span>
         )}
-        <Button size="sm" onClick={onNext}>
+        <Button className="h-11 px-4 text-base" onClick={onNext}>
           {isLast ? t("study.seeResults") : t("common.next")}
         </Button>
       </div>
@@ -439,11 +455,11 @@ function ListeningChallenge({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3">
-      <p className="text-base font-medium">{t("study.listeningTitle")}</p>
-      <div className="flex flex-wrap gap-2">
+      <p className="text-lg font-medium">{t("study.listeningTitle")}</p>
+      <div className="flex flex-col gap-2 sm:flex-row">
         <Button
           variant="outline"
-          size="sm"
+          className="h-11 text-base"
           onClick={speak}
           disabled={playing || loading || !sentence}
         >
@@ -455,7 +471,7 @@ function ListeningChallenge({
         </Button>
         <Button
           variant="ghost"
-          size="sm"
+          className="h-11 text-base"
           onClick={regenerate}
           disabled={loading}
         >
@@ -465,7 +481,7 @@ function ListeningChallenge({
       {error && <p className="text-base text-destructive">{error}</p>}
       <div className="mt-auto space-y-3">
         <Textarea
-          className="text-base"
+          className="min-h-14 text-base"
           autoFocus
           value={value}
           onChange={(e) => setValue(e.target.value)}
@@ -479,7 +495,7 @@ function ListeningChallenge({
         />
         <div className="flex justify-end">
           <Button
-            size="sm"
+            className="h-11 px-5 text-base"
             onClick={submit}
             disabled={checking || !value.trim()}
           >
@@ -534,9 +550,7 @@ function MeaningChallenge({
   if (!correct) {
     return (
       <div className="space-y-3">
-        <p className="text-base font-medium">
-          {t("study.meaningNoTranslation")}
-        </p>
+        <p className="text-lg font-medium">{t("study.meaningNoTranslation")}</p>
         <ChallengeFooter
           result={null}
           onNext={onNext}
@@ -571,13 +585,13 @@ function MeaningChallenge({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3">
-      <p className="text-base font-medium">
+      <p className="text-lg font-medium">
         {t("study.meaningTitle", { term: word.term })}
       </p>
       {error && <p className="text-base text-destructive">{error}</p>}
       <div className="mt-auto space-y-3">
         <Textarea
-          className="text-base"
+          className="min-h-14 text-base"
           autoFocus
           value={value}
           onChange={(e) => setValue(e.target.value)}
@@ -591,7 +605,7 @@ function MeaningChallenge({
         />
         <div className="flex justify-end">
           <Button
-            size="sm"
+            className="h-11 px-5 text-base"
             onClick={submit}
             disabled={checking || !value.trim()}
           >
@@ -661,7 +675,7 @@ function WritingChallenge({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3">
-      <p className="text-base font-medium">{t("study.writingTitle")}</p>
+      <p className="text-lg font-medium">{t("study.writingTitle")}</p>
       <p className="text-base text-muted-foreground">
         {loadingHint
           ? t("study.generating")
@@ -671,7 +685,7 @@ function WritingChallenge({
       </p>
       <div className="mt-auto space-y-3">
         <Textarea
-          className="text-base"
+          className="min-h-14 text-base"
           autoFocus
           value={value}
           onChange={(e) => setValue(e.target.value)}
@@ -684,7 +698,7 @@ function WritingChallenge({
           placeholder={t("study.typeWord")}
         />
         <div className="flex justify-end">
-          <Button size="sm" onClick={submit}>
+          <Button className="h-11 px-5 text-base" onClick={submit}>
             {t("common.check")}
           </Button>
         </div>
@@ -761,14 +775,13 @@ function SpeakingChallenge({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3">
-      <p className="text-base font-medium">
+      <p className="text-lg font-medium">
         {t("study.speakingTitle", { term: word.term })}
       </p>
       <div className="flex flex-1 flex-col items-center justify-center gap-3">
         <Button
           variant={recording ? "destructive" : "outline"}
-          size="lg"
-          className="h-16 px-8 text-base"
+          className="h-20 px-10 text-lg"
           onClick={recording ? stop : start}
         >
           {recording ? t("study.stop") : t("study.speak")}

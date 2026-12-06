@@ -9,15 +9,15 @@ export function ThemeToggle() {
   return (
     <Button
       variant="outline"
-      size="sm"
+      className="h-10 px-3 text-base"
       onClick={toggleTheme}
       aria-label={theme === "dark" ? t("theme.toLight") : t("theme.toDark")}
       title={theme === "dark" ? t("theme.toLight") : t("theme.toDark")}
     >
       {theme === "dark" ? (
-        <Sun className="size-4" />
+        <Sun className="size-5" />
       ) : (
-        <Moon className="size-4" />
+        <Moon className="size-5" />
       )}
     </Button>
   );

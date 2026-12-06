@@ -1,7 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { useNavigate, useParams } from "react-router-dom";
 import { AiErrorNotice } from "@/components/shared/AiErrorNotice";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { TopicExplanation } from "@/features/topics/components/TopicExplanation";
@@ -15,7 +14,11 @@ export default function TopicDetailPage() {
   const { data: topic, isLoading, isFetching, error, refetch } = useTopic(slug);
 
   const back = (
-    <Button variant="ghost" onClick={() => navigate("/topics")}>
+    <Button
+      variant="ghost"
+      className="h-11 px-3 text-base"
+      onClick={() => navigate("/topics")}
+    >
       {t("topicDetail.allTopics")}
     </Button>
   );
@@ -24,7 +27,9 @@ export default function TopicDetailPage() {
     return (
       <div className="space-y-4">
         {back}
-        <p>{t("topicDetail.loading")}</p>
+        <p className="text-base text-muted-foreground">
+          {t("topicDetail.loading")}
+        </p>
       </div>
     );
   }
@@ -45,17 +50,20 @@ export default function TopicDetailPage() {
     return (
       <div className="space-y-4">
         {back}
-        <p className="text-muted-foreground">{t("topicDetail.notFound")}</p>
+        <p className="text-base text-muted-foreground">
+          {t("topicDetail.notFound")}
+        </p>
       </div>
     );
   }
 
   return (
-    <article className="space-y-4">
+    <article className="space-y-7">
       {back}
       <div className="flex flex-row items-center justify-between gap-2">
-        <h2 className="text-xl font-semibold">{topic.title}</h2>
-        <Badge variant="secondary">{topic.level}</Badge>
+        <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">
+          {topic.title}
+        </h2>
       </div>
 
       {topic.contentAi ? (
@@ -63,12 +71,12 @@ export default function TopicDetailPage() {
       ) : (
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm">
+            <CardTitle className="text-lg">
               {t("topicDetail.explanation")}
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <p className="text-sm text-muted-foreground">
+            <p className="text-base text-muted-foreground">
               {isFetching
                 ? t("topicDetail.generating")
                 : t("topicDetail.noExplanation")}

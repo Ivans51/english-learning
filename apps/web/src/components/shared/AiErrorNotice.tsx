@@ -38,16 +38,20 @@ export function AiErrorNotice({
 
   return (
     <div
-      className={`rounded-md border p-4 text-sm ${notice.className}`}
+      className={`rounded-lg border p-4 text-base ${notice.className}`}
       role="status"
     >
       <p className="font-medium">{notice.title}</p>
       <p className="mt-1 text-muted-foreground">{notice.body}</p>
       {code && !known && (
-        <p className="mt-1 font-mono text-xs text-muted-foreground">{code}</p>
+        <p className="mt-1 font-mono text-sm text-muted-foreground">{code}</p>
       )}
       {onRetry && (
-        <Button variant="outline" size="sm" className="mt-3" onClick={onRetry}>
+        <Button
+          variant="outline"
+          className="mt-3 h-11 px-4 text-base"
+          onClick={onRetry}
+        >
           {t("common.tryAgain")}
         </Button>
       )}

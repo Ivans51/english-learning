@@ -16,7 +16,7 @@ import {
 import type { ApiError } from "@/lib/api";
 import { useDeleteTopic } from "../hooks/useDeleteTopic";
 
-/** List card: titles and level only — the explanation is fetched on open. */
+/** List card: title only — the explanation is fetched on open. */
 export function TopicCard({
   topic,
   onOpen,
@@ -35,19 +35,40 @@ export function TopicCard({
   };
 
   return (
-    <Card className="flex h-full flex-col justify-between">
-      <CardHeader className="flex-row items-center justify-between space-y-0">
-        <CardTitle className="min-w-0 flex-1 truncate text-base">
+    <Card className="flex h-full flex-col justify-between text-base">
+      <CardHeader className="space-y-0">
+        <CardTitle className="min-w-0 flex-1 truncate text-lg">
           {topic.title}
         </CardTitle>
-        <div className="flex shrink-0 items-center gap-1">
-          <Badge variant="secondary">{topic.level}</Badge>
+      </CardHeader>
+      <CardContent className="flex flex-1 flex-col justify-between gap-4">
+        <div className="space-y-2">
+          {topic.summary && (
+            <p className="line-clamp-2 text-base text-muted-foreground">
+              {topic.summary}
+            </p>
+          )}
+          {!topic.contentAi && (
+            <Badge variant="outline" className="text-sm">
+              {t("topics.aiOnDemand")}
+            </Badge>
+          )}
+        </div>
+        <div className="flex items-center gap-2">
+          <Button
+            type="button"
+            variant="secondary"
+            className="h-12 flex-1 text-base"
+            onClick={() => onOpen(topic.slug)}
+          >
+            {t("topics.open")}
+          </Button>
           {topic.canDelete && (
             <Button
               type="button"
               variant="ghost"
-              size="icon-sm"
-              className="text-muted-foreground hover:text-destructive"
+              size="icon"
+              className="h-12 w-12 shrink-0 text-muted-foreground hover:text-destructive"
               aria-label={t("topics.deleteAria", { title: topic.title })}
               onClick={() => setDialog(true)}
             >
@@ -55,45 +76,28 @@ export function TopicCard({
             </Button>
           )}
         </div>
-      </CardHeader>
-      <CardContent className="flex flex-1 flex-col justify-between gap-3">
-        <div className="space-y-2">
-          {topic.summary && (
-            <p className="line-clamp-2 text-sm text-muted-foreground">
-              {topic.summary}
-            </p>
-          )}
-          {!topic.contentAi && (
-            <Badge variant="outline">{t("topics.aiOnDemand")}</Badge>
-          )}
-        </div>
-        <Button
-          type="button"
-          variant="secondary"
-          className="w-full"
-          onClick={() => onOpen(topic.slug)}
-        >
-          {t("topics.open")}
-        </Button>
       </CardContent>
 
       <Dialog open={confirming} onOpenChange={setDialog}>
-        <DialogContent>
+        <DialogContent className="text-base">
           <DialogHeader>
-            <DialogTitle>{t("topics.deleteTitle")}</DialogTitle>
-            <DialogDescription>
+            <DialogTitle className="text-xl">
+              {t("topics.deleteTitle")}
+            </DialogTitle>
+            <DialogDescription className="text-base">
               {t("topics.deleteDescription", { title: topic.title })}
             </DialogDescription>
           </DialogHeader>
           {remove.error && (
-            <p className="text-sm text-destructive" role="alert">
+            <p className="text-base text-destructive" role="alert">
               {(remove.error as ApiError).message}
             </p>
           )}
-          <DialogFooter>
+          <DialogFooter className="gap-2">
             <Button
               type="button"
               variant="outline"
+              className="h-12 text-base"
               onClick={() => setDialog(false)}
               disabled={remove.isPending}
             >
@@ -102,6 +106,7 @@ export function TopicCard({
             <Button
               type="button"
               variant="destructive"
+              className="h-12 text-base"
               onClick={() =>
                 remove.mutate(topic.slug, {
                   onSuccess: () => setDialog(false),

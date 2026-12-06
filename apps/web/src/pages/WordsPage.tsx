@@ -80,17 +80,22 @@ export default function WordsPage() {
     : null;
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h2 className="text-lg font-semibold">{t("words.title")}</h2>
-          <p className="text-sm text-muted-foreground">{t("words.subtitle")}</p>
-          <p className="text-sm text-muted-foreground mt-1">
+    <div className="space-y-7">
+      <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-start sm:justify-between">
+        <div className="space-y-1.5">
+          <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">
+            {t("words.title")}
+          </h2>
+          <p className="text-base text-muted-foreground">
+            {t("words.subtitle")}
+          </p>
+          <p className="text-base font-medium text-muted-foreground">
             {t("words.countOf", { shown: displayCount, total })}
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="w-full sm:w-auto">
           <RegisterWordDialog
+            triggerClassName="h-12 w-full text-base sm:w-auto"
             open={dialogOpen}
             onOpenChange={setDialogOpen}
             categories={categories}
@@ -136,17 +141,19 @@ export default function WordsPage() {
 
       {error ? (
         <div className="space-y-1">
-          <p className="text-destructive">{t("words.loadError")}</p>
-          <p className="text-sm text-muted-foreground">
+          <p className="text-base font-medium text-destructive">
+            {t("words.loadError")}
+          </p>
+          <p className="text-base text-muted-foreground">
             {(error as ApiError).message}
           </p>
         </div>
       ) : isLoading ? (
-        <p>{t("words.loading")}</p>
+        <p className="text-base text-muted-foreground">{t("words.loading")}</p>
       ) : words.length === 0 ? (
-        <p className="text-muted-foreground">{t("words.empty")}</p>
+        <p className="text-base text-muted-foreground">{t("words.empty")}</p>
       ) : (
-        <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <ul className="grid grid-cols-2 gap-5">
           {words.map((word) => (
             <li key={word.id} className="h-full">
               <WordCard
@@ -165,22 +172,22 @@ export default function WordsPage() {
       )}
 
       {!isLoading && !error && totalPages > 1 && (
-        <div className="flex items-center justify-between gap-2 pt-2">
+        <div className="flex items-center justify-between gap-3 pt-3">
           <Button
             variant="outline"
-            size="sm"
+            className="h-11 flex-1 text-base sm:flex-none"
             onClick={() => setPage((p) => Math.max(1, p - 1))}
             disabled={page <= 1}
           >
             <ChevronLeft />
             {t("words.previous")}
           </Button>
-          <span className="text-sm text-muted-foreground">
+          <span className="shrink-0 text-base font-medium text-muted-foreground">
             {t("words.pageOf", { page, total: totalPages })}
           </span>
           <Button
             variant="outline"
-            size="sm"
+            className="h-11 flex-1 text-base sm:flex-none"
             onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
             disabled={page >= totalPages}
           >

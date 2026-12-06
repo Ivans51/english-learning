@@ -35,6 +35,7 @@ export function RegisterWordDialog({
   onSubmit,
   isSubmitting,
   error,
+  triggerClassName,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -42,6 +43,7 @@ export function RegisterWordDialog({
   onSubmit: (input: CreateWordInput) => void;
   isSubmitting: boolean;
   error?: string | null;
+  triggerClassName?: string;
 }) {
   const { t } = useTranslation();
   const {
@@ -138,23 +140,26 @@ export function RegisterWordDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogTrigger asChild>
-        <Button>{t("words.addWord")}</Button>
+        <Button className={triggerClassName}>{t("words.addWord")}</Button>
       </DialogTrigger>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
+      <DialogContent className="max-h-[90vh] overflow-y-auto text-base sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>{t("words.registerTitle")}</DialogTitle>
-          <DialogDescription>
+          <DialogTitle className="text-xl">
+            {t("words.registerTitle")}
+          </DialogTitle>
+          <DialogDescription className="text-base">
             {t("words.registerDescription")}
           </DialogDescription>
         </DialogHeader>
 
-        <form onSubmit={submit} className="space-y-3">
-          <div className="space-y-1">
-            <label htmlFor="word-term" className="text-sm font-medium">
+        <form onSubmit={submit} className="space-y-4">
+          <div className="space-y-1.5">
+            <label htmlFor="word-term" className="text-base font-medium">
               {t("words.termLabel")}
             </label>
             <Input
               id="word-term"
+              className="h-12 text-base"
               placeholder="give up"
               {...register("term")}
               onKeyDown={(event) => {
@@ -165,13 +170,15 @@ export function RegisterWordDialog({
               }}
             />
             {errors.term && (
-              <p className="text-sm text-destructive">{errors.term.message}</p>
+              <p className="text-base text-destructive">
+                {errors.term.message}
+              </p>
             )}
-            <div className="flex flex-wrap gap-2 pt-1">
+            <div className="flex flex-col gap-2 pt-1 sm:flex-row">
               <Button
                 type="button"
                 variant="outline"
-                size="sm"
+                className="h-11 text-base"
                 onClick={() => void completeWithAI()}
                 disabled={completing || noTerm}
               >
@@ -180,7 +187,7 @@ export function RegisterWordDialog({
               <Button
                 type="button"
                 variant="outline"
-                size="sm"
+                className="h-11 text-base"
                 onClick={() => void seeDetails()}
                 disabled={completing || noTerm}
               >
@@ -188,45 +195,47 @@ export function RegisterWordDialog({
               </Button>
             </div>
             {completeError && (
-              <p className="pt-1 text-sm text-destructive">{completeError}</p>
+              <p className="pt-1 text-base text-destructive">{completeError}</p>
             )}
           </div>
 
-          <div className="space-y-1">
-            <label htmlFor="word-translation" className="text-sm font-medium">
+          <div className="space-y-1.5">
+            <label htmlFor="word-translation" className="text-base font-medium">
               {t("words.translationLabel")}
             </label>
             <Input
               id="word-translation"
+              className="h-12 text-base"
               placeholder="rendirse"
               {...register("translation")}
             />
             {errors.translation && (
-              <p className="text-sm text-destructive">
+              <p className="text-base text-destructive">
                 {errors.translation.message}
               </p>
             )}
           </div>
 
-          <div className="space-y-1">
-            <label htmlFor="word-phonetic" className="text-sm font-medium">
+          <div className="space-y-1.5">
+            <label htmlFor="word-phonetic" className="text-base font-medium">
               {t("words.phoneticLabel")}
             </label>
             <Input
               id="word-phonetic"
+              className="h-12 text-base"
               placeholder="/ɡɪv ʌp/"
               {...register("phonetic")}
             />
           </div>
 
-          <div className="space-y-1">
-            <label htmlFor="word-category" className="text-sm font-medium">
+          <div className="space-y-1.5">
+            <label htmlFor="word-category" className="text-base font-medium">
               {t("words.categoryOptionLabel")}
             </label>
             <select
               id="word-category"
               {...register("categoryId")}
-              className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm shadow-xs"
+              className="h-12 w-full rounded-lg border border-input bg-background px-3 text-base shadow-xs"
             >
               <option value="">{t("words.noCategory")}</option>
               {categories.map((category) => (
@@ -236,33 +245,37 @@ export function RegisterWordDialog({
               ))}
             </select>
             {errors.categoryId && (
-              <p className="text-sm text-destructive">
+              <p className="text-base text-destructive">
                 {errors.categoryId.message}
               </p>
             )}
             {suggestedCategory && (
-              <p className="text-sm text-muted-foreground">
+              <p className="text-base text-muted-foreground">
                 {t("words.suggestedCategory", { name: suggestedCategory })}
               </p>
             )}
           </div>
 
-          {error && <p className="text-sm text-destructive">{error}</p>}
+          {error && <p className="text-base text-destructive">{error}</p>}
 
-          <DialogFooter>
-            <Button type="submit" disabled={isSubmitting}>
+          <DialogFooter className="sm:justify-stretch">
+            <Button
+              type="submit"
+              className="h-12 w-full text-base"
+              disabled={isSubmitting}
+            >
               {isSubmitting ? t("common.saving") : t("words.saveWord")}
             </Button>
           </DialogFooter>
         </form>
 
         <Dialog open={detailsOpen} onOpenChange={setDetailsOpen}>
-          <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
+          <DialogContent className="max-h-[90vh] overflow-y-auto text-base sm:max-w-lg">
             <DialogHeader>
-              <DialogTitle>
+              <DialogTitle className="text-xl">
                 {termValue.trim() || t("words.wordDetails")}
               </DialogTitle>
-              <DialogDescription>
+              <DialogDescription className="text-base">
                 {t("words.wordDetailsDescription")}
               </DialogDescription>
             </DialogHeader>

@@ -105,17 +105,17 @@ export function PracticeExercise({
   return (
     <div className="flex h-full flex-col gap-3">
       <div className="flex items-center justify-between">
-        <p className="text-base font-medium">{t("practice.title")}</p>
+        <p className="text-lg font-medium">{t("practice.title")}</p>
       </div>
 
       <div className="space-y-2 rounded-lg border bg-muted/40 p-3">
-        <div className="flex items-center justify-between">
-          <p className="text-sm font-medium text-muted-foreground">
+        <div className="flex items-center justify-between gap-2">
+          <p className="text-base font-medium text-muted-foreground">
             {t("practice.exampleSentence")}
           </p>
           <Button
             variant="outline"
-            size="sm"
+            className="h-11 shrink-0 text-base"
             onClick={play}
             disabled={playing || !sentence}
           >
@@ -128,7 +128,7 @@ export function PracticeExercise({
           </p>
         ) : sentence ? (
           <>
-            <p className="text-base font-medium">{sentence.text}</p>
+            <p className="text-lg font-medium">{sentence.text}</p>
             <p className="text-base text-muted-foreground">
               {sentence.translation}
             </p>
@@ -150,7 +150,7 @@ export function PracticeExercise({
           />
         ))}
         {chatMutation.isPending && (
-          <p className="text-sm text-muted-foreground">
+          <p className="text-base text-muted-foreground">
             {t("practice.tutorTyping")}
           </p>
         )}
@@ -171,8 +171,10 @@ export function PracticeExercise({
 
       {passed ? (
         <div className="flex items-center gap-2">
-          <Badge variant="default">{t("practice.masteredContext")}</Badge>
-          <Button className="ml-auto" onClick={onDone}>
+          <Badge variant="default" className="text-base">
+            {t("practice.masteredContext")}
+          </Badge>
+          <Button className="ml-auto h-12 px-5 text-base" onClick={onDone}>
             {t("common.done")}
           </Button>
         </div>
@@ -183,7 +185,7 @@ export function PracticeExercise({
           </p>
           <div className="flex gap-2">
             <Input
-              className="text-base"
+              className="h-12 text-base"
               autoFocus
               value={input}
               onChange={(e) => setInput(e.target.value)}
@@ -191,7 +193,7 @@ export function PracticeExercise({
               placeholder={t("practice.writePlaceholder")}
             />
             <Button
-              size="sm"
+              className="h-12 shrink-0 px-4 text-base"
               onClick={() => send()}
               disabled={chatMutation.isPending || !input.trim()}
             >

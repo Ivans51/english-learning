@@ -33,13 +33,13 @@ export function AiPracticeDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         overlayClassName="bg-black/30 supports-backdrop-filter:backdrop-blur-md"
-        className="flex max-h-[90vh] w-full flex-col gap-0 p-0 text-base sm:max-w-lg"
+        className="flex max-h-[92dvh] w-full flex-col gap-0 p-0 text-base sm:max-w-lg"
       >
         <DialogTitle className="sr-only">{t("practice.title")}</DialogTitle>
         <DialogDescription className="sr-only">
           {t("practice.practiseUsing", { term: word.term })}
         </DialogDescription>
-        <div className="h-[60vh] p-4">
+        <div className="h-[70dvh] p-4">
           <PracticeExercise
             word={word}
             onCredit={(ok) => {

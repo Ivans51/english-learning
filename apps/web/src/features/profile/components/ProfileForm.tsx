@@ -42,27 +42,31 @@ export function ProfileForm({
   });
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-      <div className="space-y-1">
-        <label htmlFor="profile-name" className="text-sm font-medium">
+    <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
+      <div className="space-y-1.5">
+        <label htmlFor="profile-name" className="text-base font-medium">
           {t("profile.displayName")}
         </label>
-        <Input id="profile-name" {...register("displayName")} />
+        <Input
+          id="profile-name"
+          className="h-12 text-base"
+          {...register("displayName")}
+        />
         {errors.displayName && (
-          <p className="text-sm text-destructive">
+          <p className="text-base text-destructive">
             {errors.displayName.message}
           </p>
         )}
       </div>
 
-      <div className="space-y-1">
-        <label htmlFor="profile-level" className="text-sm font-medium">
+      <div className="space-y-1.5">
+        <label htmlFor="profile-level" className="text-base font-medium">
           {t("profile.englishLevel")}
         </label>
         <select
           id="profile-level"
           {...register("englishLevel")}
-          className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm shadow-xs"
+          className="h-12 w-full rounded-lg border border-input bg-background px-3 text-base shadow-xs"
         >
           {LEVELS.map((level) => (
             <option key={level} value={level}>
@@ -70,18 +74,18 @@ export function ProfileForm({
             </option>
           ))}
         </select>
-        <p className="text-xs text-muted-foreground">
+        <p className="text-sm text-muted-foreground">
           {t("profile.levelHelp")}
         </p>
         {errors.englishLevel && (
-          <p className="text-sm text-destructive">
+          <p className="text-base text-destructive">
             {errors.englishLevel.message}
           </p>
         )}
       </div>
 
-      <div className="space-y-1">
-        <label htmlFor="profile-goal" className="text-sm font-medium">
+      <div className="space-y-1.5">
+        <label htmlFor="profile-goal" className="text-base font-medium">
           {t("profile.dailyGoal")}
         </label>
         <Input
@@ -89,18 +93,23 @@ export function ProfileForm({
           type="number"
           min={1}
           max={200}
+          className="h-12 text-base"
           {...register("dailyGoalWords", { valueAsNumber: true })}
         />
         {errors.dailyGoalWords && (
-          <p className="text-sm text-destructive">
+          <p className="text-base text-destructive">
             {errors.dailyGoalWords.message}
           </p>
         )}
       </div>
 
-      {error && <p className="text-sm text-destructive">{error}</p>}
+      {error && <p className="text-base text-destructive">{error}</p>}
 
-      <Button type="submit" disabled={isSubmitting}>
+      <Button
+        type="submit"
+        className="h-12 w-full text-base"
+        disabled={isSubmitting}
+      >
         {isSubmitting ? t("common.saving") : t("profile.save")}
       </Button>
     </form>

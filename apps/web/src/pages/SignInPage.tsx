@@ -8,9 +8,11 @@ export default function SignInPage() {
   const { t } = useTranslation();
   const appearance = useClerkAppearance();
   return (
-    <main className="mx-auto w-full max-w-md">
-      <div className="mb-4 flex items-center justify-between">
-        <h2 className="text-xl font-semibold">{t("auth.signIn")}</h2>
+    <main className="mx-auto w-full max-w-md px-4 py-8">
+      <div className="mb-5 flex items-center justify-between gap-2">
+        <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">
+          {t("auth.signIn")}
+        </h2>
         <div className="flex items-center gap-2">
           <LanguageSwitcher />
           <ThemeToggle />

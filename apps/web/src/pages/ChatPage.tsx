@@ -62,14 +62,22 @@ export default function ChatPage() {
   };
 
   return (
-    <div className="flex h-[calc(100dvh-7.5rem)] flex-col gap-3">
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <div>
-          <h2 className="text-lg font-semibold">{t("chat.title")}</h2>
-          <p className="text-sm text-muted-foreground">{t("chat.subtitle")}</p>
+    <div className="flex h-[calc(100dvh-8rem)] flex-col gap-4">
+      <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-start sm:justify-between">
+        <div className="space-y-1">
+          <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">
+            {t("chat.title")}
+          </h2>
+          <p className="text-base text-muted-foreground">
+            {t("chat.subtitle")}
+          </p>
         </div>
         {messages.length > 0 && (
-          <Button variant="outline" size="sm" onClick={reset}>
+          <Button
+            variant="outline"
+            className="h-11 w-full text-base sm:w-auto"
+            onClick={reset}
+          >
             <RotateCcw />
             {t("chat.newChat")}
           </Button>
@@ -77,17 +85,17 @@ export default function ChatPage() {
       </div>
 
       {/* Topic bar — type one or let the AI pick a random one. */}
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
         <Input
           value={topic}
           onChange={(e) => setTopic(e.target.value)}
           placeholder={t("chat.topicPlaceholder")}
-          className="h-9"
+          className="h-12 text-base"
           maxLength={200}
         />
         <Button
           variant="outline"
-          size="sm"
+          className="h-11 text-base"
           onClick={() => void onRandom()}
           disabled={randomLoading}
           aria-busy={randomLoading}
@@ -96,7 +104,11 @@ export default function ChatPage() {
           {randomLoading ? t("chat.thinking") : t("chat.random")}
         </Button>
         {topic.trim() && (
-          <Button variant="ghost" size="sm" onClick={() => setTopic("")}>
+          <Button
+            variant="ghost"
+            className="h-11 text-base"
+            onClick={() => setTopic("")}
+          >
             <X />
             {t("chat.clear")}
           </Button>
@@ -111,7 +123,7 @@ export default function ChatPage() {
         className="flex-1 space-y-3 overflow-y-auto rounded-lg border bg-muted/20 p-3"
       >
         {messages.length === 0 ? (
-          <p className="text-sm text-muted-foreground">{t("chat.empty")}</p>
+          <p className="text-base text-muted-foreground">{t("chat.empty")}</p>
         ) : (
           messages.map((turn, i) => (
             // biome-ignore lint/suspicious/noArrayIndexKey: append-only chat log
@@ -139,8 +151,13 @@ export default function ChatPage() {
           onKeyDown={(e) => e.key === "Enter" && onSend()}
           placeholder={t("chat.writePlaceholder")}
           disabled={isStreaming}
+          className="h-12 text-base"
         />
-        <Button onClick={onSend} disabled={isStreaming || !input.trim()}>
+        <Button
+          className="h-12 shrink-0 px-4 text-base"
+          onClick={onSend}
+          disabled={isStreaming || !input.trim()}
+        >
           <Send />
           {t("chat.send")}
         </Button>
@@ -165,7 +182,7 @@ function Bubble({ turn, streaming }: { turn: UiChatTurn; streaming: boolean }) {
       >
         {!isUser && turn.mode && (
           <span
-            className={`mb-1 inline-block rounded px-1.5 py-0.5 text-xs font-medium ${MODE_CLASS[turn.mode]}`}
+            className={`mb-1 inline-block rounded px-2 py-0.5 text-sm font-medium ${MODE_CLASS[turn.mode]}`}
           >
             {t(`chat.modes.${turn.mode}`)}
           </span>

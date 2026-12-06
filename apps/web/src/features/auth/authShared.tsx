@@ -19,8 +19,11 @@ export function useClerkAppearance() {
 
 export function AuthSwitcher({ to, label }: { to: string; label: string }) {
   return (
-    <p className="mt-4 text-center">
-      <Link to={to} className="text-primary underline-offset-4 hover:underline">
+    <p className="mt-5 text-center text-base">
+      <Link
+        to={to}
+        className="font-medium text-primary underline-offset-4 hover:underline"
+      >
         {label}
       </Link>
     </p>

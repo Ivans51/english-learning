@@ -18,7 +18,7 @@ export default function App() {
 
   if (!isLoaded) {
     return (
-      <div className="flex min-h-screen items-center justify-center text-muted-foreground">
+      <div className="flex min-h-screen items-center justify-center text-base text-muted-foreground">
         {t("app.loading")}
       </div>
     );

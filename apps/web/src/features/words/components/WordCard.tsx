@@ -84,15 +84,15 @@ export function WordCard({
   const hide = hideTranslation && !revealed && !!word.translation;
 
   return (
-    <Card className="flex h-full flex-col justify-between">
-      <CardHeader className="gap-2">
+    <Card className="flex h-full flex-col justify-between text-base">
+      <CardHeader className="gap-3">
         <div className="flex items-start justify-between gap-2">
           <div className="flex min-w-0 items-center gap-1">
-            <CardTitle className="truncate">{word.term}</CardTitle>
+            <CardTitle className="truncate text-xl">{word.term}</CardTitle>
             <Button
               type="button"
               variant="ghost"
-              size="icon-sm"
+              size="icon"
               className="shrink-0 text-muted-foreground"
               aria-label={t("words.listenAria", { term: word.term })}
               onClick={speak}
@@ -105,13 +105,13 @@ export function WordCard({
             {mastery && mastery.status !== "new" && (
               <span
                 className={cn(
-                  "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-medium whitespace-nowrap",
+                  "inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-sm font-medium whitespace-nowrap",
                   mastery.status === "mastered"
                     ? "border-emerald-500/30 bg-emerald-500/15 text-emerald-400"
                     : "border-border bg-muted text-muted-foreground",
                 )}
               >
-                {mastery.status === "mastered" && <Check className="size-3" />}
+                {mastery.status === "mastered" && <Check className="size-4" />}
                 {mastery.status === "mastered"
                   ? t("words.mastered")
                   : t("words.learning")}
@@ -120,17 +120,19 @@ export function WordCard({
             )}
             {isGlobal ? (
               word.category && (
-                <Badge variant="secondary">
+                <Badge variant="secondary" className="text-sm">
                   {categoryLabel(word.category)}
                 </Badge>
               )
             ) : (
-              <Badge variant="outline">{t("words.mine")}</Badge>
+              <Badge variant="outline" className="text-sm">
+                {t("words.mine")}
+              </Badge>
             )}
           </div>
         </div>
         {(word.phonetic || word.level) && (
-          <p className="text-sm text-muted-foreground">
+          <p className="text-base text-muted-foreground">
             {word.phonetic}
             {word.phonetic && word.level ? " · " : ""}
             {word.level}
@@ -138,7 +140,7 @@ export function WordCard({
         )}
       </CardHeader>
 
-      <CardContent className="flex flex-1 flex-col justify-between gap-3">
+      <CardContent className="flex flex-1 flex-col justify-between gap-4">
         <div className="space-y-2">
           {word.translation &&
             (hide ? (
@@ -146,23 +148,25 @@ export function WordCard({
                 type="button"
                 onClick={() => setRevealed(true)}
                 aria-label={t("words.showTranslation")}
-                className="cursor-pointer select-none text-base blur-sm transition"
+                className="min-h-11 cursor-pointer select-none text-left text-lg blur-sm transition"
               >
                 {word.translation}
               </button>
             ) : (
-              <p className="text-base">{word.translation}</p>
+              <p className="text-lg">{word.translation}</p>
             ))}
           {mastery?.isFavorite && (
-            <Badge variant="secondary">{t("words.favorite")}</Badge>
+            <Badge variant="secondary" className="text-sm">
+              {t("words.favorite")}
+            </Badge>
           )}
         </div>
 
-        <div className="grid grid-cols-2 gap-2">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <Button
             type="button"
             variant="outline"
-            size="sm"
+            className="h-11 text-base"
             onClick={openExplanation}
             disabled={!word.aiExplanation && isExplaining}
           >
@@ -174,7 +178,7 @@ export function WordCard({
           <Button
             type="button"
             variant="outline"
-            size="sm"
+            className="h-11 text-base"
             onClick={() => onPractice?.(word.id)}
           >
             <Sparkles />
@@ -182,13 +186,13 @@ export function WordCard({
           </Button>
         </div>
 
-        {speakError && <p className="text-xs text-destructive">{speakError}</p>}
+        {speakError && <p className="text-sm text-destructive">{speakError}</p>}
       </CardContent>
 
       <Dialog open={detailsOpen} onOpenChange={setDetailsOpen}>
-        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
+        <DialogContent className="max-h-[90vh] overflow-y-auto text-base sm:max-w-lg">
           <DialogHeader>
-            <DialogTitle>{word.term}</DialogTitle>
+            <DialogTitle className="text-xl">{word.term}</DialogTitle>
           </DialogHeader>
           {word.aiExplanation && (
             <WordExplanationBlock explanation={word.aiExplanation} />
@@ -219,7 +223,7 @@ export function WordExplanationBlock({
               <p>{example.en}</p>
               <p className="text-muted-foreground">{example.es}</p>
               {example.note && (
-                <p className="mt-1 text-xs text-muted-foreground">
+                <p className="mt-1 text-sm text-muted-foreground">
                   {example.note}
                 </p>
               )}

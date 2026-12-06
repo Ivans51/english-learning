@@ -54,19 +54,23 @@ export function CategorySelect({
       <PopoverTrigger asChild>
         <Button
           variant="outline"
-          size="sm"
-          className="shrink-0 gap-1.5 font-normal"
+          className="h-12 w-full shrink-0 justify-start gap-2 text-base font-normal sm:w-auto"
           aria-label={t("words.filterByCategory")}
         >
           <Tag className="text-muted-foreground" />
-          <span className="max-w-32 truncate">{current.name}</span>
-          <ChevronDown className="text-muted-foreground" />
+          <span className="max-w-40 flex-1 truncate text-left sm:flex-none">
+            {current.name}
+          </span>
+          <ChevronDown className="ml-auto text-muted-foreground sm:ml-0" />
         </Button>
       </PopoverTrigger>
-      <PopoverContent align="start" className="w-64 p-1">
+      <PopoverContent
+        align="start"
+        className="w-[calc(100vw-2rem)] p-1 sm:w-64"
+      >
         <div className="p-1">
           <div className="relative">
-            <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
+            <Search className="pointer-events-none absolute top-1/2 left-3 size-5 -translate-y-1/2 text-muted-foreground" />
             <Input
               autoFocus
               type="search"
@@ -74,13 +78,13 @@ export function CategorySelect({
               onChange={(event) => setQuery(event.target.value)}
               placeholder={t("words.searchCategoryPlaceholder")}
               aria-label={t("words.searchCategoryAria")}
-              className="h-8 pl-8"
+              className="h-11 pl-10 text-base"
             />
           </div>
         </div>
-        <div className="max-h-64 overflow-y-auto">
+        <div className="max-h-72 overflow-y-auto">
           {filtered.length === 0 ? (
-            <p className="px-3 py-6 text-center text-sm text-muted-foreground">
+            <p className="px-3 py-6 text-center text-base text-muted-foreground">
               {t("words.noCategories")}
             </p>
           ) : (
@@ -95,14 +99,14 @@ export function CategorySelect({
                     setOpen(false);
                   }}
                   className={cn(
-                    "flex w-full items-center justify-between gap-2 rounded-md px-3 py-1.5 text-left text-sm transition",
+                    "flex min-h-11 w-full items-center justify-between gap-2 rounded-md px-3 py-2 text-left text-base transition",
                     isSelected
                       ? "bg-accent text-accent-foreground"
                       : "hover:bg-muted",
                   )}
                 >
                   <span className="truncate">{option.name}</span>
-                  {isSelected && <Check className="size-4 shrink-0" />}
+                  {isSelected && <Check className="size-5 shrink-0" />}
                 </button>
               );
             })

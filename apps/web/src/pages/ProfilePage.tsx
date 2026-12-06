@@ -13,8 +13,10 @@ export default function ProfilePage() {
   if (error) {
     return (
       <div className="space-y-1">
-        <p className="text-destructive">{t("profile.loadError")}</p>
-        <p className="text-sm text-muted-foreground">
+        <p className="text-base font-medium text-destructive">
+          {t("profile.loadError")}
+        </p>
+        <p className="text-base text-muted-foreground">
           {(error as ApiError).message}
         </p>
       </div>
@@ -22,32 +24,40 @@ export default function ProfilePage() {
   }
 
   if (isLoading || !user) {
-    return <p>{t("profile.loading")}</p>;
+    return (
+      <p className="text-base text-muted-foreground">{t("profile.loading")}</p>
+    );
   }
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h2 className="text-lg font-semibold">{t("profile.title")}</h2>
-        <p className="text-sm text-muted-foreground">{t("profile.subtitle")}</p>
+    <div className="space-y-7">
+      <div className="space-y-1.5">
+        <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">
+          {t("profile.title")}
+        </h2>
+        <p className="text-base text-muted-foreground">
+          {t("profile.subtitle")}
+        </p>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2">
-        <div className="rounded-md border p-4">
-          <p className="text-sm text-muted-foreground">{t("profile.streak")}</p>
-          <p className="text-2xl font-semibold">
+      <div className="grid grid-cols-2 gap-5">
+        <div className="rounded-lg border p-4">
+          <p className="text-base text-muted-foreground">
+            {t("profile.streak")}
+          </p>
+          <p className="text-3xl font-bold">
             {t("profile.streakDays", { count: user.streak })}
           </p>
         </div>
-        <div className="rounded-md border p-4">
-          <p className="text-sm text-muted-foreground">
+        <div className="rounded-lg border p-4">
+          <p className="text-base text-muted-foreground">
             {t("profile.dailyGoal")}
           </p>
-          <p className="text-2xl font-semibold">{user.dailyGoalWords}</p>
+          <p className="text-3xl font-bold">{user.dailyGoalWords}</p>
         </div>
       </div>
 
-      <div className="max-w-md">
+      <div className="w-full sm:max-w-md">
         <ProfileForm
           user={user}
           onSubmit={(patch) => updateMutation.mutate(patch)}
@@ -60,7 +70,7 @@ export default function ProfilePage() {
         />
       </div>
 
-      <div className="max-w-xl border-t pt-6">
+      <div className="w-full border-t pt-6 sm:max-w-xl">
         <ProviderSettings />
       </div>
     </div>
