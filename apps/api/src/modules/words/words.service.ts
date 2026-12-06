@@ -208,6 +208,27 @@ export async function registerWord(
 }
 
 /**
+ * DELETE /words/:id — only the student who registered a word may delete it.
+ * Official catalog words (`userId` null) and other students' words answer 404,
+ * so their existence is never confirmed to a stranger.
+ */
+export async function deleteWord(
+  user: UserRow,
+  wordId: string,
+): Promise<{ success: boolean }> {
+  const db = getDb();
+  const [word] = await db.select().from(words).where(eq(words.id, wordId));
+  if (!word || word.userId !== user.id) {
+    throw new HttpError(404, "NOT_FOUND", "Word not found");
+  }
+  // Per-student progress references the word without a cascade, so remove it
+  // first to avoid a foreign-key violation.
+  await db.delete(userWordProgress).where(eq(userWordProgress.wordId, wordId));
+  await db.delete(words).where(eq(words.id, wordId));
+  return { success: true };
+}
+
+/**
  * Cache-first explanation: Neon first, Mistral only when `ai_explanation` is
  * still null, then persisted so the next request is a ~20 ms read.
  */

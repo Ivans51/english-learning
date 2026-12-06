@@ -41,6 +41,17 @@ export async function createWord(
   return (await res.json()) as Word;
 }
 
+/** Deletes a word the student registered themselves. */
+export async function deleteWord(
+  wordId: string,
+  token: string | null,
+): Promise<{ success: boolean }> {
+  const res = await apiFetch(`/api/words/${wordId}`, token, {
+    method: "DELETE",
+  });
+  return (await res.json()) as { success: boolean };
+}
+
 /** AI-complete a word's translation + phonetic (register dialog). */
 export async function completeWord(
   term: string,

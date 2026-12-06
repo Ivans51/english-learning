@@ -1,15 +1,26 @@
+import type { Word } from "@english-learning/shared";
 import { useQueryClient } from "@tanstack/react-query";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AiErrorNotice } from "@/components/shared/AiErrorNotice";
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { useCategories } from "@/features/categories/hooks/useCategories";
 import { AiPracticeDialog } from "@/features/words/components/AiPracticeDialog";
+import { BulkAddWordsDialog } from "@/features/words/components/BulkAddWordsDialog";
 import { RegisterWordDialog } from "@/features/words/components/RegisterWordDialog";
 import { StudySheet } from "@/features/words/components/StudySheet";
 import { WordCard } from "@/features/words/components/WordCard";
 import { type Scope, WordFilter } from "@/features/words/components/WordFilter";
+import { useDeleteWord } from "@/features/words/hooks/useDeleteWord";
 import { useExplainWord } from "@/features/words/hooks/useExplainWord";
 import { useRegisterWord } from "@/features/words/hooks/useRegisterWord";
 import { useWords } from "@/features/words/hooks/useWords";
@@ -24,8 +35,10 @@ export default function WordsPage() {
   const [hideTranslation, setHideTranslation] = useState(true);
   const [hideMastered, setHideMastered] = useState(true);
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [bulkDialogOpen, setBulkDialogOpen] = useState(false);
   const [studyWordId, setStudyWordId] = useState<string | null>(null);
   const [practiceWordId, setPracticeWordId] = useState<string | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<Word | null>(null);
   const [page, setPage] = useState(1);
 
   const { data: categories = [] } = useCategories();
@@ -42,6 +55,7 @@ export default function WordsPage() {
     page,
   });
   const registerMutation = useRegisterWord();
+  const deleteMutation = useDeleteWord();
   const explainMutation = useExplainWord();
 
   // Changing a filter returns to the first page. These setters must be stable
@@ -93,7 +107,7 @@ export default function WordsPage() {
             {t("words.countOf", { shown: displayCount, total })}
           </p>
         </div>
-        <div className="w-full sm:w-auto">
+        <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
           <RegisterWordDialog
             triggerClassName="h-12 w-full text-base sm:w-auto"
             open={dialogOpen}
@@ -110,6 +124,12 @@ export default function WordsPage() {
                 ? (registerMutation.error as ApiError).message
                 : null
             }
+          />
+          <BulkAddWordsDialog
+            triggerClassName="h-12 w-full text-base sm:w-auto"
+            open={bulkDialogOpen}
+            onOpenChange={setBulkDialogOpen}
+            categories={categories}
           />
         </div>
       </div>
@@ -165,6 +185,9 @@ export default function WordsPage() {
                 }
                 onExplain={(wordId) => explainMutation.mutate(wordId)}
                 onPractice={(wordId) => setStudyWordId(wordId)}
+                onDelete={(wordId) =>
+                  setDeleteTarget(words.find((w) => w.id === wordId) ?? null)
+                }
               />
             </li>
           ))}
@@ -214,6 +237,54 @@ export default function WordsPage() {
           onOpenChange={(open) => !open && setPracticeWordId(null)}
         />
       )}
+
+      <Dialog
+        open={deleteTarget !== null}
+        onOpenChange={(open) => !open && setDeleteTarget(null)}
+      >
+        <DialogContent className="text-base sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="text-xl">
+              {t("words.deleteTitle")}
+            </DialogTitle>
+            <DialogDescription className="text-base">
+              {t("words.deleteDescription", {
+                term: deleteTarget?.term ?? "",
+              })}
+            </DialogDescription>
+          </DialogHeader>
+          {deleteMutation.error && (
+            <p className="text-base text-destructive">
+              {(deleteMutation.error as ApiError).message}
+            </p>
+          )}
+          <DialogFooter>
+            <Button
+              variant="outline"
+              className="h-11 text-base"
+              onClick={() => setDeleteTarget(null)}
+              disabled={deleteMutation.isPending}
+            >
+              {t("common.cancel")}
+            </Button>
+            <Button
+              variant="destructive"
+              className="h-11 text-base"
+              disabled={deleteMutation.isPending}
+              onClick={() =>
+                deleteTarget &&
+                deleteMutation.mutate(deleteTarget.id, {
+                  onSuccess: () => setDeleteTarget(null),
+                })
+              }
+            >
+              {deleteMutation.isPending
+                ? t("common.deleting")
+                : t("common.delete")}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

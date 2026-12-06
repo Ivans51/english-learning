@@ -1,6 +1,6 @@
 import { useAuth } from "@clerk/react";
 import type { Word } from "@english-learning/shared";
-import { BookOpen, Check, Sparkles, Volume2 } from "lucide-react";
+import { BookOpen, Check, Sparkles, Trash2, Volume2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Badge } from "@/components/ui/badge";
@@ -27,12 +27,14 @@ export function WordCard({
   hideTranslation,
   onExplain,
   onPractice,
+  onDelete,
 }: {
   word: Word;
   isExplaining?: boolean;
   hideTranslation?: boolean;
   onExplain?: (wordId: string) => void;
   onPractice?: (wordId: string) => void;
+  onDelete?: (wordId: string) => void;
 }) {
   const { t } = useTranslation();
   const { getToken } = useAuth();
@@ -128,6 +130,18 @@ export function WordCard({
               <Badge variant="outline" className="text-sm">
                 {t("words.mine")}
               </Badge>
+            )}
+            {!isGlobal && onDelete && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                className="shrink-0 text-muted-foreground hover:text-destructive"
+                aria-label={t("words.deleteAria", { term: word.term })}
+                onClick={() => onDelete(word.id)}
+              >
+                <Trash2 />
+              </Button>
             )}
           </div>
         </div>

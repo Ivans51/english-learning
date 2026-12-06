@@ -17,6 +17,7 @@ import { type AuthEnv, withUser } from "../../middlewares/auth.middleware";
 import { rateLimit } from "../../middlewares/rate-limit";
 import { completeWord } from "../ai/ai.service";
 import {
+  deleteWord,
   explainWord,
   listWords,
   practiceSentenceForWord,
@@ -41,6 +42,18 @@ routes.get("/words", queryValidator(wordsQuerySchema), withUser, async (c) => {
 routes.post("/words", jsonValidator(createWordSchema), withUser, async (c) => {
   const word = await registerWord(c.var.user, c.req.valid("json"));
   return c.json(word, 201);
+});
+
+/**
+ * DELETE /api/words/:id — removes a word the student registered themselves.
+ * Official and other students' words answer 404. Free: no Mistral call.
+ */
+routes.delete("/words/:id", withUser, async (c) => {
+  const id = c.req.param("id");
+  if (!wordIdSchema.safeParse(id).success) {
+    return c.json({ error: "Not found", code: "NOT_FOUND" }, 404);
+  }
+  return c.json(await deleteWord(c.var.user, id));
 });
 
 /**
