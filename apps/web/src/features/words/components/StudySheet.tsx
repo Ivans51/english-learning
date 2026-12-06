@@ -179,7 +179,7 @@ function StudyResult({
   // in `word.progress` (shown in the header as overall mastery) and must not be
   // re-counted in the per-check list.
   const passedChecks: CheckType[] = [...passed].filter((c) => c !== "context");
-  const total = CHALLENGE_ORDER.length + 1; // listening, meaning, writing + speaking
+  const total = CHALLENGE_ORDER.length + 1; // meaning, listening, writing + speaking
   const steps: FlowCheck[] = [...CHALLENGE_ORDER, "speaking"];
   const score = Math.round((passedChecks.length / total) * 100);
   return (
@@ -235,7 +235,7 @@ function StudyResult({
 // the AI practice chat, so it is excluded here.
 type FlowCheck = Exclude<CheckType, "context">;
 
-const CHALLENGE_ORDER: FlowCheck[] = ["listening", "meaning", "writing"];
+const CHALLENGE_ORDER: FlowCheck[] = ["meaning", "listening", "writing"];
 
 function Challenges({
   word,
@@ -388,17 +388,21 @@ function ListeningChallenge({
   // A fresh AI-generated sentence that uses the target word, to dictate. Load
   // exactly once per mount so a token refresh or re-render can't swap the
   // sentence mid-exercise (which would make a correct answer fail the check).
-  const loadSentence = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      setSentence(await getPracticeSentence(word.id, await getToken()));
-    } catch (err) {
-      setError((err as ApiError).message ?? t("study.audioError"));
-    } finally {
-      setLoading(false);
-    }
-  }, [word.id, getToken, t]);
+  const loadSentence =
+    useCallback(async (): Promise<PracticeSentence | null> => {
+      setLoading(true);
+      setError(null);
+      try {
+        const next = await getPracticeSentence(word.id, await getToken());
+        setSentence(next);
+        return next;
+      } catch (err) {
+        setError((err as ApiError).message ?? t("study.audioError"));
+        return null;
+      } finally {
+        setLoading(false);
+      }
+    }, [word.id, getToken, t]);
 
   useEffect(() => {
     if (loadedRef.current) return;
@@ -406,20 +410,13 @@ function ListeningChallenge({
     void loadSentence();
   }, [loadSentence]);
 
-  // "New sentence" — discard the current one and fetch a fresh exercise.
-  const regenerate = () => {
-    setResult(null);
-    setFeedback(null);
-    setValue("");
-    void loadSentence();
-  };
-
-  const speak = async () => {
-    if (!sentence) return;
+  // Play a given sentence's audio. Split out from `speak` so a freshly
+  // generated sentence can be autoplayed before React commits the new state.
+  const playAudio = async (s: PracticeSentence) => {
     setError(null);
     setPlaying(true);
     try {
-      const blob = await fetchSpeech(sentence.text, await getToken());
+      const blob = await fetchSpeech(s.text, await getToken());
       const url = URL.createObjectURL(blob);
       const audio = new Audio(url);
       audio.onended = () => {
@@ -431,6 +428,21 @@ function ListeningChallenge({
       setPlaying(false);
       setError((err as ApiError).message ?? t("study.playError"));
     }
+  };
+
+  // "New sentence" — discard the current one, fetch a fresh exercise, and
+  // autoplay it (the click is a user gesture, so playback is allowed).
+  const regenerate = async () => {
+    setResult(null);
+    setFeedback(null);
+    setValue("");
+    const next = await loadSentence();
+    if (next) void playAudio(next);
+  };
+
+  const speak = async () => {
+    if (!sentence) return;
+    await playAudio(sentence);
   };
 
   const submit = async () => {

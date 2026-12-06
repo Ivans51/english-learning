@@ -14,7 +14,6 @@ import {
   Dialog,
   DialogContent,
   DialogDescription,
-  DialogFooter,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
@@ -48,7 +47,6 @@ export function RegisterWordDialog({
   const { t } = useTranslation();
   const {
     register,
-    handleSubmit,
     reset,
     setValue,
     getValues,
@@ -90,8 +88,6 @@ export function RegisterWordDialog({
       setDetailsOpen(false);
     }
   }, [termValue, explanationTerm]);
-
-  const submit = handleSubmit((input) => onSubmit(input));
 
   const completeWithAI = async (): Promise<WordExplanation | null> => {
     const term = getValues("term").trim();
@@ -137,6 +133,24 @@ export function RegisterWordDialog({
     if (exp) setDetailsOpen(true);
   };
 
+  /**
+   * The primary action: AI-complete the term and save it in one step.
+   * Reuses `completeWithAI` (which fills the form fields) and then submits
+   * the freshly completed values, so there is no separate "Save" step.
+   */
+  const completeAndSave = async () => {
+    if (noTerm || completing || isSubmitting) return;
+    const completed = await completeWithAI();
+    if (!completed) return;
+    const values = getValues();
+    onSubmit({
+      term: values.term.trim(),
+      translation: values.translation?.trim() || undefined,
+      phonetic: values.phonetic?.trim() || undefined,
+      categoryId: values.categoryId || undefined,
+    });
+  };
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogTrigger asChild>
@@ -152,7 +166,13 @@ export function RegisterWordDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <form onSubmit={submit} className="space-y-4">
+        <form
+          onSubmit={(event) => {
+            event.preventDefault();
+            void completeAndSave();
+          }}
+          className="space-y-4"
+        >
           <div className="space-y-1.5">
             <label htmlFor="word-term" className="text-base font-medium">
               {t("words.termLabel")}
@@ -165,7 +185,8 @@ export function RegisterWordDialog({
               onKeyDown={(event) => {
                 if (event.key === "Enter") {
                   event.preventDefault();
-                  if (!completing && !noTerm) void completeWithAI();
+                  if (!completing && !isSubmitting && !noTerm)
+                    void completeAndSave();
                 }
               }}
             />
@@ -177,12 +198,15 @@ export function RegisterWordDialog({
             <div className="flex flex-col gap-2 pt-1 sm:flex-row">
               <Button
                 type="button"
-                variant="outline"
                 className="h-11 text-base"
-                onClick={() => void completeWithAI()}
-                disabled={completing || noTerm}
+                onClick={() => void completeAndSave()}
+                disabled={completing || isSubmitting || noTerm}
               >
-                {completing ? t("words.completing") : t("words.completeWithAI")}
+                {completing
+                  ? t("words.completing")
+                  : isSubmitting
+                    ? t("common.saving")
+                    : t("words.completeWithAI")}
               </Button>
               <Button
                 type="button"
@@ -257,16 +281,6 @@ export function RegisterWordDialog({
           </div>
 
           {error && <p className="text-base text-destructive">{error}</p>}
-
-          <DialogFooter className="sm:justify-stretch">
-            <Button
-              type="submit"
-              className="h-12 w-full text-base"
-              disabled={isSubmitting}
-            >
-              {isSubmitting ? t("common.saving") : t("words.saveWord")}
-            </Button>
-          </DialogFooter>
         </form>
 
         <Dialog open={detailsOpen} onOpenChange={setDetailsOpen}>
