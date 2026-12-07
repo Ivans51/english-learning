@@ -1,4 +1,9 @@
+import { useClerk } from "@clerk/react";
+import { useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
+import { LanguageSwitcher } from "@/components/shared/LanguageSwitcher";
+import { ThemeToggle } from "@/components/shared/ThemeToggle";
+import { Button } from "@/components/ui/button";
 import { ProfileForm } from "@/features/profile/components/ProfileForm";
 import { ProviderSettings } from "@/features/profile/components/ProviderSettings";
 import { useProfile } from "@/features/profile/hooks/useProfile";
@@ -12,20 +17,28 @@ export default function ProfilePage() {
 
   if (error) {
     return (
-      <div className="space-y-1">
-        <p className="text-base font-medium text-destructive">
-          {t("profile.loadError")}
-        </p>
-        <p className="text-base text-muted-foreground">
-          {(error as ApiError).message}
-        </p>
+      <div className="space-y-7">
+        <div className="space-y-1">
+          <p className="text-base font-medium text-destructive">
+            {t("profile.loadError")}
+          </p>
+          <p className="text-base text-muted-foreground">
+            {(error as ApiError).message}
+          </p>
+        </div>
+        <MobileAccountControls />
       </div>
     );
   }
 
   if (isLoading || !user) {
     return (
-      <p className="text-base text-muted-foreground">{t("profile.loading")}</p>
+      <div className="space-y-7">
+        <p className="text-base text-muted-foreground">
+          {t("profile.loading")}
+        </p>
+        <MobileAccountControls />
+      </div>
     );
   }
 
@@ -73,6 +86,45 @@ export default function ProfilePage() {
       <div className="w-full border-t pt-6 sm:max-w-xl">
         <ProviderSettings />
       </div>
+
+      <MobileAccountControls />
+    </div>
+  );
+}
+
+/**
+ * On phones the desktop header is hidden, so language, theme and sign-out live
+ * at the bottom of the Profile tab. Rendered even while the profile is loading
+ * or failing, so sign-out is never unreachable on mobile.
+ */
+function MobileAccountControls() {
+  const { t } = useTranslation();
+  const { signOut } = useClerk();
+  const queryClient = useQueryClient();
+
+  const handleSignOut = async () => {
+    queryClient.clear();
+    await signOut();
+  };
+
+  return (
+    <div className="space-y-3 border-t pt-6 md:hidden">
+      <h3 className="text-lg font-semibold">{t("profile.account")}</h3>
+      <div className="flex min-h-14 items-center justify-between gap-3 rounded-lg border px-4">
+        <span className="text-base">{t("profile.language")}</span>
+        <LanguageSwitcher />
+      </div>
+      <div className="flex min-h-14 items-center justify-between gap-3 rounded-lg border px-4">
+        <span className="text-base">{t("profile.theme")}</span>
+        <ThemeToggle />
+      </div>
+      <Button
+        variant="outline"
+        className="h-12 w-full text-base"
+        onClick={() => void handleSignOut()}
+      >
+        {t("nav.logout")}
+      </Button>
     </div>
   );
 }

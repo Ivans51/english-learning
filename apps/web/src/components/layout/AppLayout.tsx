@@ -1,8 +1,8 @@
 import { useClerk } from "@clerk/react";
 import { useQueryClient } from "@tanstack/react-query";
-import { FileText, Languages, MessageCircle, User } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
+import { BottomNav, NAV_ITEMS } from "@/components/layout/BottomNav";
 import { LanguageSwitcher } from "@/components/shared/LanguageSwitcher";
 import { Logo } from "@/components/shared/Logo";
 import { ThemeToggle } from "@/components/shared/ThemeToggle";
@@ -24,14 +24,7 @@ import {
 } from "@/components/ui/sidebar";
 import { TooltipProvider } from "@/components/ui/tooltip";
 
-const NAV_ITEMS = [
-  { to: "/words", labelKey: "nav.words", icon: Languages },
-  { to: "/topics", labelKey: "nav.topics", icon: FileText },
-  { to: "/chat", labelKey: "nav.chat", icon: MessageCircle },
-  { to: "/profile", labelKey: "nav.profile", icon: User },
-] as const;
-
-/** App shell: vertical sidebar navigation + routed page content. */
+/** App shell: sidebar on desktop, bottom navigation on phones. */
 export function AppLayout() {
   const { t } = useTranslation();
   const { signOut } = useClerk();
@@ -108,19 +101,21 @@ export function AppLayout() {
               <ThemeToggle />
               <Button
                 variant="outline"
-                className="h-11 px-4 text-base"
+                className="h-10 px-3 text-base"
                 onClick={() => void handleSignOut()}
               >
                 {t("nav.logout")}
               </Button>
             </div>
           </header>
-          <main className="flex-1 p-4 pb-8 md:p-6">
+          <main className="flex-1 px-4 pt-[calc(1rem+env(safe-area-inset-top))] pb-28 md:p-6 md:pb-8">
             <div className="mx-auto w-full max-w-3xl">
               <Outlet />
             </div>
           </main>
         </SidebarInset>
+
+        <BottomNav />
       </SidebarProvider>
     </TooltipProvider>
   );

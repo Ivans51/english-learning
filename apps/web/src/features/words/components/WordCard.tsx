@@ -1,6 +1,14 @@
 import { useAuth } from "@clerk/react";
 import type { Word } from "@english-learning/shared";
-import { BookOpen, Check, Sparkles, Trash2, Volume2 } from "lucide-react";
+import {
+  BookOpen,
+  Check,
+  Eye,
+  MoreVertical,
+  Sparkles,
+  Trash2,
+  Volume2,
+} from "lucide-react";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Badge } from "@/components/ui/badge";
@@ -12,6 +20,13 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { categoryLabel } from "@/features/categories/categoryLabels";
 import type { ApiError } from "@/lib/api";
 import { cn } from "@/lib/utils";
@@ -20,11 +35,16 @@ import { fetchSpeech } from "../../practice/practice.api";
 /**
  * Presentational word card: plain data and callbacks only, per the "dumb
  * screen" rule. The explanation block only appears once the server has one.
+ *
+ * Mobile-first layout: a compact list row (term + audio + actions menu), an
+ * optional phonetic line and a tap-to-reveal translation. Nothing forces a
+ * minimum height, so words without phonetic or translation stay short.
  */
 export function WordCard({
   word,
   isExplaining,
   hideTranslation,
+  showMineBadge = false,
   onExplain,
   onPractice,
   onDelete,
@@ -32,6 +52,7 @@ export function WordCard({
   word: Word;
   isExplaining?: boolean;
   hideTranslation?: boolean;
+  showMineBadge?: boolean;
   onExplain?: (wordId: string) => void;
   onPractice?: (wordId: string) => void;
   onDelete?: (wordId: string) => void;
@@ -54,6 +75,11 @@ export function WordCard({
       setAutoOpenPending(false);
     }
   }, [autoOpenPending, word.aiExplanation]);
+
+  // Turning "hide translation" back on hides every card again.
+  useEffect(() => {
+    if (hideTranslation) setRevealed(false);
+  }, [hideTranslation]);
 
   const openExplanation = () => {
     if (word.aiExplanation) {
@@ -84,107 +110,148 @@ export function WordCard({
 
   const mastery = word.progress;
   const hide = hideTranslation && !revealed && !!word.translation;
+  const hasMeta =
+    (mastery && mastery.status !== "new") ||
+    (isGlobal ? word.category : showMineBadge);
 
   return (
-    <Card className="flex h-full flex-col justify-between text-base">
-      <CardHeader className="gap-3">
+    <Card size="sm" className="text-base">
+      <CardHeader className="gap-1.5">
         <div className="flex items-start justify-between gap-2">
-          <div className="flex min-w-0 items-center gap-1">
-            <CardTitle className="truncate text-xl">{word.term}</CardTitle>
+          <div className="min-w-0 flex-1">
+            <CardTitle className="truncate text-lg leading-tight">
+              {word.term}
+            </CardTitle>
+            {(word.phonetic || word.level) && (
+              <p className="truncate text-sm text-muted-foreground">
+                {word.phonetic}
+                {word.phonetic && word.level ? " · " : ""}
+                {word.level}
+              </p>
+            )}
+          </div>
+
+          <div className="flex shrink-0 items-center">
             <Button
               type="button"
               variant="ghost"
               size="icon"
-              className="shrink-0 text-muted-foreground"
+              className="size-10 text-muted-foreground"
               aria-label={t("words.listenAria", { term: word.term })}
               onClick={speak}
               disabled={speaking}
             >
-              <Volume2 className={speaking ? "animate-pulse" : undefined} />
+              <Volume2 className={cn("size-5", speaking && "animate-pulse")} />
             </Button>
+
+            {!isGlobal && onDelete && (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    className="size-10 text-muted-foreground"
+                    aria-label={t("words.moreActions", { term: word.term })}
+                  >
+                    <MoreVertical className="size-5" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-48">
+                  <DropdownMenuItem
+                    onSelect={openExplanation}
+                    disabled={!word.aiExplanation && isExplaining}
+                  >
+                    <BookOpen />
+                    {t("words.explanation")}
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem
+                    variant="destructive"
+                    onSelect={() => onDelete(word.id)}
+                  >
+                    <Trash2 />
+                    {t("common.delete")}
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            )}
           </div>
-          <div className="flex shrink-0 items-center gap-1.5">
+        </div>
+
+        {hasMeta && (
+          <div className="flex flex-wrap items-center gap-1.5">
             {mastery && mastery.status !== "new" && (
               <span
                 className={cn(
-                  "inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-sm font-medium whitespace-nowrap",
+                  "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-medium whitespace-nowrap",
                   mastery.status === "mastered"
                     ? "border-emerald-500/30 bg-emerald-500/15 text-emerald-400"
                     : "border-border bg-muted text-muted-foreground",
                 )}
               >
-                {mastery.status === "mastered" && <Check className="size-4" />}
+                {mastery.status === "mastered" && (
+                  <Check className="size-3.5" />
+                )}
                 {mastery.status === "mastered"
                   ? t("words.mastered")
                   : t("words.learning")}
                 {mastery.masteryScore > 0 ? ` · ${mastery.masteryScore}%` : ""}
               </span>
             )}
-            {isGlobal ? (
-              word.category && (
-                <Badge variant="secondary" className="text-sm">
-                  {categoryLabel(word.category)}
-                </Badge>
-              )
-            ) : (
-              <Badge variant="outline" className="text-sm">
-                {t("words.mine")}
-              </Badge>
-            )}
-            {!isGlobal && onDelete && (
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                className="shrink-0 text-muted-foreground hover:text-destructive"
-                aria-label={t("words.deleteAria", { term: word.term })}
-                onClick={() => onDelete(word.id)}
-              >
-                <Trash2 />
-              </Button>
-            )}
+            {isGlobal
+              ? word.category && (
+                  <Badge variant="secondary" className="text-xs">
+                    {categoryLabel(word.category)}
+                  </Badge>
+                )
+              : showMineBadge && (
+                  <Badge variant="outline" className="text-xs">
+                    {t("words.mine")}
+                  </Badge>
+                )}
           </div>
-        </div>
-        {(word.phonetic || word.level) && (
-          <p className="text-base text-muted-foreground">
-            {word.phonetic}
-            {word.phonetic && word.level ? " · " : ""}
-            {word.level}
-          </p>
         )}
       </CardHeader>
 
-      <CardContent className="flex flex-1 flex-col justify-between gap-4">
-        <div className="space-y-2">
-          {word.translation &&
-            (hide ? (
-              <button
-                type="button"
-                onClick={() => setRevealed(true)}
-                aria-label={t("words.showTranslation")}
-                className="min-h-11 cursor-pointer select-none text-left text-lg blur-sm transition"
-              >
+      <CardContent className="space-y-2.5">
+        {word.translation &&
+          (hide ? (
+            <button
+              type="button"
+              onClick={() => setRevealed(true)}
+              aria-label={t("words.showTranslation")}
+              className="relative flex min-h-10 w-full items-center overflow-hidden rounded-md bg-muted/50 px-3 py-2 text-left"
+            >
+              <span className="line-clamp-1 select-none text-base blur-[5px]">
                 {word.translation}
-              </button>
-            ) : (
-              <p className="text-lg">{word.translation}</p>
-            ))}
-          {mastery?.isFavorite && (
-            <Badge variant="secondary" className="text-sm">
-              {t("words.favorite")}
-            </Badge>
-          )}
-        </div>
+              </span>
+              <span className="absolute inset-0 flex items-center justify-center gap-1.5 bg-background/40 text-sm font-medium text-foreground">
+                <Eye className="size-4" />
+                {t("words.tapToReveal")}
+              </span>
+            </button>
+          ) : (
+            <p className="text-base text-muted-foreground">
+              {word.translation}
+            </p>
+          ))}
 
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        {mastery?.isFavorite && (
+          <Badge variant="secondary" className="text-xs">
+            {t("words.favorite")}
+          </Badge>
+        )}
+
+        <div className="flex items-center gap-2">
           <Button
             type="button"
             variant="outline"
-            className="h-11 text-base"
+            className="h-9 flex-1 gap-1.5 px-2 text-sm"
             onClick={openExplanation}
             disabled={!word.aiExplanation && isExplaining}
           >
-            <BookOpen />
+            <BookOpen className="size-4" />
             {isExplaining && !word.aiExplanation
               ? t("words.explaining")
               : t("words.explanation")}
@@ -192,10 +259,10 @@ export function WordCard({
           <Button
             type="button"
             variant="outline"
-            className="h-11 text-base"
+            className="h-9 flex-1 gap-1.5 px-2 text-sm"
             onClick={() => onPractice?.(word.id)}
           >
-            <Sparkles />
+            <Sparkles className="size-4" />
             {t("words.practice")}
           </Button>
         </div>

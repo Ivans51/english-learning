@@ -116,8 +116,10 @@
     "showTranslation": "Mostrar traducción",
     "hideTranslation": "Ocultar traducción",
     "hideMastered": "Ocultar dominadas",
+    "tapToReveal": "Toca para ver",
     "explaining": "Explicando…",
     "explanation": "Explicación",
+    "moreActions": "Más acciones para {{term}}",
     "practice": "Practicar",
     "examples": "Ejemplos",
     "usage": "Uso",
@@ -134,7 +136,17 @@
     "filterByCategory": "Filtrar por categoría",
     "searchCategoryPlaceholder": "Buscar categoría…",
     "searchCategoryAria": "Buscar categoría",
-    "noCategories": "No hay categorías."
+    "noCategories": "No hay categorías.",
+    "filters": "Filtros",
+    "filtersDescription": "Afina la lista de palabras.",
+    "filtersAria": "Filtros ({{count}})",
+    "clearFilters": "Limpiar filtros",
+    "addMenuTitle": "Agregar palabras",
+    "addMenuDescription": "Elige cómo quieres agregarlas.",
+    "addSingleOption": "Una palabra",
+    "addSingleOptionDescription": "Complétala con IA y guárdala.",
+    "addBulkOption": "Varias palabras",
+    "addBulkOptionDescription": "Pega una lista separada por comas o líneas."
   },
   "study": {
     "mastery": "Dominio",
@@ -257,7 +269,10 @@
     "displayName": "Nombre visible",
     "englishLevel": "Nivel de inglés",
     "levelHelp": "Las explicaciones se redactan en este nivel.",
-    "save": "Guardar perfil"
+    "save": "Guardar perfil",
+    "account": "Cuenta y apariencia",
+    "language": "Idioma",
+    "theme": "Tema"
   },
   "providers": {
     "title": "Proveedores de IA",

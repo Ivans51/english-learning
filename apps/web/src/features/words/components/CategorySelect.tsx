@@ -54,14 +54,14 @@ export function CategorySelect({
       <PopoverTrigger asChild>
         <Button
           variant="outline"
-          className="h-12 w-full shrink-0 justify-start gap-2 text-base font-normal sm:w-auto"
+          className="h-12 w-full shrink-0 justify-start gap-2 text-base font-normal"
           aria-label={t("words.filterByCategory")}
         >
           <Tag className="text-muted-foreground" />
-          <span className="max-w-40 flex-1 truncate text-left sm:flex-none">
+          <span className="min-w-0 flex-1 truncate text-left">
             {current.name}
           </span>
-          <ChevronDown className="ml-auto text-muted-foreground sm:ml-0" />
+          <ChevronDown className="shrink-0 text-muted-foreground" />
         </Button>
       </PopoverTrigger>
       <PopoverContent

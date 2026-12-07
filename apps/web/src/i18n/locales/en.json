@@ -116,9 +116,11 @@
     "showTranslation": "Show translation",
     "hideTranslation": "Hide translation",
     "hideMastered": "Hide mastered",
+    "tapToReveal": "Tap to reveal",
     "explaining": "Explaining…",
     "explanation": "Explanation",
-    "practice": "Practise",
+    "moreActions": "More actions for {{term}}",
+    "practice": "Practice",
     "examples": "Examples",
     "usage": "Usage",
     "commonMistakes": "Common mistakes",
@@ -134,7 +136,17 @@
     "filterByCategory": "Filter by category",
     "searchCategoryPlaceholder": "Search category…",
     "searchCategoryAria": "Search category",
-    "noCategories": "No categories."
+    "noCategories": "No categories.",
+    "filters": "Filters",
+    "filtersDescription": "Narrow down the list of words.",
+    "filtersAria": "Filters ({{count}})",
+    "clearFilters": "Clear filters",
+    "addMenuTitle": "Add words",
+    "addMenuDescription": "Choose how you want to add them.",
+    "addSingleOption": "One word",
+    "addSingleOptionDescription": "Complete it with AI and save it.",
+    "addBulkOption": "Multiple words",
+    "addBulkOptionDescription": "Paste a list separated by commas or lines."
   },
   "study": {
     "mastery": "Mastery",
@@ -143,7 +155,7 @@
     "passedChecks": "Passed {{passed}}/{{total}} checks.",
     "masteryScore": "{{score}}% mastery",
     "close": "Close",
-    "practiceWithAI": "Practise with AI",
+    "practiceWithAI": "Practice with AI",
     "quickChecks": "Quick checks {{current}}/{{total}}",
     "passed": "Passed: {{checks}}",
     "tryAgain": "✗ Try again",
@@ -180,7 +192,7 @@
   },
   "practice": {
     "title": "AI practice",
-    "practiseUsing": "Practise using “{{term}}”.",
+    "practiseUsing": "Practice using “{{term}}”.",
     "exampleSentence": "Example sentence",
     "playing": "Playing…",
     "listen": "🔊 Listen",
@@ -231,7 +243,7 @@
   },
   "chat": {
     "title": "Chat",
-    "subtitle": "Practise English with a tutor that explains, corrects or suggests.",
+    "subtitle": "Practice English with a tutor that explains, corrects or suggests.",
     "newChat": "New chat",
     "topicPlaceholder": "Topic (optional)…",
     "thinking": "Thinking…",
@@ -257,7 +269,10 @@
     "displayName": "Display name",
     "englishLevel": "English level",
     "levelHelp": "Explanations are written at this level.",
-    "save": "Save profile"
+    "save": "Save profile",
+    "account": "Account and appearance",
+    "language": "Language",
+    "theme": "Theme"
   },
   "providers": {
     "title": "AI providers",

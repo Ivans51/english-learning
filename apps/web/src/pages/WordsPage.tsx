@@ -1,6 +1,6 @@
 import type { Word } from "@english-learning/shared";
 import { useQueryClient } from "@tanstack/react-query";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AiErrorNotice } from "@/components/shared/AiErrorNotice";
@@ -14,6 +14,10 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { useCategories } from "@/features/categories/hooks/useCategories";
+import {
+  type AddWordMode,
+  AddWordSheet,
+} from "@/features/words/components/AddWordSheet";
 import { AiPracticeDialog } from "@/features/words/components/AiPracticeDialog";
 import { BulkAddWordsDialog } from "@/features/words/components/BulkAddWordsDialog";
 import { RegisterWordDialog } from "@/features/words/components/RegisterWordDialog";
@@ -36,6 +40,7 @@ export default function WordsPage() {
   const [hideMastered, setHideMastered] = useState(true);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [bulkDialogOpen, setBulkDialogOpen] = useState(false);
+  const [addMenuOpen, setAddMenuOpen] = useState(false);
   const [studyWordId, setStudyWordId] = useState<string | null>(null);
   const [practiceWordId, setPracticeWordId] = useState<string | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Word | null>(null);
@@ -73,6 +78,16 @@ export default function WordsPage() {
     setPage(1);
   }, []);
 
+  // Close the action sheet before opening a dialog so the two overlays never
+  // fight over focus; the short delay lets the sheet finish its exit animation.
+  const chooseAddMode = (mode: AddWordMode) => {
+    setAddMenuOpen(false);
+    window.setTimeout(() => {
+      if (mode === "single") setDialogOpen(true);
+      else setBulkDialogOpen(true);
+    }, 220);
+  };
+
   // Client-side filter: hide mastered words when toggle is ON
   const words = hideMastered
     ? allWords.filter((w) => w.progress?.status !== "mastered")
@@ -94,43 +109,49 @@ export default function WordsPage() {
     : null;
 
   return (
-    <div className="space-y-7">
-      <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-start sm:justify-between">
-        <div className="space-y-1.5">
-          <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">
+    <div className="space-y-4 pb-10 md:space-y-6 md:pb-0">
+      <div className="flex items-end justify-between gap-3">
+        <div className="min-w-0 space-y-1">
+          <h2 className="text-3xl font-bold tracking-tight">
             {t("words.title")}
           </h2>
-          <p className="text-base text-muted-foreground">
+          <p className="hidden text-base text-muted-foreground md:block">
             {t("words.subtitle")}
           </p>
-          <p className="text-base font-medium text-muted-foreground">
+          <p className="hidden text-base font-medium text-muted-foreground md:block">
             {t("words.countOf", { shown: displayCount, total })}
           </p>
         </div>
-        <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
-          <RegisterWordDialog
-            triggerClassName="h-12 w-full text-base sm:w-auto"
-            open={dialogOpen}
-            onOpenChange={setDialogOpen}
-            categories={categories}
-            onSubmit={(input) =>
-              registerMutation.mutate(input, {
-                onSuccess: () => setDialogOpen(false),
-              })
-            }
-            isSubmitting={registerMutation.isPending}
-            error={
-              registerMutation.error
-                ? (registerMutation.error as ApiError).message
-                : null
-            }
-          />
-          <BulkAddWordsDialog
-            triggerClassName="h-12 w-full text-base sm:w-auto"
-            open={bulkDialogOpen}
-            onOpenChange={setBulkDialogOpen}
-            categories={categories}
-          />
+
+        <div className="flex shrink-0 items-center gap-2">
+          <span className="rounded-full bg-muted px-3 py-1 text-sm font-medium text-muted-foreground tabular-nums md:hidden">
+            {t("words.count", { count: total })}
+          </span>
+          <div className="hidden items-center gap-2 md:flex">
+            <RegisterWordDialog
+              triggerClassName="h-10 text-base"
+              open={dialogOpen}
+              onOpenChange={setDialogOpen}
+              categories={categories}
+              onSubmit={(input) =>
+                registerMutation.mutate(input, {
+                  onSuccess: () => setDialogOpen(false),
+                })
+              }
+              isSubmitting={registerMutation.isPending}
+              error={
+                registerMutation.error
+                  ? (registerMutation.error as ApiError).message
+                  : null
+              }
+            />
+            <BulkAddWordsDialog
+              triggerClassName="h-10 text-base"
+              open={bulkDialogOpen}
+              onOpenChange={setBulkDialogOpen}
+              categories={categories}
+            />
+          </div>
         </div>
       </div>
 
@@ -173,12 +194,13 @@ export default function WordsPage() {
       ) : words.length === 0 ? (
         <p className="text-base text-muted-foreground">{t("words.empty")}</p>
       ) : (
-        <ul className="grid grid-cols-2 gap-5">
+        <ul className="space-y-2.5">
           {words.map((word) => (
-            <li key={word.id} className="h-full">
+            <li key={word.id}>
               <WordCard
                 word={word}
                 hideTranslation={hideTranslation}
+                showMineBadge={scope === "all"}
                 isExplaining={
                   explainMutation.isPending &&
                   explainMutation.variables === word.id
@@ -285,6 +307,21 @@ export default function WordsPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <Button
+        type="button"
+        className="fixed right-4 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-40 size-14 rounded-full shadow-lg md:hidden"
+        aria-label={t("words.addWord")}
+        onClick={() => setAddMenuOpen(true)}
+      >
+        <Plus className="size-7" />
+      </Button>
+
+      <AddWordSheet
+        open={addMenuOpen}
+        onOpenChange={setAddMenuOpen}
+        onSelect={chooseAddMode}
+      />
     </div>
   );
 }
