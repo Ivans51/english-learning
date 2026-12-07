@@ -5,7 +5,6 @@ import type {
   PracticeSentence,
   Word,
 } from "@english-learning/shared";
-import { Sparkles } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Badge } from "@/components/ui/badge";
@@ -37,19 +36,64 @@ import { getPracticeSentence, setProgress } from "../words.api";
  * sentence, which Mistral validates. The panel is controlled by the page.
  */
 export function StudySheet({
-  word,
+  words,
   open,
   onOpenChange,
-  onPractice,
 }: {
-  word: Word | null;
+  words: Word[];
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onPractice?: (wordId: string) => void;
 }) {
+  const [index, setIndex] = useState(0);
+  // Reset to the first word whenever the study session (re)opens.
+  const [wasOpen, setWasOpen] = useState(open);
+  useEffect(() => {
+    if (open && !wasOpen) {
+      setIndex(0);
+    }
+    setWasOpen(open);
+  }, [open, wasOpen]);
+
+  // When advancing to the next word the dialog stays open, so onOpenAutoFocus
+  // doesn't re-fire. Refocus the first input so the next check is reachable
+  // (keyboard appears on mobile, etc.).
+  const contentRef = useRef<HTMLDivElement>(null);
+  const prevOpen = useRef(open);
+  const prevIndex = useRef(index);
+  useEffect(() => {
+    const shouldFocus =
+      open !== prevOpen.current || index !== prevIndex.current;
+    prevOpen.current = open;
+    prevIndex.current = index;
+    if (!shouldFocus) return;
+    void (async () => {
+      // Let Radix finish committing the new step before focusing.
+      await new Promise((r) => setTimeout(r, 0));
+      const input = contentRef.current?.querySelector("textarea, input") as
+        | HTMLInputElement
+        | HTMLTextAreaElement
+        | null;
+      input?.focus();
+    });
+  }, [open, index]);
+
+  const word = words[index];
+  const isLast = index === words.length - 1;
+
+  // When there are more words, keep the dialog open and move to the next one;
+  // only close the panel after the last word.
+  const onWordDone = () => {
+    if (isLast) {
+      onOpenChange(false);
+    } else {
+      setIndex((i) => i + 1);
+    }
+  };
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
+        ref={contentRef}
         overlayClassName="bg-black/30 supports-backdrop-filter:backdrop-blur-md"
         className="flex max-h-[92dvh] w-full flex-col gap-0 p-0 text-base sm:max-w-lg"
         onOpenAutoFocus={(e) => {
@@ -67,8 +111,9 @@ export function StudySheet({
           <StudyBody
             key={word.id}
             word={word}
-            onDone={() => onOpenChange(false)}
-            onPractice={onPractice}
+            step={index + 1}
+            total={words.length}
+            onDone={onWordDone}
           />
         )}
       </DialogContent>
@@ -78,12 +123,14 @@ export function StudySheet({
 
 function StudyBody({
   word,
+  step,
+  total,
   onDone,
-  onPractice,
 }: {
   word: Word;
+  step: number;
+  total: number;
   onDone: () => void;
-  onPractice?: (wordId: string) => void;
 }) {
   const { t } = useTranslation();
   const [phase, setPhase] = useState<"challenges" | "result">("challenges");
@@ -101,10 +148,13 @@ function StudyBody({
     checkMutation.mutate({ wordId: word.id, input: { check, passed: true } });
   };
 
-  // Percentage over the four flow checks (context tracked separately, only this session).
+  // Percentage over the flow checks (context tracked separately, only this
+  // session). Meaning is skipped when the word has no translation, so the
+  // denominator matches how many checks are actually offered.
   // Using local `passed` so the header reflects this attempt, not historical DB state.
   const flowChecks = [...passed].filter((c) => c !== "context");
-  const score = Math.round((flowChecks.length / 4) * 100);
+  const totalChecks = word.translation ? 4 : 3;
+  const score = Math.round((flowChecks.length / totalChecks) * 100);
 
   return (
     <>
@@ -113,6 +163,7 @@ function StudyBody({
           <span>{word.term}</span>
         </DialogTitle>
         <DialogDescription className="flex flex-wrap items-center gap-2 text-base">
+          <span>{t("study.wordOf", { current: step, total })}</span>
           <span>{t("study.mastery")}</span>
           <Badge
             variant={score >= 100 ? "default" : "secondary"}
@@ -121,7 +172,10 @@ function StudyBody({
             {score}%
           </Badge>
           <span className="text-base">
-            {t("study.checks", { done: flowChecks.length })}
+            {t("study.checks", {
+              done: flowChecks.length,
+              total: totalChecks,
+            })}
           </span>
         </DialogDescription>
       </DialogHeader>
@@ -135,12 +189,7 @@ function StudyBody({
             onContinue={() => setPhase("result")}
           />
         ) : (
-          <StudyResult
-            word={word}
-            passed={passed}
-            onDone={onDone}
-            onPractice={onPractice}
-          />
+          <StudyResult word={word} passed={passed} onDone={onDone} />
         )}
       </div>
     </>
@@ -151,12 +200,10 @@ function StudyResult({
   word,
   passed,
   onDone,
-  onPractice,
 }: {
   word: Word;
   passed: Set<CheckType>;
   onDone: () => void;
-  onPractice?: (wordId: string) => void;
 }) {
   const { t } = useTranslation();
   const { getToken } = useAuth();
@@ -179,8 +226,12 @@ function StudyResult({
   // in `word.progress` (shown in the header as overall mastery) and must not be
   // re-counted in the per-check list.
   const passedChecks: CheckType[] = [...passed].filter((c) => c !== "context");
-  const total = CHALLENGE_ORDER.length + 1; // meaning, listening, writing + speaking
-  const steps: FlowCheck[] = [...CHALLENGE_ORDER, "speaking"];
+  // Skip the meaning check when the word has no translation, matching the
+  // challenges flow (meaning only appears when a translation exists).
+  const steps: FlowCheck[] = [];
+  if (word.translation) steps.push("meaning");
+  steps.push("listening", "writing", "speaking");
+  const total = steps.length;
   const score = Math.round((passedChecks.length / total) * 100);
   return (
     <div className="flex h-full flex-col items-center justify-center gap-4 text-center">
@@ -215,15 +266,6 @@ function StudyResult({
         >
           {t("study.close")}
         </Button>
-        {onPractice && (
-          <Button
-            className="h-12 w-full text-base sm:w-auto"
-            onClick={() => onPractice(word.id)}
-          >
-            <Sparkles />
-            {t("study.practiceWithAI")}
-          </Button>
-        )}
       </div>
     </div>
   );
@@ -234,8 +276,6 @@ function StudyResult({
 // The four checks run in the guided flow. "context" is tracked separately by
 // the AI practice chat, so it is excluded here.
 type FlowCheck = Exclude<CheckType, "context">;
-
-const CHALLENGE_ORDER: FlowCheck[] = ["meaning", "listening", "writing"];
 
 function Challenges({
   word,
@@ -250,7 +290,11 @@ function Challenges({
 }) {
   const { t } = useTranslation();
   // Speaking is always offered — Cloudflare Whisper handles transcription.
-  const steps: FlowCheck[] = [...CHALLENGE_ORDER, "speaking"];
+  // Skip the meaning check when the word has no translation: there is no
+  // input to answer against, so auto-advance past it.
+  const steps: FlowCheck[] = [];
+  if (word.translation) steps.push("meaning");
+  steps.push("listening", "writing", "speaking");
   const [index, setIndex] = useState(0);
   const current = steps[index];
   const isLast = index === steps.length - 1;

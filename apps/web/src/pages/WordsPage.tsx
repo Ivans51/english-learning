@@ -41,7 +41,7 @@ export default function WordsPage() {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [bulkDialogOpen, setBulkDialogOpen] = useState(false);
   const [addMenuOpen, setAddMenuOpen] = useState(false);
-  const [studyWordId, setStudyWordId] = useState<string | null>(null);
+  const [studyWords, setStudyWords] = useState<Word[]>([]);
   const [practiceWordId, setPracticeWordId] = useState<string | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Word | null>(null);
   const [page, setPage] = useState(1);
@@ -88,6 +88,11 @@ export default function WordsPage() {
     }, 220);
   };
 
+  const startStudyFiltered = () => {
+    if (words.length === 0) return;
+    setStudyWords([...words]);
+  };
+
   // Client-side filter: hide mastered words when toggle is ON
   const words = hideMastered
     ? allWords.filter((w) => w.progress?.status !== "mastered")
@@ -97,13 +102,13 @@ export default function WordsPage() {
   const totalPages = Math.max(1, Math.ceil(total / limit));
 
   // Ensure word cards update after a study session closes (fresh progress from DB).
-  const prevStudyWordId = useRef(studyWordId);
+  const prevStudyWords = useRef(studyWords);
   useEffect(() => {
-    if (prevStudyWordId.current !== null && studyWordId === null) {
+    if (prevStudyWords.current.length > 0 && studyWords.length === 0) {
       queryClient.invalidateQueries({ queryKey: ["words"] });
     }
-    prevStudyWordId.current = studyWordId;
-  }, [studyWordId, queryClient]);
+    prevStudyWords.current = studyWords;
+  }, [studyWords, queryClient]);
   const practiceWord = practiceWordId
     ? (words.find((w) => w.id === practiceWordId) ?? null)
     : null;
@@ -127,6 +132,14 @@ export default function WordsPage() {
           <span className="rounded-full bg-muted px-3 py-1 text-sm font-medium text-muted-foreground tabular-nums md:hidden">
             {t("words.count", { count: total })}
           </span>
+          <Button
+            type="button"
+            className="h-10 text-base"
+            onClick={startStudyFiltered}
+            disabled={words.length === 0}
+          >
+            {t("words.study")}
+          </Button>
           <div className="hidden items-center gap-2 md:flex">
             <RegisterWordDialog
               triggerClassName="h-10 text-base"
@@ -149,7 +162,6 @@ export default function WordsPage() {
               triggerClassName="h-10 text-base"
               open={bulkDialogOpen}
               onOpenChange={setBulkDialogOpen}
-              categories={categories}
             />
           </div>
         </div>
@@ -206,7 +218,7 @@ export default function WordsPage() {
                   explainMutation.variables === word.id
                 }
                 onExplain={(wordId) => explainMutation.mutate(wordId)}
-                onPractice={(wordId) => setStudyWordId(wordId)}
+                onPractice={(_wordId) => setStudyWords([word])}
                 onDelete={(wordId) =>
                   setDeleteTarget(words.find((w) => w.id === wordId) ?? null)
                 }
@@ -243,13 +255,9 @@ export default function WordsPage() {
       )}
 
       <StudySheet
-        word={words.find((w) => w.id === studyWordId) ?? null}
-        open={studyWordId !== null}
-        onOpenChange={(open) => !open && setStudyWordId(null)}
-        onPractice={(wordId) => {
-          setStudyWordId(null);
-          setPracticeWordId(wordId);
-        }}
+        words={studyWords}
+        open={studyWords.length > 0}
+        onOpenChange={(open) => !open && setStudyWords([])}
       />
 
       {practiceWord && (
