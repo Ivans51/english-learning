@@ -1,4 +1,4 @@
-import type { Category, CreateWordInput } from "@english-learning/shared";
+import type { CreateWordInput } from "@english-learning/shared";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
@@ -24,17 +24,14 @@ import {
 export function BulkAddWordsDialog({
   open,
   onOpenChange,
-  categories,
   triggerClassName,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  categories: Category[];
   triggerClassName?: string;
 }) {
   const { t } = useTranslation();
   const [text, setText] = useState("");
-  const [categoryId, setCategoryId] = useState("");
   const { mutate, reset, isPending, data } = useBulkRegisterWords();
 
   // Split on commas or new lines, trim, and drop duplicates (case-insensitive).
@@ -55,7 +52,6 @@ export function BulkAddWordsDialog({
   useEffect(() => {
     if (!open) {
       setText("");
-      setCategoryId("");
       reset();
     }
   }, [open, reset]);
@@ -66,7 +62,6 @@ export function BulkAddWordsDialog({
     if (!canSubmit) return;
     const inputs: CreateWordInput[] = terms.map((term) => ({
       term,
-      categoryId: categoryId || undefined,
     }));
     mutate(inputs);
   };
@@ -116,25 +111,6 @@ export function BulkAddWordsDialog({
               <p className="text-base text-muted-foreground">
                 {t("words.bulkCount", { count: terms.length })}
               </p>
-            </div>
-
-            <div className="space-y-1.5">
-              <label htmlFor="bulk-category" className="text-base font-medium">
-                {t("words.categoryOptionLabel")}
-              </label>
-              <select
-                id="bulk-category"
-                value={categoryId}
-                onChange={(event) => setCategoryId(event.target.value)}
-                className="h-12 w-full rounded-lg border border-input bg-background px-3 text-base shadow-xs"
-              >
-                <option value="">{t("words.noCategory")}</option>
-                {categories.map((category) => (
-                  <option key={category.id} value={category.id}>
-                    {category.name}
-                  </option>
-                ))}
-              </select>
             </div>
 
             <div className="flex flex-col gap-2 sm:flex-row sm:justify-end">
