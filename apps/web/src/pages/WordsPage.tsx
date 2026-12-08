@@ -134,7 +134,7 @@ export default function WordsPage() {
           </span>
           <Button
             type="button"
-            className="h-10 text-base"
+            className="h-10 text-base bg-green-600 text-white hover:bg-green-700"
             onClick={startStudyFiltered}
             disabled={words.length === 0}
           >

@@ -78,10 +78,12 @@ export function StudySheet({
   }, [open, index]);
 
   const word = words[index];
+  // True when `index` is the last word: the result's action closes the
+  // dialog instead of advancing to a next word.
   const isLast = index === words.length - 1;
 
-  // When there are more words, keep the dialog open and move to the next one;
-  // only close the panel after the last word.
+  // When advancing to the next word the dialog stays open; only close the
+  // panel after the last word.
   const onWordDone = () => {
     if (isLast) {
       onOpenChange(false);
@@ -113,6 +115,7 @@ export function StudySheet({
             word={word}
             step={index + 1}
             total={words.length}
+            isLast={isLast}
             onDone={onWordDone}
           />
         )}
@@ -125,11 +128,13 @@ function StudyBody({
   word,
   step,
   total,
+  isLast,
   onDone,
 }: {
   word: Word;
   step: number;
   total: number;
+  isLast: boolean;
   onDone: () => void;
 }) {
   const { t } = useTranslation();
@@ -189,7 +194,12 @@ function StudyBody({
             onContinue={() => setPhase("result")}
           />
         ) : (
-          <StudyResult word={word} passed={passed} onDone={onDone} />
+          <StudyResult
+            word={word}
+            passed={passed}
+            isLast={isLast}
+            onDone={onDone}
+          />
         )}
       </div>
     </>
@@ -199,10 +209,12 @@ function StudyBody({
 function StudyResult({
   word,
   passed,
+  isLast,
   onDone,
 }: {
   word: Word;
   passed: Set<CheckType>;
+  isLast: boolean;
   onDone: () => void;
 }) {
   const { t } = useTranslation();
@@ -264,7 +276,7 @@ function StudyResult({
           className="h-12 w-full text-base sm:w-auto"
           onClick={handleDone}
         >
-          {t("study.close")}
+          {isLast ? t("study.close") : t("common.next")}
         </Button>
       </div>
     </div>
@@ -316,6 +328,7 @@ function Challenges({
       {current === "listening" && (
         <ListeningChallenge
           word={word}
+          stepNumber={index + 1}
           onResult={(ok) => onCredit("listening", ok)}
           onNext={next}
           onBack={back}
@@ -326,6 +339,7 @@ function Challenges({
       {current === "meaning" && (
         <MeaningChallenge
           word={word}
+          stepNumber={index + 1}
           onResult={(ok) => onCredit("meaning", ok)}
           onNext={next}
           onBack={back}
@@ -336,6 +350,7 @@ function Challenges({
       {current === "writing" && (
         <WritingChallenge
           word={word}
+          stepNumber={index + 1}
           onResult={(ok) => onCredit("writing", ok)}
           onNext={next}
           onBack={back}
@@ -346,6 +361,7 @@ function Challenges({
       {current === "speaking" && (
         <SpeakingChallenge
           word={word}
+          stepNumber={index + 1}
           onResult={(ok) => onCredit("speaking", ok)}
           onNext={next}
           onBack={back}
@@ -404,6 +420,7 @@ function ChallengeFooter({
 
 function ListeningChallenge({
   word,
+  stepNumber,
   onResult,
   onNext,
   onBack,
@@ -411,6 +428,7 @@ function ListeningChallenge({
   isLast,
 }: {
   word: Word;
+  stepNumber: number;
   onResult: (ok: boolean) => void;
   onNext: () => void;
   onBack: () => void;
@@ -511,7 +529,9 @@ function ListeningChallenge({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3">
-      <p className="text-lg font-medium">{t("study.listeningTitle")}</p>
+      <p className="text-lg font-medium">
+        {t("study.listeningTitle", { step: stepNumber })}
+      </p>
       <div className="flex flex-col gap-2 sm:flex-row">
         <Button
           variant="outline"
@@ -580,6 +600,7 @@ function ListeningChallenge({
 
 function MeaningChallenge({
   word,
+  stepNumber,
   onResult,
   onNext,
   onBack,
@@ -587,6 +608,7 @@ function MeaningChallenge({
   isLast,
 }: {
   word: Word;
+  stepNumber: number;
   onResult: (ok: boolean) => void;
   onNext: () => void;
   onBack: () => void;
@@ -606,7 +628,9 @@ function MeaningChallenge({
   if (!correct) {
     return (
       <div className="space-y-3">
-        <p className="text-lg font-medium">{t("study.meaningNoTranslation")}</p>
+        <p className="text-lg font-medium">
+          {t("study.meaningNoTranslation", { step: stepNumber })}
+        </p>
         <ChallengeFooter
           result={null}
           onNext={onNext}
@@ -642,7 +666,7 @@ function MeaningChallenge({
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3">
       <p className="text-lg font-medium">
-        {t("study.meaningTitle", { term: word.term })}
+        {t("study.meaningTitle", { step: stepNumber, term: word.term })}
       </p>
       {error && <p className="text-base text-destructive">{error}</p>}
       <div className="mt-auto space-y-3">
@@ -685,6 +709,7 @@ function MeaningChallenge({
 
 function WritingChallenge({
   word,
+  stepNumber,
   onResult,
   onNext,
   onBack,
@@ -692,6 +717,7 @@ function WritingChallenge({
   isLast,
 }: {
   word: Word;
+  stepNumber: number;
   onResult: (ok: boolean) => void;
   onNext: () => void;
   onBack: () => void;
@@ -731,7 +757,9 @@ function WritingChallenge({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3">
-      <p className="text-lg font-medium">{t("study.writingTitle")}</p>
+      <p className="text-lg font-medium">
+        {t("study.writingTitle", { step: stepNumber })}
+      </p>
       <p className="text-base text-muted-foreground">
         {loadingHint
           ? t("study.generating")
@@ -772,6 +800,7 @@ function WritingChallenge({
 
 function SpeakingChallenge({
   word,
+  stepNumber,
   onResult,
   onNext,
   onBack,
@@ -779,6 +808,7 @@ function SpeakingChallenge({
   isLast,
 }: {
   word: Word;
+  stepNumber: number;
   onResult: (ok: boolean) => void;
   onNext: () => void;
   onBack: () => void;
@@ -832,7 +862,7 @@ function SpeakingChallenge({
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3">
       <p className="text-lg font-medium">
-        {t("study.speakingTitle", { term: word.term })}
+        {t("study.speakingTitle", { step: stepNumber, term: word.term })}
       </p>
       <div className="flex flex-1 flex-col items-center justify-center gap-3">
         <Button
