@@ -137,10 +137,17 @@ export default function StudyPage() {
       }
     : null;
   const average = scores ? studyAverage(scores) : null;
+  // Live average over all 4 tabs (unattempted count as 0) — the same formula
+  // completion uses, shown in the header box as tabs get scored.
+  const currentAverage = studyAverage({
+    definition: results.definition?.score ?? 0,
+    translation: results.translation?.score ?? 0,
+    dictation: results.dictation?.score ?? 0,
+    speaking: results.speaking?.score ?? 0,
+  });
   const canComplete =
     !!scores && average !== null && average >= STUDY_PASS_AVERAGE;
   const isMastered = word?.progress?.status === "mastered";
-  const wordStatus = word?.progress?.status ?? "new";
   // Circle toggle only enables once the 4-tab average reaches 60;
   // unmarking an already-mastered word stays available.
   const canMarkMastered = isMastered || canComplete;
@@ -196,12 +203,14 @@ export default function StudyPage() {
     void startSession(initialCategory, "all", initialWordId);
   }, []);
 
-  // Autofocus the active typed answer when the word or tab changes.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: word?.id is an intentional trigger, not used inside
+  // Autofocus the active typed answer when the word, tab or difficulty
+  // changes, and whenever a fresh pack arrives (the textarea only renders
+  // once the pack is in, so the first focus attempt would miss it).
+  // biome-ignore lint/correctness/useExhaustiveDependencies: tab/word/difficulty/pack are intentional triggers, not all used inside
   useEffect(() => {
     if (tab === "speaking") return;
     document.getElementById("study-answer")?.focus({ preventScroll: true });
-  }, [tab, word?.id]);
+  }, [tab, word?.id, difficulty, pack]);
 
   // Fetch the practice pack when the word or the difficulty changes.
   useEffect(() => {
@@ -294,6 +303,12 @@ export default function StudyPage() {
       speaking: undefined,
     }));
     setTranscript(null);
+    // Refocus the typed input right away — inside the click gesture so
+    // mobile browsers also open the keyboard; the effect above re-focuses
+    // again once the regenerated pack renders.
+    if (tab !== "speaking") {
+      document.getElementById("study-answer")?.focus({ preventScroll: true });
+    }
   };
 
   /** TTS via Cloudflare, falling back to browser speechSynthesis. */
@@ -334,7 +349,12 @@ export default function StudyPage() {
   const playDictation = () => {
     if (!pack || playing) return;
     setPlaying(true);
-    void playText(pack.dictationSentence, speed, () => setPlaying(false));
+    void playText(pack.dictationSentence, speed, () => {
+      setPlaying(false);
+      // Send the focus back to the answer box once the audio ends, so the
+      // student can type what they heard without tapping the field.
+      document.getElementById("study-answer")?.focus({ preventScroll: true });
+    });
   };
 
   const switchDirection = async () => {
@@ -529,9 +549,15 @@ export default function StudyPage() {
           <h2 className="text-3xl font-bold tracking-tight">
             {t("study.training.title")}
           </h2>
-          <p className="text-base text-muted-foreground">
-            {t("study.training.subtitle")}
-          </p>
+          {!allScored ? (
+            <p className="text-base text-muted-foreground">
+              {t("study.training.needAllTabs")}
+            </p>
+          ) : average !== null && average < STUDY_PASS_AVERAGE ? (
+            <p className="text-base text-muted-foreground">
+              {t("study.training.belowPass", { avg: average })}
+            </p>
+          ) : null}
         </div>
         <Button
           type="button"
@@ -614,60 +640,12 @@ export default function StudyPage() {
         <>
           <Card size="sm" className="text-base">
             <CardContent className="space-y-3">
-              <div className="flex items-center gap-2 border-b pb-3">
-                {!allScored ? (
-                  <p className="flex-1 text-sm text-muted-foreground">
-                    {t("study.training.needAllTabs")}
-                  </p>
-                ) : average !== null && average < STUDY_PASS_AVERAGE ? (
-                  <p className="flex-1 text-sm text-muted-foreground">
-                    {t("study.training.belowPass", { avg: average })}
-                  </p>
-                ) : null}
-                <div className="ml-auto flex shrink-0 flex-col items-center gap-0.5">
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    className="size-10 shrink-0"
-                    aria-pressed={isMastered}
-                    aria-label={t(
-                      isMastered
-                        ? "study.training.unmarkMastered"
-                        : "study.training.markMastered",
-                    )}
-                    title={t(
-                      isMastered
-                        ? "study.training.unmarkMastered"
-                        : "study.training.markMastered",
-                    )}
-                    disabled={statusBusy || !canMarkMastered}
-                    onClick={() => void toggleMastered()}
-                  >
-                    {isMastered ? (
-                      <BadgeCheck className="size-5 text-emerald-500" />
-                    ) : (
-                      <Circle className="size-5 text-muted-foreground" />
-                    )}
-                  </Button>
-                  <span
-                    className={cn(
-                      "text-[10px] leading-tight",
-                      wordStatus === "mastered"
-                        ? "text-emerald-500"
-                        : wordStatus === "learning"
-                          ? "text-amber-500"
-                          : "text-muted-foreground",
-                    )}
-                  >
-                    {t(`words.${wordStatus}`)}
-                  </span>
-                </div>
-              </div>
-              <div className="flex items-start justify-between gap-3">
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between sm:gap-3">
                 <div className="min-w-0 space-y-1">
-                  <p className="truncate text-2xl font-semibold">{word.term}</p>
-                  <p className="truncate text-sm text-muted-foreground">
+                  <p className="break-words text-2xl font-semibold">
+                    {word.term}
+                  </p>
+                  <p className="break-words text-sm text-muted-foreground">
                     {word.phonetic}
                     {word.phonetic && word.level ? " · " : ""}
                     {word.level}
@@ -675,36 +653,63 @@ export default function StudyPage() {
                     {word.category?.name}
                   </p>
                 </div>
-                <div className="flex shrink-0 flex-col items-end gap-1.5">
-                  <div className="flex items-center gap-1">
+                <div className="flex shrink-0 items-center justify-end gap-1">
+                  <span
+                    className={cn(
+                      "shrink-0 text-sm font-medium whitespace-nowrap tabular-nums",
+                      currentAverage >= STUDY_PASS_AVERAGE
+                        ? "text-emerald-500"
+                        : "text-foreground",
+                    )}
+                  >
+                    {t("study.training.average")}:{" "}
+                    {t("study.training.scoreOf", { score: currentAverage })}
+                  </span>
+                  <div className="flex shrink-0 flex-col items-center gap-0.5">
                     <Button
                       type="button"
                       variant="ghost"
                       size="icon"
-                      className="size-10"
-                      aria-label={t("study.training.listenWord", {
-                        term: word.term,
-                      })}
-                      disabled={speakingWord}
-                      onClick={() => {
-                        setSpeakingWord(true);
-                        void playText(word.term, 1, () =>
-                          setSpeakingWord(false),
-                        );
-                      }}
+                      className="size-10 shrink-0"
+                      aria-pressed={isMastered}
+                      aria-label={t(
+                        isMastered
+                          ? "study.training.unmarkMastered"
+                          : "study.training.markMastered",
+                      )}
+                      title={t(
+                        isMastered
+                          ? "study.training.unmarkMastered"
+                          : "study.training.markMastered",
+                      )}
+                      disabled={statusBusy || !canMarkMastered}
+                      onClick={() => void toggleMastered()}
                     >
-                      <Volume2
-                        className={cn(
-                          "size-5",
-                          speakingWord && "animate-pulse",
-                        )}
-                      />
+                      {isMastered ? (
+                        <BadgeCheck className="size-5 text-emerald-500" />
+                      ) : (
+                        <Circle className="size-5 text-muted-foreground" />
+                      )}
                     </Button>
                   </div>
-                  <Badge variant="secondary" className="tabular-nums">
-                    {t("study.training.tabsProgress", { done: doneCount })}
-                    {average !== null ? ` · ${average}%` : ""}
-                  </Badge>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    className="size-10"
+                    aria-label={t("study.training.listenWord", {
+                      term: word.term,
+                    })}
+                    disabled={speakingWord}
+                    onClick={() => {
+                      setSpeakingWord(true);
+                      void playText(word.term, 1, () => setSpeakingWord(false));
+                    }}
+                  >
+                    <Volume2
+                      className={cn("size-5", speakingWord && "animate-pulse")}
+                    />
+                  </Button>
                 </div>
               </div>
             </CardContent>

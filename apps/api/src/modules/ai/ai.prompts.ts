@@ -231,12 +231,27 @@ export function evaluateExerciseSystemPrompt(
   mode: "definition" | "translation" | "dictation",
   language?: "en" | "es",
   difficulty?: StudyDifficulty,
+  direction?: "en-es" | "es-en",
 ): string {
+  const targetLanguage =
+    mode === "dictation"
+      ? "inglés"
+      : direction === "es-en"
+        ? "inglés"
+        : direction === "en-es"
+          ? "español"
+          : null;
+  const languageRule =
+    mode === "definition"
+      ? "La definición puede estar en español o en inglés: no penalices el idioma, evalúa el significado."
+      : targetLanguage
+        ? `IDIOMA OBLIGATORIO: la respuesta del estudiante DEBE estar en ${targetLanguage}. Si escribió en el otro idioma — aunque el significado sea correcto o haya copiado la frase de referencia sin traducir — está INCORRECTA: dale menos de 40 (0-20 si está casi toda en el idioma equivocado), "isCorrect": false, y que la pista sea del tipo "respóndela en ${targetLanguage}" / "escríbela en ${targetLanguage}", sin revelar la traducción.`
+        : "";
   const criteria =
     mode === "definition"
       ? "Evalúa si el estudiante entendió el significado REAL de la palabra (acepta sinónimos y paráfrasis; no exijas coincidencia literal)."
       : mode === "translation"
-        ? "Evalúa precisión, gramática y uso natural de la palabra en la traducción del estudiante. Una traducción distinta pero correcta vale tanto como la de referencia."
+        ? "Evalúa precisión, gramática y uso natural de la palabra en la traducción del estudiante. Una traducción distinta pero correcta vale tanto como la de referencia — siempre que esté en el idioma destino."
         : "Compara la transcripción del estudiante con la frase real del audio. Perdona puntuación y mayúsculas; señala que faltó o cambió algo y en qué parte de la frase, sin escribir la palabra correcta, y apunta errores de ortografía relevantes.";
   const strictness = difficulty
     ? difficulty === "beginner"
@@ -249,6 +264,7 @@ export function evaluateExerciseSystemPrompt(
 ${studyGuidance(level, difficulty)}
 ${strictness}
 ${criteria}
+${languageRule}
 ${HINT_ONLY_RULE}
 Puntuación: 100 = perfecto; 80-99 = correcto con detalles menores; 60-79 = se entiende pero con errores; 40-59 = parcial; menos de 40 = incorrecto o vacío de sentido. "isCorrect" es true solo desde 60.
 ${JSON_ONLY}

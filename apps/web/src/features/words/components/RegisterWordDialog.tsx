@@ -51,6 +51,7 @@ export function RegisterWordDialog({
     setValue,
     getValues,
     watch,
+    handleSubmit,
     formState: { errors },
   } = useForm<CreateWordInput>({
     resolver: zodResolver(createWordSchema),
@@ -134,22 +135,17 @@ export function RegisterWordDialog({
   };
 
   /**
-   * The primary action: AI-complete the term and save it in one step.
-   * Reuses `completeWithAI` (which fills the form fields) and then submits
-   * the freshly completed values, so there is no separate "Save" step.
+   * "Guardar" is the only action that submits: "Completar con IA" just fills
+   * the fields so the student can review and adjust them first.
    */
-  const completeAndSave = async () => {
-    if (noTerm || completing || isSubmitting) return;
-    const completed = await completeWithAI();
-    if (!completed) return;
-    const values = getValues();
+  const save = handleSubmit((values) => {
     onSubmit({
       term: values.term.trim(),
       translation: values.translation?.trim() || undefined,
       phonetic: values.phonetic?.trim() || undefined,
       categoryId: values.categoryId || undefined,
     });
-  };
+  });
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -166,13 +162,7 @@ export function RegisterWordDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <form
-          onSubmit={(event) => {
-            event.preventDefault();
-            void completeAndSave();
-          }}
-          className="space-y-4"
-        >
+        <form onSubmit={save} className="space-y-4">
           <div className="space-y-1.5">
             <label htmlFor="word-term" className="text-base font-medium">
               {t("words.termLabel")}
@@ -185,8 +175,7 @@ export function RegisterWordDialog({
               onKeyDown={(event) => {
                 if (event.key === "Enter") {
                   event.preventDefault();
-                  if (!completing && !isSubmitting && !noTerm)
-                    void completeAndSave();
+                  if (!completing && !noTerm) void completeWithAI();
                 }
               }}
             />
@@ -194,32 +183,6 @@ export function RegisterWordDialog({
               <p className="text-base text-destructive">
                 {errors.term.message}
               </p>
-            )}
-            <div className="flex flex-col gap-2 pt-1 sm:flex-row">
-              <Button
-                type="button"
-                className="h-11 text-base"
-                onClick={() => void completeAndSave()}
-                disabled={completing || isSubmitting || noTerm}
-              >
-                {completing
-                  ? t("words.completing")
-                  : isSubmitting
-                    ? t("common.saving")
-                    : t("words.completeWithAI")}
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
-                className="h-11 text-base"
-                onClick={() => void seeDetails()}
-                disabled={completing || noTerm}
-              >
-                {t("words.seeDetails")}
-              </Button>
-            </div>
-            {completeError && (
-              <p className="pt-1 text-base text-destructive">{completeError}</p>
             )}
           </div>
 
@@ -281,6 +244,40 @@ export function RegisterWordDialog({
           </div>
 
           {error && <p className="text-base text-destructive">{error}</p>}
+
+          {completeError && (
+            <p className="text-base text-destructive">{completeError}</p>
+          )}
+
+          {/* Actions live at the bottom of the dialog, after every field.
+              Only "Save" submits; "Complete with AI" just fills the fields. */}
+          <div className="flex flex-col gap-2 border-t pt-4 sm:flex-row sm:justify-end">
+            <Button
+              type="button"
+              variant="outline"
+              className="h-11 text-base"
+              onClick={() => void seeDetails()}
+              disabled={completing || noTerm}
+            >
+              {t("words.seeDetails")}
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              className="h-11 text-base"
+              onClick={() => void completeWithAI()}
+              disabled={completing || noTerm}
+            >
+              {completing ? t("words.completing") : t("words.completeWithAI")}
+            </Button>
+            <Button
+              type="submit"
+              className="h-11 text-base"
+              disabled={completing || isSubmitting || noTerm}
+            >
+              {isSubmitting ? t("common.saving") : t("words.saveWord")}
+            </Button>
+          </div>
         </form>
 
         <Dialog open={detailsOpen} onOpenChange={setDetailsOpen}>

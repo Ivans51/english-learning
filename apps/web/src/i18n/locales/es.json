@@ -97,7 +97,7 @@
     "registerDescription": "Se guardará en tu lista personal, visible solo para ti.",
     "termLabel": "Palabra o expresión",
     "completing": "Completando…",
-    "completeWithAI": "✨ Completar con IA",
+    "completeWithAI": "Completar con IA",
     "seeDetails": "Ver detalles",
     "translationLabel": "Traducción",
     "phoneticLabel": "Fonética (opcional)",
@@ -200,7 +200,6 @@
     },
     "training": {
       "title": "Entrenamiento",
-      "subtitle": "Una palabra, cuatro retos. Promedia 60 o más para dominarla.",
       "nextWord": "Siguiente",
       "category": "Categoría",
       "level": "Nivel",
@@ -242,7 +241,7 @@
       "complete": "✓ Completar",
       "completing": "Guardando…",
       "completed": "¡Palabra completada! Quedó marcada como dominada.",
-      "needAllTabs": "Completa los 4 tabs para poder completar.",
+      "needAllTabs": "Completa los 4 tabs para poder completar. Promedia 60 o más para dominarla.",
       "belowPass": "Promedias {{avg}}/100 — reintenta un tab para llegar a 60.",
       "loadingWord": "Cargando palabra…",
       "loadingPack": "Generando tus ejercicios con IA…",
@@ -250,7 +249,6 @@
       "loadError": "No se pudo cargar el entrenamiento.",
       "packError": "No se pudieron generar los ejercicios.",
       "retry": "Reintentar",
-      "tabsProgress": "{{done}}/4",
       "listenWord": "Escuchar {{term}}",
       "markMastered": "Marcar como dominada",
       "unmarkMastered": "Quitar marca de dominada"

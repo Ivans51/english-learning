@@ -97,7 +97,7 @@
     "registerDescription": "It will be saved to your personal list, visible only to you.",
     "termLabel": "Word or expression",
     "completing": "Completing…",
-    "completeWithAI": "✨ Complete with AI",
+    "completeWithAI": "Complete with AI",
     "seeDetails": "See details",
     "translationLabel": "Translation",
     "phoneticLabel": "Phonetic (optional)",
@@ -200,7 +200,6 @@
     },
     "training": {
       "title": "Training",
-      "subtitle": "One word, four challenges. Average 60 or more to master it.",
       "nextWord": "Next",
       "category": "Category",
       "level": "Level",
@@ -242,7 +241,7 @@
       "complete": "✓ Complete",
       "completing": "Saving…",
       "completed": "Word completed! It is now marked as mastered.",
-      "needAllTabs": "Finish all 4 tabs to complete this word.",
+      "needAllTabs": "Finish all 4 tabs to complete this word. Average 60 or more to master it.",
       "belowPass": "Your average is {{avg}}/100 — retry a tab to reach 60.",
       "loadingWord": "Loading word…",
       "loadingPack": "Generating your exercises with AI…",
@@ -250,7 +249,6 @@
       "loadError": "Could not load the training session.",
       "packError": "Could not generate the exercises.",
       "retry": "Try again",
-      "tabsProgress": "{{done}}/4",
       "listenWord": "Listen to {{term}}",
       "markMastered": "Mark as mastered",
       "unmarkMastered": "Clear mastered status"

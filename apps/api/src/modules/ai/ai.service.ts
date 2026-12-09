@@ -385,6 +385,35 @@ export async function evaluateStudyExercise(
     knownTranslation?: string | null;
   },
 ): Promise<AiEvaluation> {
+  // Deterministic guardrail: in the translation tab, submitting the source
+  // sentence unchanged (wrong language) can never pass — no AI call needed.
+  const normalize = (s: string): string =>
+    s
+      .toLowerCase()
+      .replace(/[“”"']/g, "")
+      .replace(/\s+/g, " ")
+      .trim()
+      .replace(/[.!?]+$/, "");
+  if (
+    input.mode === "translation" &&
+    input.direction &&
+    normalize(input.userAnswer) === normalize(input.promptText)
+  ) {
+    const toEnglish = input.direction === "es-en";
+    const en = input.language === "en";
+    return {
+      isCorrect: false,
+      score: 0,
+      explanation: en
+        ? toEnglish
+          ? "That is still in Spanish — this one needs to be in English. Translate it and try again."
+          : "That is still in English — this one needs to be in Spanish. Translate it and try again."
+        : toEnglish
+          ? "Eso sigue en español: esta frase debe ir en inglés. Tradúcela e inténtalo de nuevo."
+          : "Eso sigue en inglés: esta frase debe ir en español. Tradúcela e inténtalo de nuevo.",
+    };
+  }
+
   const provider = await getActiveProviderConfig(input.userId);
   const lines = [
     `Palabra: "${input.term}"`,
@@ -404,6 +433,7 @@ export async function evaluateStudyExercise(
       input.mode,
       input.language,
       input.difficulty,
+      input.direction,
     ),
     user: lines.join("\n"),
     schema: aiEvaluationSchema,
