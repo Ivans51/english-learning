@@ -1,24 +1,19 @@
 import type { Topic } from "@english-learning/shared";
-import { Sparkles } from "lucide-react";
-import { type FormEvent, useMemo, useState } from "react";
+import { Plus, Sparkles } from "lucide-react";
+import { type FormEvent, useCallback, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 import { AiErrorNotice } from "@/components/shared/AiErrorNotice";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { TopicCard } from "@/features/topics/components/TopicCard";
+import {
+  type Scope,
+  TopicFilter,
+} from "@/features/topics/components/TopicFilter";
 import { useGenerateTopic } from "@/features/topics/hooks/useGenerateTopic";
 import { useTopics } from "@/features/topics/hooks/useTopics";
 import type { ApiError } from "@/lib/api";
-import { cn } from "@/lib/utils";
-
-type Scope = "all" | "official" | "mine";
-
-const SCOPE_FILTERS: Array<{ value: Scope; labelKey: string }> = [
-  { value: "all", labelKey: "topics.scope.all" },
-  { value: "official", labelKey: "topics.scope.official" },
-  { value: "mine", labelKey: "topics.scope.mine" },
-];
 
 export default function TopicsPage() {
   const { t } = useTranslation();
@@ -26,20 +21,26 @@ export default function TopicsPage() {
   const { data: topics = [], isLoading, error } = useTopics();
   const generate = useGenerateTopic();
   const [title, setTitle] = useState("");
+  const [query, setQuery] = useState("");
   const [scope, setScope] = useState<Scope>("mine");
+  const titleInput = useRef<HTMLInputElement>(null);
 
   const trimmed = title.trim();
   const canGenerate = trimmed.length > 0 && !generate.isPending;
 
-  const visibleTopics = useMemo(
-    () =>
-      topics.filter((topic: Topic) => {
-        if (scope === "mine" && !topic.canDelete) return false;
-        if (scope === "official" && topic.canDelete) return false;
-        return true;
-      }),
-    [topics, scope],
-  );
+  // TopicFilter's debounce effect depends on onSearch, so these must be stable.
+  const changeQuery = useCallback((value: string) => setQuery(value), []);
+  const changeScope = useCallback((value: Scope) => setScope(value), []);
+
+  const visibleTopics = useMemo(() => {
+    const needle = query.trim().toLowerCase();
+    return topics.filter((topic: Topic) => {
+      if (scope === "mine" && !topic.canDelete) return false;
+      if (scope === "official" && topic.canDelete) return false;
+      if (needle && !topic.title.toLowerCase().includes(needle)) return false;
+      return true;
+    });
+  }, [topics, scope, query]);
 
   const onGenerate = (event: FormEvent) => {
     event.preventDefault();
@@ -63,6 +64,7 @@ export default function TopicsPage() {
           className="flex flex-col gap-2 sm:flex-row sm:items-center"
         >
           <Input
+            ref={titleInput}
             value={title}
             onChange={(event) => setTitle(event.target.value)}
             placeholder={t("topics.placeholder")}
@@ -80,31 +82,12 @@ export default function TopicsPage() {
             {generate.isPending ? t("topics.generating") : t("topics.generate")}
           </Button>
         </form>
-        <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-center">
-          <div
-            role="tablist"
-            aria-label={t("topics.scopeAria")}
-            className="inline-flex w-full shrink-0 items-center rounded-lg border bg-muted/50 sm:w-auto"
-          >
-            {SCOPE_FILTERS.map((option) => (
-              <button
-                key={option.value}
-                type="button"
-                role="tab"
-                aria-selected={scope === option.value}
-                onClick={() => setScope(option.value)}
-                className={cn(
-                  "min-h-11 flex-1 rounded-md px-3 text-base font-medium whitespace-nowrap transition sm:flex-none",
-                  scope === option.value
-                    ? "bg-background text-foreground shadow-xs ring-1 ring-foreground/10"
-                    : "text-muted-foreground hover:text-foreground",
-                )}
-              >
-                {t(option.labelKey)}
-              </button>
-            ))}
-          </div>
-        </div>
+        <TopicFilter
+          search={query}
+          onSearch={changeQuery}
+          scope={scope}
+          onScope={changeScope}
+        />
       </div>
 
       {generate.error && (
@@ -134,9 +117,9 @@ export default function TopicsPage() {
           {t("topics.noMatches")}
         </p>
       ) : (
-        <ul className="grid grid-cols-2 gap-5">
+        <ul className="flex flex-col gap-4">
           {visibleTopics.map((topic: Topic) => (
-            <li key={topic.id} className="h-full">
+            <li key={topic.id}>
               <TopicCard
                 topic={topic}
                 onOpen={(slug) => navigate(`/topics/${slug}`)}
@@ -145,6 +128,21 @@ export default function TopicsPage() {
           ))}
         </ul>
       )}
+      <Button
+        type="button"
+        className="fixed right-4 bottom-4 z-40 size-14 rounded-full shadow-lg"
+        aria-label={t("topics.addAria")}
+        title={t("topics.add")}
+        onClick={() => {
+          titleInput.current?.focus();
+          titleInput.current?.scrollIntoView({
+            behavior: "smooth",
+            block: "center",
+          });
+        }}
+      >
+        <Plus className="size-7" />
+      </Button>
     </div>
   );
 }

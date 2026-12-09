@@ -1,10 +1,16 @@
 import type { Topic } from "@english-learning/shared";
-import { Trash2 } from "lucide-react";
+import { Eye, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardAction,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import {
   Dialog,
   DialogContent,
@@ -40,8 +46,32 @@ export function TopicCard({
         <CardTitle className="min-w-0 flex-1 truncate text-lg">
           {topic.title}
         </CardTitle>
+        {topic.canDelete && (
+          <CardAction>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              className="h-10 w-10 shrink-0 text-muted-foreground hover:text-foreground"
+              aria-label={t("topics.openAria", { title: topic.title })}
+              onClick={() => onOpen(topic.slug)}
+            >
+              <Eye className="h-4 w-4" />
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              className="h-10 w-10 shrink-0 text-muted-foreground hover:text-destructive"
+              aria-label={t("topics.deleteAria", { title: topic.title })}
+              onClick={() => setDialog(true)}
+            >
+              <Trash2 className="h-4 w-4" />
+            </Button>
+          </CardAction>
+        )}
       </CardHeader>
-      <CardContent className="flex flex-1 flex-col justify-between gap-4">
+      <CardContent className="flex flex-1 flex-col gap-4">
         <div className="space-y-2">
           {topic.summary && (
             <p className="line-clamp-2 text-base text-muted-foreground">
@@ -52,28 +82,6 @@ export function TopicCard({
             <Badge variant="outline" className="text-sm">
               {t("topics.aiOnDemand")}
             </Badge>
-          )}
-        </div>
-        <div className="flex items-center gap-2">
-          <Button
-            type="button"
-            variant="secondary"
-            className="h-12 flex-1 text-base"
-            onClick={() => onOpen(topic.slug)}
-          >
-            {t("topics.open")}
-          </Button>
-          {topic.canDelete && (
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              className="h-12 w-12 shrink-0 text-muted-foreground hover:text-destructive"
-              aria-label={t("topics.deleteAria", { title: topic.title })}
-              onClick={() => setDialog(true)}
-            >
-              <Trash2 />
-            </Button>
           )}
         </div>
       </CardContent>
