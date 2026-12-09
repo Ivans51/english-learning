@@ -244,7 +244,6 @@
       "needAllTabs": "Completa los 4 tabs para poder completar. Promedia 60 o más para dominarla.",
       "belowPass": "Promedias {{avg}}/100 — reintenta un tab para llegar a 60.",
       "loadingWord": "Cargando palabra…",
-      "loadingPack": "Generando tus ejercicios con IA…",
       "noWords": "No hay palabras con este filtro. Prueba otra categoría o nivel.",
       "loadError": "No se pudo cargar el entrenamiento.",
       "packError": "No se pudieron generar los ejercicios.",

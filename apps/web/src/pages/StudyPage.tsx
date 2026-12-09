@@ -18,6 +18,7 @@ import {
   Circle,
   Headphones,
   Languages,
+  Loader2,
   Mic,
   Play,
   RefreshCw,
@@ -637,391 +638,405 @@ export default function StudyPage() {
           </p>
         )
       ) : (
-        <>
-          <Card size="sm" className="text-base">
-            <CardContent className="space-y-3">
-              <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between sm:gap-3">
-                <div className="min-w-0 space-y-1">
-                  <p className="break-words text-2xl font-semibold">
-                    {word.term}
-                  </p>
-                  <p className="break-words text-sm text-muted-foreground">
-                    {word.phonetic}
-                    {word.phonetic && word.level ? " · " : ""}
-                    {word.level}
-                    {word.level && word.category ? " · " : ""}
-                    {word.category?.name}
-                  </p>
-                </div>
-                <div className="flex shrink-0 items-center justify-end gap-1">
-                  <span
-                    className={cn(
-                      "shrink-0 text-sm font-medium whitespace-nowrap tabular-nums",
-                      currentAverage >= STUDY_PASS_AVERAGE
-                        ? "text-emerald-500"
-                        : "text-foreground",
-                    )}
-                  >
-                    {t("study.training.average")}:{" "}
-                    {t("study.training.scoreOf", { score: currentAverage })}
-                  </span>
-                  <div className="flex shrink-0 flex-col items-center gap-0.5">
+        <div className="relative">
+          <div
+            className={cn(
+              "space-y-4 transition",
+              packLoading && "pointer-events-none select-none blur-[2px]",
+            )}
+          >
+            <Card size="sm" className="text-base">
+              <CardContent className="space-y-3">
+                <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between sm:gap-3">
+                  <div className="min-w-0 space-y-1">
+                    <p className="break-words text-2xl font-semibold">
+                      {word.term}
+                    </p>
+                    <p className="break-words text-sm text-muted-foreground">
+                      {word.phonetic}
+                      {word.phonetic && word.level ? " · " : ""}
+                      {word.level}
+                      {word.level && word.category ? " · " : ""}
+                      {word.category?.name}
+                    </p>
+                  </div>
+                  <div className="flex shrink-0 items-center justify-end gap-1">
+                    <span
+                      className={cn(
+                        "shrink-0 text-sm font-medium whitespace-nowrap tabular-nums",
+                        currentAverage >= STUDY_PASS_AVERAGE
+                          ? "text-emerald-500"
+                          : "text-foreground",
+                      )}
+                    >
+                      {t("study.training.average")}:{" "}
+                      {t("study.training.scoreOf", { score: currentAverage })}
+                    </span>
+                    <div className="flex shrink-0 flex-col items-center gap-0.5">
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        className="size-10 shrink-0"
+                        aria-pressed={isMastered}
+                        aria-label={t(
+                          isMastered
+                            ? "study.training.unmarkMastered"
+                            : "study.training.markMastered",
+                        )}
+                        title={t(
+                          isMastered
+                            ? "study.training.unmarkMastered"
+                            : "study.training.markMastered",
+                        )}
+                        disabled={statusBusy || !canMarkMastered}
+                        onClick={() => void toggleMastered()}
+                      >
+                        {isMastered ? (
+                          <BadgeCheck className="size-5 text-emerald-500" />
+                        ) : (
+                          <Circle className="size-5 text-muted-foreground" />
+                        )}
+                      </Button>
+                    </div>
                     <Button
                       type="button"
                       variant="ghost"
                       size="icon"
-                      className="size-10 shrink-0"
-                      aria-pressed={isMastered}
-                      aria-label={t(
-                        isMastered
-                          ? "study.training.unmarkMastered"
-                          : "study.training.markMastered",
-                      )}
-                      title={t(
-                        isMastered
-                          ? "study.training.unmarkMastered"
-                          : "study.training.markMastered",
-                      )}
-                      disabled={statusBusy || !canMarkMastered}
-                      onClick={() => void toggleMastered()}
+                      className="size-10"
+                      aria-label={t("study.training.listenWord", {
+                        term: word.term,
+                      })}
+                      disabled={speakingWord}
+                      onClick={() => {
+                        setSpeakingWord(true);
+                        void playText(word.term, 1, () =>
+                          setSpeakingWord(false),
+                        );
+                      }}
                     >
-                      {isMastered ? (
-                        <BadgeCheck className="size-5 text-emerald-500" />
-                      ) : (
-                        <Circle className="size-5 text-muted-foreground" />
-                      )}
+                      <Volume2
+                        className={cn(
+                          "size-5",
+                          speakingWord && "animate-pulse",
+                        )}
+                      />
                     </Button>
                   </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            <div
+              role="tablist"
+              aria-label={t("study.training.title")}
+              className="grid grid-cols-4 gap-1 rounded-lg border bg-muted/50 p-1"
+            >
+              {MODES.map((mode) => {
+                const Icon = TAB_ICONS[mode];
+                const result = results[mode];
+                const active = tab === mode;
+                return (
+                  <button
+                    key={mode}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    onClick={() => setTab(mode)}
+                    className={cn(
+                      "flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-md px-1 text-xs font-medium transition sm:text-sm",
+                      active
+                        ? "bg-background text-foreground shadow-xs ring-1 ring-foreground/10"
+                        : "text-muted-foreground hover:text-foreground",
+                    )}
+                  >
+                    <span className="flex items-center gap-1">
+                      <Icon className="size-4" />
+                      {t(`study.training.tabs.${mode}`)}
+                    </span>
+                    {result ? (
+                      <span
+                        className={cn(
+                          "flex items-center gap-0.5 text-[11px] tabular-nums",
+                          result.isCorrect
+                            ? "text-emerald-600"
+                            : "text-destructive",
+                        )}
+                      >
+                        <Check className="size-3" />
+                        {result.score}
+                      </span>
+                    ) : (
+                      <span className="flex items-center gap-0.5 text-[11px] tabular-nums text-muted-foreground">
+                        0
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+
+            {packError && (
+              <p className="text-base text-destructive">{packError}</p>
+            )}
+
+            {tab === "definition" && (
+              <div className="space-y-3">
+                <p className="text-lg font-medium">
+                  {t("study.training.definitionPrompt", { term: word.term })}
+                </p>
+                <Textarea
+                  id="study-answer"
+                  className="min-h-20 text-base"
+                  value={answers.definition}
+                  onKeyDown={submitOnEnter("definition")}
+                  onChange={(e) =>
+                    setAnswers((a) => ({ ...a, definition: e.target.value }))
+                  }
+                  placeholder={t("study.training.definitionPlaceholder")}
+                />
+                <EvaluateButton
+                  disabled={!answers.definition.trim() || busyTab !== null}
+                  busy={busyTab === "definition"}
+                  onClick={() => void submitTyped("definition")}
+                  t={t}
+                />
+              </div>
+            )}
+
+            {tab === "translation" && pack && (
+              <div className="space-y-3">
+                <div className="flex flex-wrap items-center gap-2">
+                  <Badge variant="secondary" className="text-sm">
+                    {pack.translationPrompt.direction === "en-es"
+                      ? t("study.training.translationEnEs")
+                      : t("study.training.translationEsEn")}
+                  </Badge>
                   <Button
                     type="button"
-                    variant="ghost"
-                    size="icon"
-                    className="size-10"
-                    aria-label={t("study.training.listenWord", {
-                      term: word.term,
-                    })}
-                    disabled={speakingWord}
-                    onClick={() => {
-                      setSpeakingWord(true);
-                      void playText(word.term, 1, () => setSpeakingWord(false));
-                    }}
+                    variant="link"
+                    className="h-9 px-1 text-sm"
+                    onClick={() => void switchDirection()}
+                    disabled={packLoading}
                   >
-                    <Volume2
-                      className={cn("size-5", speakingWord && "animate-pulse")}
-                    />
+                    {t("study.training.switchDirection")}
                   </Button>
                 </div>
-              </div>
-            </CardContent>
-          </Card>
-
-          <div
-            role="tablist"
-            aria-label={t("study.training.title")}
-            className="grid grid-cols-4 gap-1 rounded-lg border bg-muted/50 p-1"
-          >
-            {MODES.map((mode) => {
-              const Icon = TAB_ICONS[mode];
-              const result = results[mode];
-              const active = tab === mode;
-              return (
-                <button
-                  key={mode}
-                  type="button"
-                  role="tab"
-                  aria-selected={active}
-                  onClick={() => setTab(mode)}
-                  className={cn(
-                    "flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-md px-1 text-xs font-medium transition sm:text-sm",
-                    active
-                      ? "bg-background text-foreground shadow-xs ring-1 ring-foreground/10"
-                      : "text-muted-foreground hover:text-foreground",
-                  )}
-                >
-                  <span className="flex items-center gap-1">
-                    <Icon className="size-4" />
-                    {t(`study.training.tabs.${mode}`)}
-                  </span>
-                  {result ? (
-                    <span
+                <div className="flex items-center gap-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="size-11 shrink-0 border-amber-600/50 dark:border-amber-400/50"
+                    aria-label={t("study.training.regenerate")}
+                    title={t("study.training.regenerate")}
+                    onClick={() => void regeneratePack()}
+                    disabled={packLoading}
+                  >
+                    <RefreshCw
                       className={cn(
-                        "flex items-center gap-0.5 text-[11px] tabular-nums",
-                        result.isCorrect
-                          ? "text-emerald-600"
-                          : "text-destructive",
+                        "size-5 text-amber-600 dark:text-amber-400",
+                        packLoading && "animate-spin",
                       )}
-                    >
-                      <Check className="size-3" />
-                      {result.score}
-                    </span>
+                    />
+                  </Button>
+                  <p className="flex-1 rounded-lg bg-muted/50 p-3 text-lg">
+                    “{pack.translationPrompt.sentence}”
+                  </p>
+                </div>
+                <Textarea
+                  id="study-answer"
+                  className="min-h-20 text-base"
+                  value={answers.translation}
+                  onKeyDown={submitOnEnter("translation")}
+                  onChange={(e) =>
+                    setAnswers((a) => ({ ...a, translation: e.target.value }))
+                  }
+                  placeholder={
+                    pack.translationPrompt.direction === "en-es"
+                      ? t("study.training.translationPlaceholderEs")
+                      : t("study.training.translationPlaceholderEn")
+                  }
+                />
+                <EvaluateButton
+                  disabled={!answers.translation.trim() || busyTab !== null}
+                  busy={busyTab === "translation"}
+                  onClick={() => void submitTyped("translation")}
+                  t={t}
+                />
+              </div>
+            )}
+
+            {tab === "dictation" && pack && (
+              <div className="space-y-3">
+                <div className="flex items-center gap-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="size-11 shrink-0 border-amber-600/50 dark:border-amber-400/50"
+                    aria-label={t("study.training.regenerate")}
+                    title={t("study.training.regenerate")}
+                    onClick={() => void regeneratePack()}
+                    disabled={packLoading || playing}
+                  >
+                    <RefreshCw
+                      className={cn(
+                        "size-5 text-amber-600 dark:text-amber-400",
+                        packLoading && "animate-spin",
+                      )}
+                    />
+                  </Button>
+                  <p className="flex-1 text-base text-muted-foreground">
+                    {t("study.training.dictationHint")}
+                  </p>
+                </div>
+                <div className="flex items-center gap-2">
+                  <Button
+                    type="button"
+                    className="h-14 flex-1 text-base"
+                    onClick={playDictation}
+                    disabled={playing}
+                  >
+                    <Play className="size-5" />
+                    {playing
+                      ? t("study.training.playing")
+                      : t("study.training.playAudio")}
+                  </Button>
+                  <fieldset className="flex shrink-0 items-center rounded-lg border p-1">
+                    <legend className="sr-only">
+                      {t("study.training.speed")}
+                    </legend>
+                    {([1, 0.8] as const).map((rate) => (
+                      <button
+                        key={rate}
+                        type="button"
+                        aria-pressed={speed === rate}
+                        onClick={() => setSpeed(rate)}
+                        className={cn(
+                          "min-h-11 rounded-md px-3 text-base font-medium tabular-nums",
+                          speed === rate
+                            ? "bg-primary text-primary-foreground"
+                            : "text-muted-foreground",
+                        )}
+                      >
+                        {rate}×
+                      </button>
+                    ))}
+                  </fieldset>
+                </div>
+                <Textarea
+                  id="study-answer"
+                  className="min-h-20 text-base"
+                  value={answers.dictation}
+                  onKeyDown={submitOnEnter("dictation")}
+                  onChange={(e) =>
+                    setAnswers((a) => ({ ...a, dictation: e.target.value }))
+                  }
+                  placeholder={t("study.training.dictationPlaceholder")}
+                />
+                <EvaluateButton
+                  disabled={!answers.dictation.trim() || busyTab !== null}
+                  busy={busyTab === "dictation"}
+                  onClick={() => void submitTyped("dictation")}
+                  t={t}
+                />
+              </div>
+            )}
+
+            {tab === "speaking" && pack && (
+              <div className="space-y-3">
+                <p className="text-base text-muted-foreground">
+                  {t("study.training.speakingSentence")}
+                </p>
+                <div className="flex items-center gap-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="size-11 shrink-0 border-amber-600/50 dark:border-amber-400/50"
+                    aria-label={t("study.training.regenerate")}
+                    title={t("study.training.regenerate")}
+                    onClick={() => void regeneratePack()}
+                    disabled={
+                      packLoading || recording || busyTab === "speaking"
+                    }
+                  >
+                    <RefreshCw
+                      className={cn(
+                        "size-5 text-amber-600 dark:text-amber-400",
+                        packLoading && "animate-spin",
+                      )}
+                    />
+                  </Button>
+                  <p className="flex-1 rounded-lg bg-muted/50 p-3 text-lg">
+                    “{pack.speakingSentence}”
+                  </p>
+                </div>
+                <Button
+                  type="button"
+                  variant={recording ? "destructive" : "outline"}
+                  className="h-16 w-full text-lg"
+                  disabled={busyTab === "speaking"}
+                  onClick={() =>
+                    recording
+                      ? recorderRef.current?.stop()
+                      : void startRecording()
+                  }
+                >
+                  {recording ? (
+                    <Square className="size-5" />
                   ) : (
-                    <span className="flex items-center gap-0.5 text-[11px] tabular-nums text-muted-foreground">
-                      0
-                    </span>
+                    <Mic className="size-5" />
                   )}
-                </button>
-              );
-            })}
-          </div>
-
-          {packLoading && (
-            <p className="text-base text-muted-foreground">
-              {t("study.training.loadingPack")}
-            </p>
-          )}
-          {packError && (
-            <p className="text-base text-destructive">{packError}</p>
-          )}
-
-          {tab === "definition" && (
-            <div className="space-y-3">
-              <p className="text-lg font-medium">
-                {t("study.training.definitionPrompt", { term: word.term })}
-              </p>
-              <Textarea
-                id="study-answer"
-                className="min-h-20 text-base"
-                value={answers.definition}
-                onKeyDown={submitOnEnter("definition")}
-                onChange={(e) =>
-                  setAnswers((a) => ({ ...a, definition: e.target.value }))
-                }
-                placeholder={t("study.training.definitionPlaceholder")}
-              />
-              <EvaluateButton
-                disabled={!answers.definition.trim() || busyTab !== null}
-                busy={busyTab === "definition"}
-                onClick={() => void submitTyped("definition")}
-                t={t}
-              />
-            </div>
-          )}
-
-          {tab === "translation" && pack && (
-            <div className="space-y-3">
-              <div className="flex flex-wrap items-center gap-2">
-                <Badge variant="secondary" className="text-sm">
-                  {pack.translationPrompt.direction === "en-es"
-                    ? t("study.training.translationEnEs")
-                    : t("study.training.translationEsEn")}
-                </Badge>
-                <Button
-                  type="button"
-                  variant="link"
-                  className="h-9 px-1 text-sm"
-                  onClick={() => void switchDirection()}
-                  disabled={packLoading}
-                >
-                  {t("study.training.switchDirection")}
+                  {recording
+                    ? t("study.training.stopSpeaking")
+                    : busyTab === "speaking"
+                      ? t("study.training.evaluating")
+                      : t("study.training.tapToSpeak")}
                 </Button>
+                {transcript !== null && (
+                  <p className="text-base">
+                    <span className="font-medium">
+                      {t("study.training.heard")}
+                    </span>{" "}
+                    “{transcript || "…"}”
+                  </p>
+                )}
               </div>
-              <div className="flex items-center gap-2">
-                <Button
-                  type="button"
-                  variant="outline"
-                  className="size-11 shrink-0 border-amber-600/50 dark:border-amber-400/50"
-                  aria-label={t("study.training.regenerate")}
-                  title={t("study.training.regenerate")}
-                  onClick={() => void regeneratePack()}
-                  disabled={packLoading}
-                >
-                  <RefreshCw
-                    className={cn(
-                      "size-5 text-amber-600 dark:text-amber-400",
-                      packLoading && "animate-spin",
-                    )}
-                  />
-                </Button>
-                <p className="flex-1 rounded-lg bg-muted/50 p-3 text-lg">
-                  “{pack.translationPrompt.sentence}”
-                </p>
-              </div>
-              <Textarea
-                id="study-answer"
-                className="min-h-20 text-base"
-                value={answers.translation}
-                onKeyDown={submitOnEnter("translation")}
-                onChange={(e) =>
-                  setAnswers((a) => ({ ...a, translation: e.target.value }))
-                }
-                placeholder={
-                  pack.translationPrompt.direction === "en-es"
-                    ? t("study.training.translationPlaceholderEs")
-                    : t("study.training.translationPlaceholderEn")
-                }
-              />
-              <EvaluateButton
-                disabled={!answers.translation.trim() || busyTab !== null}
-                busy={busyTab === "translation"}
-                onClick={() => void submitTyped("translation")}
-                t={t}
-              />
-            </div>
-          )}
+            )}
 
-          {tab === "dictation" && pack && (
-            <div className="space-y-3">
-              <div className="flex items-center gap-2">
-                <Button
-                  type="button"
-                  variant="outline"
-                  className="size-11 shrink-0 border-amber-600/50 dark:border-amber-400/50"
-                  aria-label={t("study.training.regenerate")}
-                  title={t("study.training.regenerate")}
-                  onClick={() => void regeneratePack()}
-                  disabled={packLoading || playing}
-                >
-                  <RefreshCw
-                    className={cn(
-                      "size-5 text-amber-600 dark:text-amber-400",
-                      packLoading && "animate-spin",
-                    )}
-                  />
-                </Button>
-                <p className="flex-1 text-base text-muted-foreground">
-                  {t("study.training.dictationHint")}
-                </p>
-              </div>
-              <div className="flex items-center gap-2">
-                <Button
-                  type="button"
-                  className="h-14 flex-1 text-base"
-                  onClick={playDictation}
-                  disabled={playing}
-                >
-                  <Play className="size-5" />
-                  {playing
-                    ? t("study.training.playing")
-                    : t("study.training.playAudio")}
-                </Button>
-                <fieldset className="flex shrink-0 items-center rounded-lg border p-1">
-                  <legend className="sr-only">
-                    {t("study.training.speed")}
-                  </legend>
-                  {([1, 0.8] as const).map((rate) => (
-                    <button
-                      key={rate}
-                      type="button"
-                      aria-pressed={speed === rate}
-                      onClick={() => setSpeed(rate)}
-                      className={cn(
-                        "min-h-11 rounded-md px-3 text-base font-medium tabular-nums",
-                        speed === rate
-                          ? "bg-primary text-primary-foreground"
-                          : "text-muted-foreground",
-                      )}
-                    >
-                      {rate}×
-                    </button>
-                  ))}
-                </fieldset>
-              </div>
-              <Textarea
-                id="study-answer"
-                className="min-h-20 text-base"
-                value={answers.dictation}
-                onKeyDown={submitOnEnter("dictation")}
-                onChange={(e) =>
-                  setAnswers((a) => ({ ...a, dictation: e.target.value }))
-                }
-                placeholder={t("study.training.dictationPlaceholder")}
-              />
-              <EvaluateButton
-                disabled={!answers.dictation.trim() || busyTab !== null}
-                busy={busyTab === "dictation"}
-                onClick={() => void submitTyped("dictation")}
-                t={t}
-              />
-            </div>
-          )}
-
-          {tab === "speaking" && pack && (
-            <div className="space-y-3">
-              <p className="text-base text-muted-foreground">
-                {t("study.training.speakingSentence")}
-              </p>
-              <div className="flex items-center gap-2">
-                <Button
-                  type="button"
-                  variant="outline"
-                  className="size-11 shrink-0 border-amber-600/50 dark:border-amber-400/50"
-                  aria-label={t("study.training.regenerate")}
-                  title={t("study.training.regenerate")}
-                  onClick={() => void regeneratePack()}
-                  disabled={packLoading || recording || busyTab === "speaking"}
-                >
-                  <RefreshCw
-                    className={cn(
-                      "size-5 text-amber-600 dark:text-amber-400",
-                      packLoading && "animate-spin",
-                    )}
-                  />
-                </Button>
-                <p className="flex-1 rounded-lg bg-muted/50 p-3 text-lg">
-                  “{pack.speakingSentence}”
-                </p>
-              </div>
-              <Button
-                type="button"
-                variant={recording ? "destructive" : "outline"}
-                className="h-16 w-full text-lg"
-                disabled={busyTab === "speaking"}
-                onClick={() =>
-                  recording
-                    ? recorderRef.current?.stop()
-                    : void startRecording()
-                }
+            {activeResult && (
+              <div
+                className={cn(
+                  "space-y-1 rounded-lg border p-3",
+                  activeResult.isCorrect
+                    ? "border-emerald-500/40 bg-emerald-500/10"
+                    : "border-destructive/40 bg-destructive/10",
+                )}
               >
-                {recording ? (
-                  <Square className="size-5" />
-                ) : (
-                  <Mic className="size-5" />
-                )}
-                {recording
-                  ? t("study.training.stopSpeaking")
-                  : busyTab === "speaking"
-                    ? t("study.training.evaluating")
-                    : t("study.training.tapToSpeak")}
-              </Button>
-              {transcript !== null && (
-                <p className="text-base">
-                  <span className="font-medium">
-                    {t("study.training.heard")}
-                  </span>{" "}
-                  “{transcript || "…"}”
+                <p className="flex items-center gap-2 text-base font-semibold">
+                  {activeResult.isCorrect ? (
+                    <>
+                      <Check className="size-5 text-emerald-600" />
+                      {t("study.training.correct")}
+                    </>
+                  ) : (
+                    t("study.training.incorrect")
+                  )}
+                  <span className="tabular-nums">
+                    {t("study.training.scoreOf", { score: activeResult.score })}
+                  </span>
                 </p>
-              )}
+                <p className="text-base text-muted-foreground">
+                  {activeResult.explanation}
+                </p>
+              </div>
+            )}
+          </div>
+          {packLoading && (
+            <div className="absolute inset-0 flex items-center justify-center rounded-xl bg-background/40">
+              <Loader2 className="size-6 animate-spin text-muted-foreground" />
             </div>
           )}
-
-          {activeResult && (
-            <div
-              className={cn(
-                "space-y-1 rounded-lg border p-3",
-                activeResult.isCorrect
-                  ? "border-emerald-500/40 bg-emerald-500/10"
-                  : "border-destructive/40 bg-destructive/10",
-              )}
-            >
-              <p className="flex items-center gap-2 text-base font-semibold">
-                {activeResult.isCorrect ? (
-                  <>
-                    <Check className="size-5 text-emerald-600" />
-                    {t("study.training.correct")}
-                  </>
-                ) : (
-                  t("study.training.incorrect")
-                )}
-                <span className="tabular-nums">
-                  {t("study.training.scoreOf", { score: activeResult.score })}
-                </span>
-              </p>
-              <p className="text-base text-muted-foreground">
-                {activeResult.explanation}
-              </p>
-            </div>
-          )}
-        </>
+        </div>
       )}
     </div>
   );
