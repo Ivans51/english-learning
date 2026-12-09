@@ -1,10 +1,18 @@
 import { describe, expect, it } from "vitest";
 import {
+  aiEvaluationSchema,
   aiExampleSchema,
   categorySchema,
+  completeStudySchema,
   createWordSchema,
+  evaluateExerciseSchema,
   generateTopicSchema,
   levelSchema,
+  setStudyStatusSchema,
+  studyAverage,
+  studyDifficultySchema,
+  studyPackSchema,
+  studyRandomQuerySchema,
   topicContentSchema,
   topicDraftSchema,
   topicSchema,
@@ -185,6 +193,8 @@ describe("categorySchema", () => {
         slug: "business",
         name: "Negocios",
         description: null,
+        icon: null,
+        sortOrder: 0,
       }).success,
     ).toBe(true);
   });
@@ -292,5 +302,161 @@ describe("aiExampleSchema", () => {
   });
   it("rejects missing note", () => {
     expect(aiExampleSchema.safeParse({ en: "e", es: "s" }).success).toBe(false);
+  });
+});
+
+describe("completeStudySchema / studyAverage", () => {
+  const ok = { definition: 80, translation: 70, dictation: 90, speaking: 60 };
+  it("averages the four tabs rounded", () => {
+    expect(studyAverage(ok)).toBe(75);
+    expect(
+      studyAverage({
+        definition: 61,
+        translation: 61,
+        dictation: 61,
+        speaking: 62,
+      }),
+    ).toBe(61);
+  });
+  it("accepts an average >= 60", () => {
+    expect(completeStudySchema.safeParse({ scores: ok }).success).toBe(true);
+    expect(
+      completeStudySchema.safeParse({
+        scores: {
+          definition: 60,
+          translation: 60,
+          dictation: 60,
+          speaking: 60,
+        },
+      }).success,
+    ).toBe(true);
+  });
+  it("rejects an average < 60 even with one high tab", () => {
+    expect(
+      completeStudySchema.safeParse({
+        scores: {
+          definition: 100,
+          translation: 40,
+          dictation: 40,
+          speaking: 40,
+        },
+      }).success,
+    ).toBe(false);
+  });
+  it("rejects out-of-range scores", () => {
+    expect(
+      completeStudySchema.safeParse({
+        scores: { ...ok, speaking: 101 },
+      }).success,
+    ).toBe(false);
+  });
+});
+
+describe("setStudyStatusSchema", () => {
+  it("accepts the toggle values mastered / new", () => {
+    expect(setStudyStatusSchema.safeParse({ status: "mastered" }).success).toBe(
+      true,
+    );
+    expect(setStudyStatusSchema.safeParse({ status: "new" }).success).toBe(
+      true,
+    );
+  });
+  it("rejects unknown statuses", () => {
+    expect(setStudyStatusSchema.safeParse({ status: "done" }).success).toBe(
+      false,
+    );
+  });
+});
+
+describe("studyDifficultySchema / evaluate difficulty", () => {
+  it("accepts beginner / intermediate / hard", () => {
+    for (const d of ["beginner", "intermediate", "hard"]) {
+      expect(studyDifficultySchema.safeParse(d).success).toBe(true);
+    }
+  });
+  it("rejects unknown difficulties", () => {
+    expect(studyDifficultySchema.safeParse("impossible").success).toBe(false);
+  });
+  it("evaluateExerciseSchema accepts an optional difficulty", () => {
+    const base = {
+      mode: "definition",
+      promptText: "run",
+      userAnswer: "correr",
+    };
+    expect(evaluateExerciseSchema.safeParse(base).success).toBe(true);
+    expect(
+      evaluateExerciseSchema.safeParse({ ...base, difficulty: "hard" }).success,
+    ).toBe(true);
+    expect(
+      evaluateExerciseSchema.safeParse({ ...base, difficulty: "extreme" })
+        .success,
+    ).toBe(false);
+  });
+});
+
+describe("studyRandomQuerySchema", () => {
+  it("defaults empty excludeIds and limit 10", () => {
+    const r = studyRandomQuerySchema.parse({});
+    expect(r.excludeIds).toEqual([]);
+    expect(r.limit).toBe(10);
+  });
+  it("parses comma-separated excludeIds keeping only UUIDs", () => {
+    const r = studyRandomQuerySchema.parse({
+      excludeIds: `${UUID},nope, 123e4567-e89b-12d3-a456-426614174001 `,
+      limit: "5",
+      level: "B1",
+      category: "all",
+    });
+    expect(r.excludeIds).toEqual([
+      UUID,
+      "123e4567-e89b-12d3-a456-426614174001",
+    ]);
+    expect(r.limit).toBe(5);
+    expect(r.level).toBe("B1");
+  });
+  it("rejects an invalid level and a malformed wordId", () => {
+    expect(studyRandomQuerySchema.safeParse({ level: "Z9" }).success).toBe(
+      false,
+    );
+    expect(studyRandomQuerySchema.safeParse({ wordId: "x" }).success).toBe(
+      false,
+    );
+  });
+});
+
+describe("aiEvaluationSchema / studyPackSchema", () => {
+  it("accepts a grading result and rejects score > 100", () => {
+    expect(
+      aiEvaluationSchema.safeParse({
+        isCorrect: true,
+        score: 85,
+        explanation: "ok",
+      }).success,
+    ).toBe(true);
+    expect(
+      aiEvaluationSchema.safeParse({
+        isCorrect: true,
+        score: 101,
+        explanation: "ok",
+      }).success,
+    ).toBe(false);
+  });
+  it("accepts a pack and rejects an unknown direction", () => {
+    const pack = {
+      translationPrompt: {
+        direction: "en-es",
+        sentence: "Don't give up.",
+        referenceAnswer: "No te rindas.",
+      },
+      dictationSentence: "Never give up on your dreams.",
+      speakingSentence: "He decided to give up smoking.",
+    };
+    expect(studyPackSchema.safeParse(pack).success).toBe(true);
+    expect(
+      studyPackSchema.safeParse({
+        ...pack,
+        translationPrompt: { ...pack.translationPrompt, direction: "fr-es" },
+      }).success,
+    ).toBe(false);
   });
 });

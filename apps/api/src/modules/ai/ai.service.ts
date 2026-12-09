@@ -1,16 +1,23 @@
 import type {
+  AiEvaluation,
   ChatMode,
   ChatStreamEvent,
   CheckMeaningResponse,
   CompleteWordResponse,
+  EvaluateExerciseInput,
+  ExplanationLanguage,
   Level,
   PracticeChatResponse,
   PracticeSentence,
   RandomTopicResponse,
+  StudyDifficulty,
+  StudyPack,
   TopicContent,
   TopicDraft,
+  TranslationDirection,
   WordExplanation,
 } from "@english-learning/shared";
+import { aiEvaluationSchema, studyPackSchema } from "@english-learning/shared";
 import { env } from "../../config/env";
 import { getDb } from "../../db";
 import { aiUsageLogs } from "../../db/schema";
@@ -26,9 +33,12 @@ import { getActiveProviderConfig } from "../providers/providers.service";
 import {
   chatSystemPrompt,
   completeWordSystemPrompt,
+  evaluateExerciseSystemPrompt,
+  evaluateSpeechSystemPrompt,
   meaningCheckSystemPrompt,
   practiceChatSystemPrompt,
   randomTopicSystemPrompt,
+  studyPackSystemPrompt,
   topicDraftSystemPrompt,
   topicSystemPrompt,
   wordPracticeSentenceSystemPrompt,
@@ -337,5 +347,92 @@ export async function generateRandomTopic(input: {
   });
 
   await recordUsage(input.userId, "chat", tokens, provider?.model);
+  return data;
+}
+
+/** One-call practice pack for the training view (not persisted in Neon). */
+export async function generateStudyPack(input: {
+  userId: string;
+  level: Level;
+  term: string;
+  translation?: string | null;
+  direction: TranslationDirection;
+  difficulty?: StudyDifficulty;
+}): Promise<StudyPack> {
+  const provider = await getActiveProviderConfig(input.userId);
+  const { data, tokens } = await completeJson({
+    system: studyPackSystemPrompt(
+      input.level,
+      input.term,
+      input.translation,
+      input.direction,
+      input.difficulty,
+    ),
+    user: `Genera el paquete de práctica para "${input.term}" con dirección ${input.direction}.`,
+    schema: studyPackSchema,
+    provider: provider ?? undefined,
+  });
+  await recordUsage(input.userId, "practice", tokens, provider?.model);
+  return data;
+}
+
+/** Grade Tabs 1–3 (definition / translation / dictation) into one shape. */
+export async function evaluateStudyExercise(
+  input: EvaluateExerciseInput & {
+    userId: string;
+    level: Level;
+    term: string;
+    knownTranslation?: string | null;
+  },
+): Promise<AiEvaluation> {
+  const provider = await getActiveProviderConfig(input.userId);
+  const lines = [
+    `Palabra: "${input.term}"`,
+    ...(input.knownTranslation
+      ? [`Traducción conocida: "${input.knownTranslation}"`]
+      : []),
+    ...(input.direction ? [`Dirección: ${input.direction}`] : []),
+    `Referencia / frase: "${input.promptText}"`,
+    ...(input.referenceAnswer
+      ? [`Respuesta de referencia: "${input.referenceAnswer}"`]
+      : []),
+    `Respuesta del estudiante: "${input.userAnswer}"`,
+  ];
+  const { data, tokens } = await completeJson({
+    system: evaluateExerciseSystemPrompt(
+      input.level,
+      input.mode,
+      input.language,
+      input.difficulty,
+    ),
+    user: lines.join("\n"),
+    schema: aiEvaluationSchema,
+    provider: provider ?? undefined,
+  });
+  await recordUsage(input.userId, "practice", tokens, provider?.model);
+  return data;
+}
+
+/** Grade Tab 4: expected sentence vs Whisper transcript (Mistral). */
+export async function evaluateStudySpeech(input: {
+  userId: string;
+  level: Level;
+  expectedSentence: string;
+  transcript: string;
+  language?: ExplanationLanguage;
+  difficulty?: StudyDifficulty;
+}): Promise<AiEvaluation> {
+  const provider = await getActiveProviderConfig(input.userId);
+  const { data, tokens } = await completeJson({
+    system: evaluateSpeechSystemPrompt(
+      input.level,
+      input.language,
+      input.difficulty,
+    ),
+    user: `Oración esperada: "${input.expectedSentence}"\nLo que se escuchó: "${input.transcript}"`,
+    schema: aiEvaluationSchema,
+    provider: provider ?? undefined,
+  });
+  await recordUsage(input.userId, "practice", tokens, provider?.model);
   return data;
 }

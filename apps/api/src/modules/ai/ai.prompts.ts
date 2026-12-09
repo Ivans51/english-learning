@@ -1,4 +1,4 @@
-import type { Level } from "@english-learning/shared";
+import type { Level, StudyDifficulty } from "@english-learning/shared";
 
 /**
  * Teacher prompts.
@@ -15,6 +15,34 @@ const LEVEL_GUIDANCE: Record<Level, string> = {
   C1: "Añade registros (formal/informal), collocations y matices que un nativo esperaría.",
   C2: "Entra en los detalles: matices pragmáticos, variantes regionales y usos idiomáticos.",
 };
+
+/**
+ * Training generation difficulty (Beginner / Intermediate / Hard). When the
+ * student picks one, it replaces the CEFR guidance for the study pack and
+ * grading, regardless of the word's own level.
+ */
+const DIFFICULTY_GUIDANCE: Record<StudyDifficulty, string> = {
+  beginner:
+    "Dificultad PRINCIPIANTE: vocabulario muy básico y cotidiano, frases MUY cortas (5 a 8 palabras), estructuras simples (presente simple, presente continuo, pasado simple, going to). Nada de modismos ni phrasal verbs poco frecuentes. En dictado: frases claras y fáciles de oír palabra a palabra.",
+  intermediate:
+    "Dificultad INTERMEDIA: vocabulario cotidiano variado, frases de 8 a 12 palabras, mezcla de presente, pasado y futuro, conectores sencillos (because, but, when, after, so) y alguna expresión natural habitual.",
+  hard: "Dificultad AVANZADA (hard): vocabulario rico y preciso, frases de 12 a 18 palabras con subordinadas (because, although, while, infinitive/gerund clauses), colocaciones naturales y alguna expresión idiomática común. Exige atención a matices y precisión, pero la frase debe seguir siendo gramatical y natural.",
+};
+
+const DIFFICULTY_LABEL: Record<StudyDifficulty, string> = {
+  beginner: "principiante",
+  intermediate: "intermedia",
+  hard: "avanzada (hard)",
+};
+
+const difficultyLine = (difficulty?: StudyDifficulty): string =>
+  difficulty
+    ? `Dificultad de generación/corrección elegida por el estudiante: ${DIFFICULTY_LABEL[difficulty]}.\n${DIFFICULTY_GUIDANCE[difficulty]}`
+    : "";
+
+/** Guidance block: the chosen difficulty wins over the CEFR level. */
+const studyGuidance = (level: Level, difficulty?: StudyDifficulty): string =>
+  difficulty ? difficultyLine(difficulty) : LEVEL_GUIDANCE[level];
 
 const JSON_ONLY =
   "Responde SOLO con un objeto JSON válido. Sin markdown, sin ```json, sin comentarios y sin texto antes o después.";
@@ -104,7 +132,7 @@ Criterios de corrección:
 - Marca "passed": false solo si el significado es incorrecto, incompleto o no está relacionado.
 El JSON debe tener exactamente estas claves:
 - "passed": boolean — true si el significado es correcto.
-- "feedback": string — una frase breve en español explicando por qué sí o no.
+- "feedback": string — una frase breve en español: si acertó, confirma sin dar la definición como diccionario; si falló, da una pista (campo semántico/categoría o tipo de confusión) SIN revelar el significado correcto, para que lo deduzca reintentando.
 No añadas claves que no estén en esta lista.`;
 }
 
@@ -153,6 +181,101 @@ ${JSON_ONLY}
 El JSON debe tener exactamente estas claves:
 - "reply": string — en español, breve (máx. 3 frases), amable y concreto. Si el estudiante pide una aclaración, responde la duda con un ejemplo corto y luego invítalo a intentar su propia oración. Si escribe una oración, corrige con amabilidad y explica el porqué (por ejemplo, si tras "${term}" el verbo va en -ing).
 - "passedValidation": boolean — true SOLO si el estudiante usó "${term}" correctamente y de forma natural en una oración propia. false ante una pregunta, una oración incorrecta, incompleta o vacía.
+No añadas claves que no estén en esta lista.`;
+}
+
+/** Prompt for the one-call practice pack (translation + dictation + speaking). */
+export function studyPackSystemPrompt(
+  level: Level,
+  term: string,
+  translation: string | null | undefined,
+  direction: "en-es" | "es-en",
+  difficulty?: StudyDifficulty,
+): string {
+  const known = translation
+    ? `Su traducción conocida es "${translation}".`
+    : "";
+  const directionRule =
+    direction === "en-es"
+      ? `- "translationPrompt": objeto con "direction": "en-es", "sentence": oración corta en INGLÉS que usa "${term}" de forma natural, y "referenceAnswer": su traducción correcta al español.`
+      : `- "translationPrompt": objeto con "direction": "es-en", "sentence": oración corta en ESPAÑOL cuya traducción al inglés usa "${term}" de forma natural, y "referenceAnswer": esa oración en inglés (con "${term}").`;
+  return `Eres un profesor de inglés cuya lengua materna es el español. Generas un paquete de práctica para un estudiante de nivel ${level} sobre la palabra o expresión "${term}". ${known}
+${studyGuidance(level, difficulty)}
+${JSON_ONLY}
+Las tres oraciones deben ser DISTINTAS entre sí, cotidianas y naturales, y ajustarse a la dificultad indicada arriba (longitud y vocabulario).
+El JSON debe tener exactamente estas claves:
+${directionRule}
+- "dictationSentence": string — oración corta y natural en inglés que usa "${term}", pensada para dictado por audio.
+- "speakingSentence": string — otra oración distinta en inglés que usa "${term}", pensada para leer en voz alta.
+No añadas claves que no estén en esta lista.`;
+}
+
+/** Explanation language name for grading prompts (platform UI language). */
+const explanationLangName = (language?: "en" | "es"): string =>
+  language === "en" ? "inglés" : "español";
+
+/**
+ * The explanation must guide without giving the answer away: no direct
+ * definition, translation or full correct sentence — one useful hint and
+ * what to retry/review instead.
+ */
+const HINT_ONLY_RULE =
+  'La "explanation" NO debe revelar la respuesta correcta de forma directa: nada de dar la definición, la traducción ni la frase correcta completa (nada de "significa X", "se traduce como X" o repetir la oración entera). El estudiante debe deducirla reintentando. Da UNA pista breve y accionable: el campo semántico o la categoría de la palabra, qué tipo de error cometió (confundió el significado con otra idea, cambió el orden, faltó una palabra al final, error de tiempo verbal…) o qué debe escuchar/revisar. Si acertó, confirma el acierto en una frase breve sin repetir la respuesta como si fuera un diccionario.';
+
+const hintExplanationSpec = (language?: "en" | "es"): string =>
+  `- "explanation": string — breve (1-2 frases) en ${explanationLangName(language)}, amable y CON UNA PISTA sin revelar la respuesta correcta (ver arriba).`;
+
+/** Prompt for grading Tabs 1-3 (definition / translation / dictation). */
+export function evaluateExerciseSystemPrompt(
+  level: Level,
+  mode: "definition" | "translation" | "dictation",
+  language?: "en" | "es",
+  difficulty?: StudyDifficulty,
+): string {
+  const criteria =
+    mode === "definition"
+      ? "Evalúa si el estudiante entendió el significado REAL de la palabra (acepta sinónimos y paráfrasis; no exijas coincidencia literal)."
+      : mode === "translation"
+        ? "Evalúa precisión, gramática y uso natural de la palabra en la traducción del estudiante. Una traducción distinta pero correcta vale tanto como la de referencia."
+        : "Compara la transcripción del estudiante con la frase real del audio. Perdona puntuación y mayúsculas; señala que faltó o cambió algo y en qué parte de la frase, sin escribir la palabra correcta, y apunta errores de ortografía relevantes.";
+  const strictness = difficulty
+    ? difficulty === "beginner"
+      ? "Como la dificultad elegida es principiante, sé generoso: valora que se entienda la idea y perdona errores menores de gramática o vocabulario."
+      : difficulty === "hard"
+        ? "Como la dificultad elegida es avanzada (hard), sé exigente: la precisión, los matices y el uso natural cuentan; una respuesta vaga o con errores de estructura no merece más de 59."
+        : "Como la dificultad elegida es intermedia, corrige con criterio equilibrado: premia la precisión y el uso natural, y penaliza errores que cambian el significado."
+    : "";
+  return `Eres un profesor de inglés cuya lengua materna es el español. Corriges a un estudiante de nivel ${level}.
+${studyGuidance(level, difficulty)}
+${strictness}
+${criteria}
+${HINT_ONLY_RULE}
+Puntuación: 100 = perfecto; 80-99 = correcto con detalles menores; 60-79 = se entiende pero con errores; 40-59 = parcial; menos de 40 = incorrecto o vacío de sentido. "isCorrect" es true solo desde 60.
+${JSON_ONLY}
+El JSON debe tener exactamente estas claves:
+- "isCorrect": boolean
+- "score": number entero entre 0 y 100
+${hintExplanationSpec(language)}
+No añadas claves que no estén en esta lista.`;
+}
+
+/** Prompt for grading Tab 4 (spoken sentence vs Whisper transcript). */
+export function evaluateSpeechSystemPrompt(
+  level: Level,
+  language?: "en" | "es",
+  difficulty?: StudyDifficulty,
+): string {
+  return `Eres un profesor de inglés cuya lengua materna es el español. Corriges a un estudiante de nivel ${level} que leyó una oración en voz alta; recibes la oración esperada y la transcripción automática (Whisper), que puede traer errores menores de reconocimiento.
+${studyGuidance(level, difficulty)}
+Evalúa si lo pronunciado corresponde a la oración esperada: perdona errores típicos de Whisper (puntuación, contracciones, una palabra dudosa), pero penaliza palabras cambiadas, omitidas o pronunciadas como otra palabra.
+${HINT_ONLY_RULE} En voz alta: señala solo dónde exactamente se desvió (principio/final, una palabra parecida) y qué debe volver a escuchar, sin repetir la frase correcta.
+Puntuación: 100 = idéntico; 80-99 = casi perfecto; 60-79 = se entiende con errores; menos de 60 = no corresponde.
+"isCorrect" es true solo desde 60.
+${JSON_ONLY}
+El JSON debe tener exactamente estas claves:
+- "isCorrect": boolean
+- "score": number entero entre 0 y 100
+${hintExplanationSpec(language)}
 No añadas claves que no estén en esta lista.`;
 }
 

@@ -6,6 +6,7 @@ import type {
   PracticeChatResponse,
   PracticeSentence,
   ProgressCheckInput,
+  UpdateWordInput,
   Word,
   WordsQuery,
   WordsResponse,
@@ -50,6 +51,20 @@ export async function deleteWord(
     method: "DELETE",
   });
   return (await res.json()) as { success: boolean };
+}
+
+/** Edits a word the student registered themselves. */
+export async function updateWord(
+  wordId: string,
+  input: UpdateWordInput,
+  token: string | null,
+): Promise<Word> {
+  const res = await apiFetch(`/api/words/${wordId}`, token, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(input),
+  });
+  return (await res.json()) as Word;
 }
 
 /** AI-complete a word's translation + phonetic (register dialog). */

@@ -380,7 +380,7 @@ requireAuth middleware:
 src/features/
 ├── auth/              # Clerk integration, token helpers
 ├── words/
-│   ├── components/    # WordCard, StudySheet, RegisterWordDialog, etc.
+│   ├── components/    # WordList, WordDetailSheet, EditWordDialog, RegisterWordDialog, etc.
 │   ├── hooks/         # useWords, useCheckWord, useWordExplanation
 │   └── words.api.ts   # Typed API client (TanStack Query)
 ├── topics/
@@ -412,12 +412,16 @@ src/features/
 
 ```
 ┌────────────────────────────────────────────────────────────┐
-│ Sidebar: Categories (slug filter) + Search + Scope toggle │
+│ Words header: count + Register (desktop)                   │
+│ Search + hide-translation eye + filters sheet (mobile)     │
 ├────────────────────────────────────────────────────────────┤
-│ Word Grid: WordCard (term, translation, level, progress)  │
-│   ├─ Click → StudySheet (Phase A: 4 checks)               │
-│   ├─ "Explain" → POST /words/:id/explain → cached AI      │
-│   └─ "Register" → RegisterWordDialog → POST /words        │
+│ Compact list: term (+ ✓ mastered), translation, 🔊, ›      │
+│   ├─ Tap row  → WordDetailSheet (bottom sheet)             │
+│   │   ├─ "Explanation" → POST /words/:id/explain → cached  │
+│   │   ├─ "Practice"    → /study?wordId=…                   │
+│   │   ├─ "Edit"        → EditWordDialog → PATCH /words/:id │
+│   │   └─ "Delete"      → confirm → DELETE /words/:id       │
+│   └─ Tap 🔊   → Cloudflare TTS, without opening the sheet  │
 └────────────────────────────────────────────────────────────┘
 ```
 

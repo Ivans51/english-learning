@@ -44,6 +44,14 @@ export const createWordSchema = z.object({
   sortOrder: z.number().int().optional(),
 });
 
+/** PATCH /api/words/:id — edits a word the student registered themselves. */
+export const updateWordSchema = z.object({
+  term: z.string().trim().min(1).max(80),
+  translation: z.string().trim().max(200).optional(),
+  phonetic: z.string().trim().max(120).optional(),
+  categoryId: z.string().uuid().nullable().optional(),
+});
+
 /** GET /api/words?category=phrasal-verbs&q=give&scope=all&page=1&limit=50&hideMastered=false */
 export const wordsQuerySchema = z.object({
   category: z.string().trim().min(1).max(80).optional(),
@@ -65,6 +73,7 @@ export const wordsResponseSchema = z.object({
 export type Word = z.infer<typeof wordSchema>;
 export type WordsResponse = z.infer<typeof wordsResponseSchema>;
 export type CreateWordInput = z.infer<typeof createWordSchema>;
+export type UpdateWordInput = z.infer<typeof updateWordSchema>;
 
 /** POST /api/words/complete — AI fills translation + phonetic for a term. */
 export const completeWordRequestSchema = z.object({

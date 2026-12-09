@@ -6,6 +6,7 @@ import ChatPage from "@/pages/ChatPage";
 import ProfilePage from "@/pages/ProfilePage";
 import SignInPage from "@/pages/SignInPage";
 import SignUpPage from "@/pages/SignUpPage";
+import StudyPage from "@/pages/StudyPage";
 import TopicDetailPage from "@/pages/TopicDetailPage";
 import TopicsPage from "@/pages/TopicsPage";
 import WordsPage from "@/pages/WordsPage";
@@ -46,6 +47,7 @@ export default function App() {
         <Route path="/words" element={<WordsPage />} />
         <Route path="/topics" element={<TopicsPage />} />
         <Route path="/topics/:slug" element={<TopicDetailPage />} />
+        <Route path="/study" element={<StudyPage />} />
         <Route path="/chat" element={<ChatPage />} />
         <Route path="/profile" element={<ProfilePage />} />
       </Route>

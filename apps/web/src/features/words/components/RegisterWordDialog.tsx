@@ -21,7 +21,7 @@ import {
 import { Input } from "@/components/ui/input";
 import type { ApiError } from "@/lib/api";
 import { completeWord } from "../words.api";
-import { WordExplanationBlock } from "./WordCard";
+import { WordExplanationBlock } from "./WordExplanationBlock";
 
 /**
  * "Registrar palabras": adds a word that belongs to the signed-in student.

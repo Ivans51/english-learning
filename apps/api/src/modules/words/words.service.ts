@@ -7,12 +7,23 @@ import type {
   PracticeSentence,
   ProgressCheckInput,
   ProgressSetInput,
+  UpdateWordInput,
   Word,
   WordsQuery,
   WordsResponse,
 } from "@english-learning/shared";
 import { levelSchema } from "@english-learning/shared";
-import { and, asc, eq, ilike, isNull, or, type SQL, sql } from "drizzle-orm";
+import {
+  and,
+  asc,
+  eq,
+  ilike,
+  isNull,
+  ne,
+  or,
+  type SQL,
+  sql,
+} from "drizzle-orm";
 import { getDb } from "../../db";
 import { categories, userWordProgress, words } from "../../db/schema";
 import { HttpError } from "../../lib/errors";
@@ -31,13 +42,13 @@ const toLevel = (value: string): Level =>
   levelSchema.safeParse(value).success ? (value as Level) : "A1";
 
 /** Global words are for everyone; a user's own words are theirs alone. */
-const canSee = (row: WordRow, userId: string) =>
+export const canSee = (row: WordRow, userId: string) =>
   row.userId === null || row.userId === userId;
 
 /** `%` and `_` are LIKE wildcards — escape them so a search stays literal. */
 const escapeLike = (value: string) => value.replace(/[\\%_]/g, "\\$&");
 
-function toPublicWord(
+export function toPublicWord(
   row: WordRow,
   category: CategoryRow | null,
   progress: ProgressRow | null,
@@ -77,7 +88,7 @@ function toPublicWord(
   };
 }
 
-async function findWordWithCategory(id: string) {
+export async function findWordWithCategory(id: string) {
   const [row] = await getDb()
     .select({ word: words, category: categories })
     .from(words)
@@ -226,6 +237,81 @@ export async function deleteWord(
   await db.delete(userWordProgress).where(eq(userWordProgress.wordId, wordId));
   await db.delete(words).where(eq(words.id, wordId));
   return { success: true };
+}
+
+/**
+ * PATCH /words/:id — only the student who registered a word may edit it.
+ * Official catalog words (`userId` null) and other students' words answer 404,
+ * so their existence is never confirmed to a stranger.
+ */
+export async function updateWord(
+  user: UserRow,
+  wordId: string,
+  input: UpdateWordInput,
+): Promise<Word> {
+  const db = getDb();
+  const [word] = await db.select().from(words).where(eq(words.id, wordId));
+  if (!word || word.userId !== user.id) {
+    throw new HttpError(404, "NOT_FOUND", "Word not found");
+  }
+
+  if (input.categoryId) {
+    const [category] = await db
+      .select({ id: categories.id })
+      .from(categories)
+      .where(eq(categories.id, input.categoryId));
+    if (!category)
+      throw new HttpError(400, "UNKNOWN_CATEGORY", "Category not found");
+  }
+
+  const term = input.term.trim();
+
+  // Same rule as registering: only case-insensitive duplicates are rejected.
+  const [duplicate] = await db
+    .select({ id: words.id })
+    .from(words)
+    .where(
+      and(
+        eq(words.userId, user.id),
+        sql`lower(${words.term}) = lower(${term})`,
+        ne(words.id, wordId),
+      ),
+    );
+  if (duplicate)
+    throw new HttpError(409, "WORD_EXISTS", "You already have this word");
+
+  await db
+    .update(words)
+    .set({
+      term,
+      // An omitted field keeps its value; an empty one clears it.
+      translation:
+        input.translation === undefined
+          ? word.translation
+          : input.translation.trim() || null,
+      phonetic:
+        input.phonetic === undefined
+          ? word.phonetic
+          : input.phonetic.trim() || null,
+      categoryId:
+        input.categoryId === undefined ? word.categoryId : input.categoryId,
+    })
+    .where(eq(words.id, wordId));
+
+  const found = await findWordWithCategory(wordId);
+  if (!found) throw new HttpError(500, "INTERNAL", "Word could not be loaded");
+
+  const [progress] = await db
+    .select()
+    .from(userWordProgress)
+    .where(
+      and(
+        eq(userWordProgress.wordId, wordId),
+        eq(userWordProgress.userId, user.id),
+      ),
+    );
+
+  return toPublicWord(found.word, found.category, progress ?? null);
 }
 
 /**

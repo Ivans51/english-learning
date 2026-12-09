@@ -10,7 +10,7 @@
  */
 import { eq } from "drizzle-orm";
 import { getDb } from "./db";
-import { aiProviders, users, words } from "./db/schema";
+import { aiProviders, aiUsageLogs, users, words } from "./db/schema";
 import { HttpError } from "./lib/errors";
 import {
   activateProvider,
@@ -34,6 +34,7 @@ import {
   explainWord,
   listWords,
   registerWord,
+  updateWord,
 } from "./modules/words/words.service";
 
 const CLERK_ID = "smoke_test_user";
@@ -135,6 +136,9 @@ async function main() {
       "deleteProvider removes only the target",
       remaining.length === 1 && remaining[0].id === second.id,
     );
+    // Leave nothing behind: an active test provider would hijack the AI calls
+    // of the checks below (and of a later run if this one crashes).
+    await deleteProvider(user.id, second.id);
   } else {
     await expectError(
       "provider create without an encryption key -> 503 ENCRYPTION_NOT_CONFIGURED",
@@ -189,6 +193,39 @@ async function main() {
     registerWord(user, { term: "smoketest" }),
   );
 
+  // 4b. edit: owner-only update, duplicate guard, omitted fields preserved
+  const edited = await updateWord(user, mine.id, {
+    term: "Smoketest edited",
+    translation: "prueba editada",
+    phonetic: "/smok/",
+    categoryId: null,
+  });
+  check(
+    "updateWord persists the edited fields",
+    edited.id === mine.id &&
+      edited.term === "Smoketest edited" &&
+      edited.translation === "prueba editada" &&
+      edited.phonetic === "/smok/",
+  );
+  const partialEdit = await updateWord(user, mine.id, {
+    term: "Smoketest edited",
+    translation: "solo traducción",
+  });
+  check(
+    "omitted edit fields keep their value",
+    partialEdit.phonetic === "/smok/",
+  );
+  await registerWord(user, { term: "Other word" });
+  await expectError("editing into an existing term -> 409", "WORD_EXISTS", () =>
+    updateWord(user, mine.id, { term: "other word" }),
+  );
+  const officialWord = all.words.find((w) => w.userId === null);
+  if (officialWord) {
+    await expectError("editing an official word -> 404", "NOT_FOUND", () =>
+      updateWord(user, officialWord.id, { term: "nope" }),
+    );
+  }
+
   // 5. cache-first explanation
   const explained = all.words.find((w) => w.aiExplanation);
   check("seed already has an explained word", Boolean(explained));
@@ -224,7 +261,8 @@ async function main() {
 
   // 6. topics: cached one works offline, uncached one needs Mistral
   const topics = await listTopics(user);
-  check("topic list has seeded topics", topics.length === 3);
+  // >= 3: the seed ships three; students may legitimately have added more.
+  check("topic list has seeded topics", topics.length >= 3, topics.length);
   const cachedTopic = await getTopicBySlug(user, "has-vs-have");
   check(
     "cached topic serves from Neon",
@@ -259,9 +297,11 @@ async function main() {
 
   // 7. cleanup
   await db.delete(words).where(eq(words.userId, user.id));
+  await db.delete(aiUsageLogs).where(eq(aiUsageLogs.userId, user.id));
   await db.delete(users).where(eq(users.clerkId, CLERK_ID));
   if (stranger) {
     await db.delete(words).where(eq(words.userId, stranger.id));
+    await db.delete(aiUsageLogs).where(eq(aiUsageLogs.userId, stranger.id));
     await db.delete(users).where(eq(users.clerkId, "smoke_stranger"));
   }
   const gone = await db

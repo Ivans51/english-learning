@@ -6,6 +6,7 @@ import {
   practiceChatRequestSchema,
   progressCheckSchema,
   progressSetSchema,
+  updateWordSchema,
   wordsQuerySchema,
   wordsResponseSchema,
 } from "@english-learning/shared";
@@ -25,6 +26,7 @@ import {
   recordCheck,
   registerWord,
   setProgress,
+  updateWord,
 } from "./words.service";
 
 export const routes = new Hono<AuthEnv>();
@@ -55,6 +57,23 @@ routes.delete("/words/:id", withUser, async (c) => {
   }
   return c.json(await deleteWord(c.var.user, id));
 });
+
+/**
+ * PATCH /api/words/:id — edits a word the student registered themselves.
+ * Official and other students' words answer 404. Free: no Mistral call.
+ */
+routes.patch(
+  "/words/:id",
+  jsonValidator(updateWordSchema),
+  withUser,
+  async (c) => {
+    const id = c.req.param("id");
+    if (!wordIdSchema.safeParse(id).success) {
+      return c.json({ error: "Not found", code: "NOT_FOUND" }, 404);
+    }
+    return c.json(await updateWord(c.var.user, id, c.req.valid("json")));
+  },
+);
 
 /**
  * POST /api/words/complete — AI fills translation + phonetic for a term

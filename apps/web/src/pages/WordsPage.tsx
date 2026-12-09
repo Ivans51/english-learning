@@ -1,8 +1,8 @@
 import type { Word } from "@english-learning/shared";
-import { useQueryClient } from "@tanstack/react-query";
 import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useNavigate } from "react-router-dom";
 import { AiErrorNotice } from "@/components/shared/AiErrorNotice";
 import { Button } from "@/components/ui/button";
 import {
@@ -18,21 +18,22 @@ import {
   type AddWordMode,
   AddWordSheet,
 } from "@/features/words/components/AddWordSheet";
-import { AiPracticeDialog } from "@/features/words/components/AiPracticeDialog";
 import { BulkAddWordsDialog } from "@/features/words/components/BulkAddWordsDialog";
+import { EditWordDialog } from "@/features/words/components/EditWordDialog";
 import { RegisterWordDialog } from "@/features/words/components/RegisterWordDialog";
-import { StudySheet } from "@/features/words/components/StudySheet";
-import { WordCard } from "@/features/words/components/WordCard";
+import { WordDetailSheet } from "@/features/words/components/WordDetailSheet";
 import { type Scope, WordFilter } from "@/features/words/components/WordFilter";
+import { WordList } from "@/features/words/components/WordList";
 import { useDeleteWord } from "@/features/words/hooks/useDeleteWord";
 import { useExplainWord } from "@/features/words/hooks/useExplainWord";
 import { useRegisterWord } from "@/features/words/hooks/useRegisterWord";
+import { useUpdateWord } from "@/features/words/hooks/useUpdateWord";
 import { useWords } from "@/features/words/hooks/useWords";
 import type { ApiError } from "@/lib/api";
 
 export default function WordsPage() {
   const { t } = useTranslation();
-  const queryClient = useQueryClient();
+  const navigate = useNavigate();
   const [category, setCategory] = useState("");
   const [q, setQ] = useState("");
   const [scope, setScope] = useState<Scope>("mine");
@@ -41,8 +42,8 @@ export default function WordsPage() {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [bulkDialogOpen, setBulkDialogOpen] = useState(false);
   const [addMenuOpen, setAddMenuOpen] = useState(false);
-  const [studyWords, setStudyWords] = useState<Word[]>([]);
-  const [practiceWordId, setPracticeWordId] = useState<string | null>(null);
+  const [selectedWordId, setSelectedWordId] = useState<string | null>(null);
+  const [editTarget, setEditTarget] = useState<Word | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Word | null>(null);
   const [page, setPage] = useState(1);
 
@@ -62,6 +63,7 @@ export default function WordsPage() {
   const registerMutation = useRegisterWord();
   const deleteMutation = useDeleteWord();
   const explainMutation = useExplainWord();
+  const updateMutation = useUpdateWord();
 
   // Changing a filter returns to the first page. These setters must be stable
   // (useCallback) because WordFilter's debounce effect depends on onSearch.
@@ -88,11 +90,6 @@ export default function WordsPage() {
     }, 220);
   };
 
-  const startStudyFiltered = () => {
-    if (words.length === 0) return;
-    setStudyWords([...words]);
-  };
-
   // Client-side filter: hide mastered words when toggle is ON
   const words = hideMastered
     ? allWords.filter((w) => w.progress?.status !== "mastered")
@@ -101,20 +98,26 @@ export default function WordsPage() {
   const displayCount = words.length;
   const totalPages = Math.max(1, Math.ceil(total / limit));
 
-  // Ensure word cards update after a study session closes (fresh progress from DB).
-  const prevStudyWords = useRef(studyWords);
-  useEffect(() => {
-    if (prevStudyWords.current.length > 0 && studyWords.length === 0) {
-      queryClient.invalidateQueries({ queryKey: ["words"] });
-    }
-    prevStudyWords.current = studyWords;
-  }, [studyWords, queryClient]);
-  const practiceWord = practiceWordId
-    ? (words.find((w) => w.id === practiceWordId) ?? null)
+  // The open detail sheet follows the list data, so a refreshed word (new
+  // explanation, updated translation) reaches it without extra state.
+  const selectedWord = selectedWordId
+    ? (allWords.find((w) => w.id === selectedWordId) ?? null)
     : null;
 
+  // Closing the sheet before opening a dialog avoids two overlays fighting
+  // over focus; the delay lets the sheet finish its exit animation.
+  const closeSheetThen = (action: () => void) => {
+    setSelectedWordId(null);
+    window.setTimeout(action, 220);
+  };
+
+  const startPractice = (word: Word) => {
+    setSelectedWordId(null);
+    navigate(`/study?wordId=${word.id}`);
+  };
+
   return (
-    <div className="space-y-4 pb-10 md:space-y-6 md:pb-0">
+    <div className="space-y-4 pb-24 md:space-y-6 md:pb-0">
       <div className="flex items-end justify-between gap-3">
         <div className="min-w-0 space-y-1">
           <h2 className="text-3xl font-bold tracking-tight">
@@ -132,14 +135,6 @@ export default function WordsPage() {
           <span className="rounded-full bg-muted px-3 py-1 text-sm font-medium text-muted-foreground tabular-nums md:hidden">
             {t("words.count", { count: total })}
           </span>
-          <Button
-            type="button"
-            className="h-10 text-base bg-green-600 text-white hover:bg-green-700"
-            onClick={startStudyFiltered}
-            disabled={words.length === 0}
-          >
-            {t("words.study")}
-          </Button>
           <div className="hidden items-center gap-2 md:flex">
             <RegisterWordDialog
               triggerClassName="h-10 text-base"
@@ -206,26 +201,12 @@ export default function WordsPage() {
       ) : words.length === 0 ? (
         <p className="text-base text-muted-foreground">{t("words.empty")}</p>
       ) : (
-        <ul className="space-y-2.5">
-          {words.map((word) => (
-            <li key={word.id}>
-              <WordCard
-                word={word}
-                hideTranslation={hideTranslation}
-                showMineBadge={scope === "all"}
-                isExplaining={
-                  explainMutation.isPending &&
-                  explainMutation.variables === word.id
-                }
-                onExplain={(wordId) => explainMutation.mutate(wordId)}
-                onPractice={(_wordId) => setStudyWords([word])}
-                onDelete={(wordId) =>
-                  setDeleteTarget(words.find((w) => w.id === wordId) ?? null)
-                }
-              />
-            </li>
-          ))}
-        </ul>
+        <WordList
+          words={words}
+          hideTranslation={hideTranslation}
+          showMineBadge={scope === "all"}
+          onSelect={(word) => setSelectedWordId(word.id)}
+        />
       )}
 
       {!isLoading && !error && totalPages > 1 && (
@@ -254,19 +235,48 @@ export default function WordsPage() {
         </div>
       )}
 
-      <StudySheet
-        words={studyWords}
-        open={studyWords.length > 0}
-        onOpenChange={(open) => !open && setStudyWords([])}
+      <WordDetailSheet
+        word={selectedWord}
+        open={selectedWord !== null}
+        onOpenChange={(open) => !open && setSelectedWordId(null)}
+        isExplaining={
+          explainMutation.isPending &&
+          explainMutation.variables === selectedWordId
+        }
+        showMineBadge={scope === "all"}
+        explainError={
+          explainMutation.error
+            ? (explainMutation.error as ApiError).message
+            : null
+        }
+        onExplain={(wordId) => explainMutation.mutate(wordId)}
+        onPractice={startPractice}
+        onEdit={(word) => {
+          updateMutation.reset();
+          closeSheetThen(() => setEditTarget(word));
+        }}
+        onDelete={(word) => closeSheetThen(() => setDeleteTarget(word))}
       />
 
-      {practiceWord && (
-        <AiPracticeDialog
-          word={practiceWord}
-          open
-          onOpenChange={(open) => !open && setPracticeWordId(null)}
-        />
-      )}
+      <EditWordDialog
+        word={editTarget}
+        open={editTarget !== null}
+        onOpenChange={(open) => !open && setEditTarget(null)}
+        categories={categories}
+        onSubmit={(input) => {
+          if (!editTarget) return;
+          updateMutation.mutate(
+            { wordId: editTarget.id, input },
+            { onSuccess: () => setEditTarget(null) },
+          );
+        }}
+        isSubmitting={updateMutation.isPending}
+        error={
+          updateMutation.error
+            ? (updateMutation.error as ApiError).message
+            : null
+        }
+      />
 
       <Dialog
         open={deleteTarget !== null}
