@@ -85,17 +85,17 @@ export default function ChatPage() {
       </div>
 
       {/* Topic bar — type one or let the AI pick a random one. */}
-      <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+      <div className="flex items-center gap-2">
         <Input
           value={topic}
           onChange={(e) => setTopic(e.target.value)}
           placeholder={t("chat.topicPlaceholder")}
-          className="h-12 text-base"
+          className="h-12 min-w-0 flex-1 text-base"
           maxLength={200}
         />
         <Button
           variant="outline"
-          className="h-11 text-base"
+          className="h-12 shrink-0 text-base"
           onClick={() => void onRandom()}
           disabled={randomLoading}
           aria-busy={randomLoading}
@@ -106,7 +106,7 @@ export default function ChatPage() {
         {topic.trim() && (
           <Button
             variant="ghost"
-            className="h-11 text-base"
+            className="h-12 shrink-0 text-base"
             onClick={() => setTopic("")}
           >
             <X />

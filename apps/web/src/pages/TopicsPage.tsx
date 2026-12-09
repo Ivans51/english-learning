@@ -1,11 +1,10 @@
 import type { Topic } from "@english-learning/shared";
-import { Plus, Sparkles } from "lucide-react";
-import { type FormEvent, useCallback, useMemo, useRef, useState } from "react";
+import { Plus } from "lucide-react";
+import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
-import { AiErrorNotice } from "@/components/shared/AiErrorNotice";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { AddTopicDialog } from "@/features/topics/components/AddTopicDialog";
 import { TopicCard } from "@/features/topics/components/TopicCard";
 import {
   type Scope,
@@ -20,13 +19,9 @@ export default function TopicsPage() {
   const navigate = useNavigate();
   const { data: topics = [], isLoading, error } = useTopics();
   const generate = useGenerateTopic();
-  const [title, setTitle] = useState("");
+  const [addOpen, setAddOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [scope, setScope] = useState<Scope>("mine");
-  const titleInput = useRef<HTMLInputElement>(null);
-
-  const trimmed = title.trim();
-  const canGenerate = trimmed.length > 0 && !generate.isPending;
 
   // TopicFilter's debounce effect depends on onSearch, so these must be stable.
   const changeQuery = useCallback((value: string) => setQuery(value), []);
@@ -42,46 +37,32 @@ export default function TopicsPage() {
     });
   }, [topics, scope, query]);
 
-  const onGenerate = (event: FormEvent) => {
-    event.preventDefault();
-    if (!canGenerate) return;
-    generate.mutate({ title: trimmed }, { onSuccess: () => setTitle("") });
+  const setAddDialog = (open: boolean) => {
+    setAddOpen(open);
+    if (!open) generate.reset();
   };
 
   return (
     <div className="space-y-7">
       <div className="space-y-5">
-        <div className="space-y-1.5">
-          <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">
-            {t("topics.title")}
-          </h2>
-          <p className="text-base text-muted-foreground">
-            {t("topics.subtitle")}
-          </p>
-        </div>
-        <form
-          onSubmit={onGenerate}
-          className="flex flex-col gap-2 sm:flex-row sm:items-center"
-        >
-          <Input
-            ref={titleInput}
-            value={title}
-            onChange={(event) => setTitle(event.target.value)}
-            placeholder={t("topics.placeholder")}
-            aria-label={t("topics.titleAria")}
-            maxLength={120}
-            className="h-12 min-w-0 flex-1 text-base"
-          />
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0 space-y-1.5">
+            <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">
+              {t("topics.title")}
+            </h2>
+            <p className="text-base text-muted-foreground">
+              {t("topics.subtitle")}
+            </p>
+          </div>
           <Button
-            type="submit"
-            className="h-12 w-full text-base sm:w-auto"
-            disabled={!canGenerate}
-            aria-busy={generate.isPending}
+            type="button"
+            className="hidden h-10 shrink-0 text-base md:inline-flex"
+            onClick={() => setAddDialog(true)}
           >
-            <Sparkles />
-            {generate.isPending ? t("topics.generating") : t("topics.generate")}
+            <Plus />
+            {t("topics.add")}
           </Button>
-        </form>
+        </div>
         <TopicFilter
           search={query}
           onSearch={changeQuery}
@@ -89,15 +70,6 @@ export default function TopicsPage() {
           onScope={changeScope}
         />
       </div>
-
-      {generate.error && (
-        <AiErrorNotice
-          error={generate.error as ApiError}
-          onRetry={
-            trimmed ? () => generate.mutate({ title: trimmed }) : undefined
-          }
-        />
-      )}
 
       {error ? (
         <div className="space-y-1">
@@ -130,19 +102,23 @@ export default function TopicsPage() {
       )}
       <Button
         type="button"
-        className="fixed right-4 bottom-4 z-40 size-14 rounded-full shadow-lg"
+        className="fixed right-4 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-40 size-14 rounded-full shadow-lg md:hidden"
         aria-label={t("topics.addAria")}
         title={t("topics.add")}
-        onClick={() => {
-          titleInput.current?.focus();
-          titleInput.current?.scrollIntoView({
-            behavior: "smooth",
-            block: "center",
-          });
-        }}
+        onClick={() => setAddDialog(true)}
       >
         <Plus className="size-7" />
       </Button>
+
+      <AddTopicDialog
+        open={addOpen}
+        onOpenChange={setAddDialog}
+        onSubmit={(input) =>
+          generate.mutate(input, { onSuccess: () => setAddDialog(false) })
+        }
+        isSubmitting={generate.isPending}
+        error={generate.error ? (generate.error as ApiError).message : null}
+      />
     </div>
   );
 }
