@@ -219,6 +219,7 @@ export default function TranslatePage() {
       {/* Input */}
       <div className="relative overflow-hidden rounded-2xl border bg-card">
         <Textarea
+          autoFocus
           value={text}
           onChange={(e) => setText(e.target.value)}
           onKeyDown={(e) => {
