@@ -1,5 +1,5 @@
 import type { Topic } from "@english-learning/shared";
-import { Eye, Trash2 } from "lucide-react";
+import { Trash2 } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Badge } from "@/components/ui/badge";
@@ -41,23 +41,23 @@ export function TopicCard({
   };
 
   return (
-    <Card className="flex h-full flex-col justify-between text-base">
+    <Card className="relative flex h-full flex-col justify-between text-base focus-within:ring-2 focus-within:ring-ring">
       <CardHeader className="space-y-0">
         <CardTitle className="min-w-0 flex-1 truncate text-lg">
-          {topic.title}
+          {/* Stretched button: the inset span makes the whole card clickable
+              (the Card is `relative`). focus-within on the Card shows the ring. */}
+          <button
+            type="button"
+            className="block w-full cursor-pointer truncate text-left hover:underline focus-visible:outline-none"
+            aria-label={t("topics.openAria", { title: topic.title })}
+            onClick={() => onOpen(topic.slug)}
+          >
+            <span aria-hidden="true" className="absolute inset-0" />
+            {topic.title}
+          </button>
         </CardTitle>
         {topic.canDelete && (
-          <CardAction>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              className="h-10 w-10 shrink-0 text-muted-foreground hover:text-foreground"
-              aria-label={t("topics.openAria", { title: topic.title })}
-              onClick={() => onOpen(topic.slug)}
-            >
-              <Eye className="h-4 w-4" />
-            </Button>
+          <CardAction className="relative z-10">
             <Button
               type="button"
               variant="ghost"
