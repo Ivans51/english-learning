@@ -1,4 +1,10 @@
-import { FileText, GraduationCap, Languages, User } from "lucide-react";
+import {
+  ArrowRightLeft,
+  FileText,
+  GraduationCap,
+  Languages,
+  User,
+} from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { NavLink, useLocation } from "react-router-dom";
 import { cn } from "@/lib/utils";
@@ -8,6 +14,7 @@ import { cn } from "@/lib/utils";
  * chat modal from a floating button (`ChatFab`) instead of a page.
  */
 export const NAV_ITEMS = [
+  { to: "/translate", labelKey: "nav.translate", icon: ArrowRightLeft },
   { to: "/words", labelKey: "nav.words", icon: Languages },
   { to: "/study", labelKey: "nav.study", icon: GraduationCap },
   { to: "/topics", labelKey: "nav.topics", icon: FileText },

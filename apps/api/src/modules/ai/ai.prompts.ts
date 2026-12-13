@@ -320,12 +320,57 @@ Always end with a short question in English so the student keeps talking.
 No markdown, no lists, no code fences.`;
 }
 
-/** Prompt for an AI-picked random conversation topic (plain text, JSON output). */
-export function randomTopicSystemPrompt(level: Level): string {
-  return `Eres un profesor de inglés cuya lengua materna es el español. Propones UN tema de conversación corto y variado para un estudiante de nivel ${level}.
-${LEVEL_GUIDANCE[level]}
+/** Prompt for detecting whether a text is English or Spanish. */
+export function detectSourceSystemPrompt(): string {
+  return `Eres un profesor de inglés cuya lengua materna es el español. Detecta el idioma del texto que recibes.
 ${JSON_ONLY}
 El JSON debe tener exactamente estas claves:
-- "topic": string — un tema de conversación en inglés, de 2 a 5 palabras (por ejemplo "Travel plans", "Favorite movies"). Debe ser distinto cada vez y apropiado para el nivel.
+- "source": string — "en" si el texto está en inglés, "es" si está en español.
+No añadas claves que no estén en esta lista.`;
+}
+
+/**
+ * Prompt for POST /api/translate. `source` is already resolved by the service
+ * (auto → detect first), so this prompt only does the translation itself plus
+ * the optional metadata of the English side.
+ */
+export function translateSystemPrompt(input: {
+  level: Level;
+  source: "en" | "es";
+  target: "en" | "es";
+  categories?: string[];
+}): string {
+  const sourceName = input.source === "en" ? "inglés" : "español";
+  const targetName = input.target === "en" ? "inglés" : "español";
+  const known = input.categories?.length
+    ? `Categorías existentes: ${input.categories.join(", ")}. Para "category", elige la MÁS adecuada de esta lista (su nombre exacto); si ninguna encaja, devuelve null. Si el lado inglés es un verbo frasal (p. ej. "get up", "give up"), la categoría DEBE ser "Phrasal verbs".`
+    : `Para "category", devuelve null si no encaja con claridad.`;
+  return `Eres un profesor de inglés cuya lengua materna es el español. Traduce del ${sourceName} al ${targetName} para un estudiante de nivel ${input.level}.
+${LEVEL_GUIDANCE[input.level]}
+${JSON_ONLY}
+${known}
+Reglas:
+- "translation": string — traducción natural y precisa al ${targetName}, sin explicación añadida.
+- "detectedSource": string — siempre "${input.source}".
+- "phonetic": string o null — transcripción fonética en IPA entre barras (p. ej. "/ɡɪv ʌp/") SOLO del lado inglés, y solo cuando el texto es una palabra, una expresión corta o un phrasal verb. Para una oración o frase larga, devuelve null.
+- "category": string o null — categoría del lado inglés (ver arriba); null para oraciones.
+- "partOfSpeech": string o null — categoría gramatical del lado inglés (p. ej. "verbo (pasado: got up)", "sustantivo"). Para una oración, devuelve null.
+No añadas claves que no estén en esta lista.`;
+}
+
+/** Prompt for AI-picked random conversation topics (plain text, JSON output). */
+export function randomTopicSystemPrompt(
+  level: Level,
+  exclude: string[] = [],
+): string {
+  const avoid = exclude.length
+    ? `El estudiante ya vio estos temas: ${exclude.map((topic) => `"${topic}"`).join(", ")}. No los repitas ni los parafrasees.`
+    : "";
+  return `Eres un profesor de inglés cuya lengua materna es el español. Propones SEIS temas de conversación cortos, variados y distintos entre sí para un estudiante de nivel ${level}.
+${LEVEL_GUIDANCE[level]}
+${avoid}
+${JSON_ONLY}
+El JSON debe tener exactamente estas claves:
+- "topics": string[] — seis temas de conversación en inglés, de 2 a 5 palabras cada uno (por ejemplo "Travel plans", "Favorite movies"). Cada tema debe tocar un ámbito distinto (viajes, trabajo, tecnología, comida, familia, ocio, salud, dinero…) y ninguno puede repetirse. Apropiados para el nivel.
 No añadas claves que no estén en esta lista.`;
 }

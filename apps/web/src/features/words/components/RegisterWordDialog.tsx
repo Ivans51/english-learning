@@ -1,14 +1,14 @@
 import { useAuth } from "@clerk/react";
-import {
-  type Category,
-  type CreateWordInput,
-  createWordSchema,
-  type WordExplanation,
+import type {
+  Category,
+  CreateWordInput,
+  WordExplanation,
 } from "@english-learning/shared";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
+import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -22,6 +22,20 @@ import { Input } from "@/components/ui/input";
 import type { ApiError } from "@/lib/api";
 import { completeWord } from "../words.api";
 import { WordExplanationBlock } from "./WordExplanationBlock";
+
+/**
+ * Local form schema: `categoryId` stays a plain string ("" = no category) so
+ * leaving it empty doesn't fail the API schema's UUID check. It is converted
+ * to `undefined` on submit (same pattern as EditWordDialog).
+ */
+const registerWordFormSchema = z.object({
+  term: z.string().trim().min(1).max(80),
+  translation: z.string().trim().max(200).optional(),
+  phonetic: z.string().trim().max(120).optional(),
+  categoryId: z.string(),
+});
+
+type RegisterWordForm = z.infer<typeof registerWordFormSchema>;
 
 /**
  * "Registrar palabras": adds a word that belongs to the signed-in student.
@@ -53,9 +67,9 @@ export function RegisterWordDialog({
     watch,
     handleSubmit,
     formState: { errors },
-  } = useForm<CreateWordInput>({
-    resolver: zodResolver(createWordSchema),
-    defaultValues: { term: "", translation: "", phonetic: "" },
+  } = useForm<RegisterWordForm>({
+    resolver: zodResolver(registerWordFormSchema),
+    defaultValues: { term: "", translation: "", phonetic: "", categoryId: "" },
   });
   const { getToken } = useAuth();
   const [completing, setCompleting] = useState(false);
@@ -143,7 +157,8 @@ export function RegisterWordDialog({
       term: values.term.trim(),
       translation: values.translation?.trim() || undefined,
       phonetic: values.phonetic?.trim() || undefined,
-      categoryId: values.categoryId || undefined,
+      // "" ("No category") → undefined so the API schema sees an optional field.
+      categoryId: values.categoryId.trim() || undefined,
     });
   });
 

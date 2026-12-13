@@ -8,6 +8,7 @@
     "words": "Words",
     "study": "Study",
     "topics": "Topics",
+    "translate": "Translate",
     "chat": "Chat",
     "profile": "Profile",
     "logout": "Log out"
@@ -332,6 +333,34 @@
       "improvement": "Improvement",
       "suggestion": "Suggestion"
     }
+  },
+  "translate": {
+    "title": "Translate",
+    "subtitle": "Type a word or sentence in English or Spanish and get the translation.",
+    "lang": {
+      "auto": "Detect language",
+      "en": "English",
+      "es": "Spanish"
+    },
+    "sourceAria": "Source language",
+    "targetAria": "Target language",
+    "swap": "Swap languages",
+    "inputPlaceholder": "Type text to translate…",
+    "inputAria": "Text to translate",
+    "clear": "Clear text",
+    "translateButton": "Translate",
+    "keyboardHint": "Ctrl + Enter to translate",
+    "translating": "Translating…",
+    "detectedFrom": "Detected source: {{lang}}",
+    "copy": "Copy translation",
+    "copied": "Copied",
+    "listenAria": "Listen to the translation",
+    "addToWords": "Add to my words",
+    "addTitle": "Add to my words",
+    "addDescription": "Saved to your personal word list, visible only to you.",
+    "saved": "Saved to your words.",
+    "tooLongToSave": "Too long to save as a word — translations up to 80 characters can be added.",
+    "suggestedCategory": "Suggested category {{name}} is not in your list yet — pick a category or leave no category."
   },
   "profile": {
     "loadError": "Could not load your profile.",

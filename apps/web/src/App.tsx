@@ -8,6 +8,7 @@ import SignUpPage from "@/pages/SignUpPage";
 import StudyPage from "@/pages/StudyPage";
 import TopicDetailPage from "@/pages/TopicDetailPage";
 import TopicsPage from "@/pages/TopicsPage";
+import TranslatePage from "@/pages/TranslatePage";
 import WordsPage from "@/pages/WordsPage";
 
 /** Routes only — data fetching lives in feature hooks, UI in pages/components. */
@@ -47,6 +48,7 @@ export default function App() {
         <Route path="/topics" element={<TopicsPage />} />
         <Route path="/topics/:slug" element={<TopicDetailPage />} />
         <Route path="/study" element={<StudyPage />} />
+        <Route path="/translate" element={<TranslatePage />} />
         <Route path="/profile" element={<ProfilePage />} />
       </Route>
       <Route path="/sign-in/*" element={<Navigate to="/" replace />} />

@@ -8,6 +8,7 @@
     "words": "Palabras",
     "study": "Estudiar",
     "topics": "Temas",
+    "translate": "Traducir",
     "chat": "Chat",
     "profile": "Perfil",
     "logout": "Cerrar sesión"
@@ -332,6 +333,34 @@
       "improvement": "Mejora",
       "suggestion": "Sugerencia"
     }
+  },
+  "translate": {
+    "title": "Traducir",
+    "subtitle": "Escribe una palabra u oración en inglés o español y obtén la traducción.",
+    "lang": {
+      "auto": "Detectar idioma",
+      "en": "Inglés",
+      "es": "Español"
+    },
+    "sourceAria": "Idioma de origen",
+    "targetAria": "Idioma de destino",
+    "swap": "Intercambiar idiomas",
+    "inputPlaceholder": "Escribe el texto para traducir…",
+    "inputAria": "Texto para traducir",
+    "clear": "Borrar texto",
+    "translateButton": "Traducir",
+    "keyboardHint": "Ctrl + Enter para traducir",
+    "translating": "Traduciendo…",
+    "detectedFrom": "Origen detectado: {{lang}}",
+    "copy": "Copiar traducción",
+    "copied": "Copiado",
+    "listenAria": "Escuchar la traducción",
+    "addToWords": "Agregar a mis palabras",
+    "addTitle": "Agregar a mis palabras",
+    "addDescription": "Se guardará en tu lista personal de palabras, visible solo para ti.",
+    "saved": "Guardado en tus palabras.",
+    "tooLongToSave": "Muy largo para guardar como palabra: se pueden agregar textos de hasta 80 caracteres.",
+    "suggestedCategory": "La categoría sugerida {{name}} aún no está en tu lista: elige una categoría o déjala sin categoría."
   },
   "profile": {
     "loadError": "No se pudo cargar tu perfil.",

@@ -14,6 +14,8 @@ import type {
   StudyPack,
   TopicContent,
   TopicDraft,
+  TranslateRequest,
+  TranslateResponse,
   TranslationDirection,
   WordExplanation,
 } from "@english-learning/shared";
@@ -33,6 +35,7 @@ import { getActiveProviderConfig } from "../providers/providers.service";
 import {
   chatSystemPrompt,
   completeWordSystemPrompt,
+  detectSourceSystemPrompt,
   evaluateExerciseSystemPrompt,
   evaluateSpeechSystemPrompt,
   meaningCheckSystemPrompt,
@@ -41,21 +44,24 @@ import {
   studyPackSystemPrompt,
   topicDraftSystemPrompt,
   topicSystemPrompt,
+  translateSystemPrompt,
   wordPracticeSentenceSystemPrompt,
   wordSystemPrompt,
 } from "./ai.prompts";
 import {
   checkMeaningResponseSchema,
   completeWordResponseSchema,
+  detectSourceResponseSchema,
   practiceChatResponseSchema,
   practiceSentenceSchema,
-  randomTopicResponseSchema,
+  randomTopicBatchSchema,
   topicContentSchema,
   topicDraftSchema,
+  translateResponseSchema,
   wordExplanationSchema,
 } from "./ai.schemas";
 
-export type AiAction = "word" | "topic" | "chat" | "practice";
+export type AiAction = "word" | "topic" | "chat" | "practice" | "translate";
 
 /**
  * Counts a *successful* generation. Failures are logged, never thrown: a
@@ -330,24 +336,48 @@ export async function* streamChat(input: {
 }
 
 /**
- * AI-picked random conversation topic. High temperature for variety; the caller
- * shows it as a chip the student can accept or replace.
+ * AI-picked random conversation topic. Asks for several candidates in one call
+ * and picks one the student has not just seen: small levels make the model
+ * repeat a single topic ("Morning routine") far too often, so sampling alone is
+ * not enough.
  */
 export async function generateRandomTopic(input: {
   userId: string;
   level: Level;
+  exclude?: string[];
 }): Promise<RandomTopicResponse> {
   const provider = await getActiveProviderConfig(input.userId);
+  const exclude = input.exclude ?? [];
   const { data, tokens } = await completeJson({
-    system: randomTopicSystemPrompt(input.level),
-    user: `Propón un tema NUEVO y DISTINTO cada vez (varía el ámbito: viajes, trabajo, tecnología, comida, etc.). Variación: ${Date.now()}`,
-    schema: randomTopicResponseSchema,
+    system: randomTopicSystemPrompt(input.level, exclude),
+    user: `Propón temas NUEVOS y DISTINTOS cada vez (varía el ámbito: viajes, trabajo, tecnología, comida, etc.). Variación: ${Date.now()}`,
+    schema: randomTopicBatchSchema,
     temperature: 1.2,
     provider: provider ?? undefined,
   });
 
   await recordUsage(input.userId, "chat", tokens, provider?.model);
-  return data;
+  return { topic: pickTopic(data.topics, exclude) };
+}
+
+/**
+ * Choose one candidate at random, skipping anything in `exclude`
+ * (case-insensitive). Duplicates are collapsed first; when every candidate is
+ * excluded the pool falls back to the full list, and then to a neutral topic so
+ * the chip is never empty.
+ */
+function pickTopic(topics: string[], exclude: string[]): string {
+  const byLower = new Map<string, string>();
+  for (const topic of topics) {
+    const clean = topic.trim();
+    // Ignore empties and runaway answers; a chip should stay short.
+    if (clean && clean.length <= 80) byLower.set(clean.toLowerCase(), clean);
+  }
+  const unique = [...byLower.values()];
+  const seen = new Set(exclude.map((topic) => topic.trim().toLowerCase()));
+  const fresh = unique.filter((topic) => !seen.has(topic.toLowerCase()));
+  const pool = fresh.length > 0 ? fresh : unique;
+  return pool[Math.floor(Math.random() * pool.length)] ?? "Daily life";
 }
 
 /** One-call practice pack for the training view (not persisted in Neon). */
@@ -465,4 +495,54 @@ export async function evaluateStudySpeech(input: {
   });
   await recordUsage(input.userId, "practice", tokens, provider?.model);
   return data;
+}
+
+/** Detect whether `text` is English or Spanish (auto mode). */
+export async function detectSource(input: {
+  userId: string;
+  text: string;
+}): Promise<"en" | "es"> {
+  const provider = await getActiveProviderConfig(input.userId);
+  const { data, tokens } = await completeJson({
+    system: detectSourceSystemPrompt(),
+    user: input.text,
+    schema: detectSourceResponseSchema,
+    provider: provider ?? undefined,
+  });
+  await recordUsage(input.userId, "translate", tokens, provider?.model);
+  return data.source;
+}
+
+/**
+ * POST /api/translate. When `source` is "auto", the language is detected
+ * first and then held in the translation prompt so the model echoes a stable
+ * `detectedSource`. Also returns the English side's phonetic/category so the
+ * client can offer "Add to my words".
+ */
+export async function translateText(input: {
+  userId: string;
+  level: Level;
+  request: TranslateRequest;
+  categories?: string[];
+}): Promise<TranslateResponse> {
+  const detectedSource =
+    input.request.source === "auto"
+      ? await detectSource({ userId: input.userId, text: input.request.text })
+      : input.request.source;
+
+  const provider = await getActiveProviderConfig(input.userId);
+  const { data, tokens } = await completeJson({
+    system: translateSystemPrompt({
+      level: input.level,
+      source: detectedSource,
+      target: input.request.target,
+      categories: input.categories,
+    }),
+    user: input.request.text,
+    schema: translateResponseSchema,
+    provider: provider ?? undefined,
+  });
+
+  await recordUsage(input.userId, "translate", tokens, provider?.model);
+  return { ...data, detectedSource };
 }

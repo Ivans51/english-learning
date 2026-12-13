@@ -16,6 +16,7 @@ import { levelSchema } from "@english-learning/shared";
 import {
   and,
   asc,
+  desc,
   eq,
   ilike,
   isNull,
@@ -153,11 +154,9 @@ export async function listWords(
       ),
     )
     .where(whereClause)
-    .orderBy(
-      asc(sql`COALESCE(${categories.sortOrder}, 999999)`),
-      asc(words.sortOrder),
-      asc(words.term),
-    )
+    // Newest first. The term tiebreak keeps pagination stable when several
+    // words share a created_at timestamp (e.g. bulk inserts).
+    .orderBy(desc(words.createdAt), asc(words.term))
     .limit(limit)
     .offset((page - 1) * limit);
 
@@ -174,7 +173,7 @@ export async function registerWord(
   input: CreateWordInput,
 ): Promise<Word> {
   const db = getDb();
-  const term = input.term.trim();
+  const term = input.term.trim().toLowerCase();
 
   if (input.categoryId) {
     const [category] = await db
@@ -264,7 +263,7 @@ export async function updateWord(
       throw new HttpError(400, "UNKNOWN_CATEGORY", "Category not found");
   }
 
-  const term = input.term.trim();
+  const term = input.term.trim().toLowerCase();
 
   // Same rule as registering: only case-insensitive duplicates are rejected.
   const [duplicate] = await db

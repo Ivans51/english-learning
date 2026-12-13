@@ -38,6 +38,26 @@ export const chatRequestSchema = z.object({
 
 export type ChatRequest = z.infer<typeof chatRequestSchema>;
 
+/** POST /api/chat/random-topic — topics the student already saw, so the server avoids repeating them. */
+export const randomTopicRequestSchema = z.object({
+  exclude: z.array(z.string().trim().min(1).max(200)).max(10).optional(),
+});
+
+export type RandomTopicRequest = z.infer<typeof randomTopicRequestSchema>;
+
+/**
+ * What the model returns for a random-topic request: several candidates in one
+ * call, so the server can pick a fresh one instead of relying on sampling
+ * alone (small levels make the model repeat itself). Items are kept loose here
+ * and cleaned in the service: one slightly off candidate must not sink the
+ * whole request.
+ */
+export const randomTopicBatchSchema = z.object({
+  topics: z.array(z.string()).min(1).max(10),
+});
+
+export type RandomTopicBatch = z.infer<typeof randomTopicBatchSchema>;
+
 /** POST /api/chat/random-topic — an AI-picked conversation starter. */
 export const randomTopicResponseSchema = z.object({
   topic: z.string(),

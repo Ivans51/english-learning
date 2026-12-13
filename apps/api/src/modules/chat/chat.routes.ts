@@ -1,5 +1,9 @@
 import type { Level } from "@english-learning/shared";
-import { chatRequestSchema, levelSchema } from "@english-learning/shared";
+import {
+  chatRequestSchema,
+  levelSchema,
+  randomTopicRequestSchema,
+} from "@english-learning/shared";
 import { Hono } from "hono";
 import { streamSSE } from "hono/streaming";
 import { env } from "../../config/env";
@@ -56,11 +60,20 @@ routes.post(
 );
 
 /** POST /api/chat/random-topic — an AI-picked conversation starter. */
-routes.post("/chat/random-topic", aiRateLimit, withUser, async (c) => {
-  return c.json(
-    await generateRandomTopic({
-      userId: c.var.user.id,
-      level: levelOf(c.var.user.englishLevel),
-    }),
-  );
-});
+routes.post(
+  "/chat/random-topic",
+  aiRateLimit,
+  jsonValidator(randomTopicRequestSchema),
+  withUser,
+  async (c) => {
+    const { exclude } = c.req.valid("json");
+
+    return c.json(
+      await generateRandomTopic({
+        userId: c.var.user.id,
+        level: levelOf(c.var.user.englishLevel),
+        exclude,
+      }),
+    );
+  },
+);

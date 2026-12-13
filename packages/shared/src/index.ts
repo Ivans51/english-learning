@@ -6,6 +6,7 @@ export * from "./schemas/practice";
 export * from "./schemas/provider";
 export * from "./schemas/study";
 export * from "./schemas/topic";
+export * from "./schemas/translate";
 export * from "./schemas/user";
 export * from "./schemas/word";
 

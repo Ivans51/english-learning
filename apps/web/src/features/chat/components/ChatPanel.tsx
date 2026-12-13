@@ -63,7 +63,10 @@ export function ChatPanel({
     setRandomLoading(true);
     setRandomError(null);
     try {
-      const result = await getRandomTopic(await getToken());
+      const result = await getRandomTopic(
+        await getToken(),
+        topic.trim() ? [topic.trim()] : [],
+      );
       setTopic(result.topic);
     } catch (err) {
       setRandomError(err as ApiError);

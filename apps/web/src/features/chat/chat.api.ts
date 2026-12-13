@@ -67,9 +67,12 @@ export async function streamChat(
 /** POST /api/chat/random-topic — an AI-picked conversation starter. */
 export async function getRandomTopic(
   token: string | null,
+  exclude: string[] = [],
 ): Promise<RandomTopicResponse> {
   const res = await apiFetch("/api/chat/random-topic", token, {
     method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ exclude }),
   });
   return (await res.json()) as RandomTopicResponse;
 }

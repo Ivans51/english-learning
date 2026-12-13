@@ -203,7 +203,7 @@ async function main() {
   check(
     "updateWord persists the edited fields",
     edited.id === mine.id &&
-      edited.term === "Smoketest edited" &&
+      edited.term === "smoketest edited" &&
       edited.translation === "prueba editada" &&
       edited.phonetic === "/smok/",
   );
