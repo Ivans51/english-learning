@@ -1,19 +1,16 @@
-import {
-  FileText,
-  GraduationCap,
-  Languages,
-  MessageCircle,
-  User,
-} from "lucide-react";
+import { FileText, GraduationCap, Languages, User } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { NavLink, useLocation } from "react-router-dom";
 import { cn } from "@/lib/utils";
 
+/**
+ * Bottom-bar destinations. Chat is deliberately absent: it opens the global
+ * chat modal from a floating button (`ChatFab`) instead of a page.
+ */
 export const NAV_ITEMS = [
   { to: "/words", labelKey: "nav.words", icon: Languages },
   { to: "/study", labelKey: "nav.study", icon: GraduationCap },
   { to: "/topics", labelKey: "nav.topics", icon: FileText },
-  { to: "/chat", labelKey: "nav.chat", icon: MessageCircle },
   { to: "/profile", labelKey: "nav.profile", icon: User },
 ] as const;
 

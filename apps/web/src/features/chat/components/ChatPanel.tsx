@@ -1,14 +1,15 @@
 import { useAuth } from "@clerk/react";
 import type { ChatMode } from "@english-learning/shared";
-import { RotateCcw, Send, Sparkles, X } from "lucide-react";
+import { Send, Sparkles, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AiErrorNotice } from "@/components/shared/AiErrorNotice";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { getRandomTopic } from "@/features/chat/chat.api";
-import { type UiChatTurn, useChat } from "@/features/chat/hooks/useChat";
 import type { ApiError } from "@/lib/api";
+import { cn } from "@/lib/utils";
+import { getRandomTopic } from "../chat.api";
+import type { UiChatTurn, UseChat } from "../hooks/useChat";
 
 const MODE_CLASS: Record<ChatMode, string> = {
   explanation: "bg-primary/10 text-primary",
@@ -16,12 +17,22 @@ const MODE_CLASS: Record<ChatMode, string> = {
   suggestion: "bg-amber-500/10 text-amber-700 dark:text-amber-400",
 };
 
-export default function ChatPage() {
+/**
+ * The tutor conversation: topic bar, message log and composer. State is owned
+ * by the caller (see `ChatProvider`) so closing the modal does not lose the
+ * chat.
+ */
+export function ChatPanel({
+  chat,
+  className,
+}: {
+  chat: UseChat;
+  className?: string;
+}) {
   const { t } = useTranslation();
   const { getToken } = useAuth();
-  const { messages, isStreaming, error, send, reset } = useChat();
+  const { messages, isStreaming, error, topic, setTopic, send } = chat;
 
-  const [topic, setTopic] = useState("");
   const [input, setInput] = useState("");
   const [randomLoading, setRandomLoading] = useState(false);
   const [randomError, setRandomError] = useState<ApiError | null>(null);
@@ -44,7 +55,7 @@ export default function ChatPage() {
     const value = input;
     if (!value.trim() || isStreaming) return;
     setInput("");
-    void send(value, topic);
+    void send(value);
   };
 
   const onRandom = async () => {
@@ -62,40 +73,19 @@ export default function ChatPage() {
   };
 
   return (
-    <div className="flex h-[calc(100dvh-8rem)] flex-col gap-4">
-      <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-start sm:justify-between">
-        <div className="space-y-1">
-          <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">
-            {t("chat.title")}
-          </h2>
-          <p className="text-base text-muted-foreground">
-            {t("chat.subtitle")}
-          </p>
-        </div>
-        {messages.length > 0 && (
-          <Button
-            variant="outline"
-            className="h-11 w-full text-base sm:w-auto"
-            onClick={reset}
-          >
-            <RotateCcw />
-            {t("chat.newChat")}
-          </Button>
-        )}
-      </div>
-
+    <div className={cn("flex min-h-0 flex-col gap-3", className)}>
       {/* Topic bar — type one or let the AI pick a random one. */}
       <div className="flex items-center gap-2">
         <Input
           value={topic}
           onChange={(e) => setTopic(e.target.value)}
           placeholder={t("chat.topicPlaceholder")}
-          className="h-12 min-w-0 flex-1 text-base"
+          className="h-11 min-w-0 flex-1 text-base"
           maxLength={200}
         />
         <Button
           variant="outline"
-          className="h-12 shrink-0 text-base"
+          className="h-11 shrink-0 text-base"
           onClick={() => void onRandom()}
           disabled={randomLoading}
           aria-busy={randomLoading}
@@ -106,7 +96,7 @@ export default function ChatPage() {
         {topic.trim() && (
           <Button
             variant="ghost"
-            className="h-12 shrink-0 text-base"
+            className="h-11 shrink-0 text-base"
             onClick={() => setTopic("")}
           >
             <X />
@@ -120,7 +110,7 @@ export default function ChatPage() {
       {/* Conversation */}
       <div
         ref={listRef}
-        className="flex-1 space-y-3 overflow-y-auto rounded-lg border bg-muted/20 p-3"
+        className="min-h-0 flex-1 space-y-3 overflow-y-auto rounded-lg border bg-muted/20 p-3"
       >
         {messages.length === 0 ? (
           <p className="text-base text-muted-foreground">{t("chat.empty")}</p>
@@ -135,9 +125,7 @@ export default function ChatPage() {
       {error && (
         <AiErrorNotice
           error={error}
-          onRetry={
-            lastUser ? () => void send(lastUser.content, topic) : undefined
-          }
+          onRetry={lastUser ? () => void send(lastUser.content) : undefined}
         />
       )}
 
@@ -151,10 +139,10 @@ export default function ChatPage() {
           onKeyDown={(e) => e.key === "Enter" && onSend()}
           placeholder={t("chat.writePlaceholder")}
           disabled={isStreaming}
-          className="h-12 text-base"
+          className="h-11 text-base"
         />
         <Button
-          className="h-12 shrink-0 px-4 text-base"
+          className="h-11 shrink-0 px-4 text-base"
           onClick={onSend}
           disabled={isStreaming || !input.trim()}
         >

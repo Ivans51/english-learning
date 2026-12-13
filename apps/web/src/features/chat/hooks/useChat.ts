@@ -11,17 +11,22 @@ export interface UseChat {
   messages: UiChatTurn[];
   isStreaming: boolean;
   error: ApiError | null;
-  send: (text: string, topic?: string | null) => Promise<void>;
+  /** Conversation topic, or "" to let the tutor choose. */
+  topic: string;
+  setTopic: (topic: string) => void;
+  send: (text: string) => Promise<void>;
   reset: () => void;
 }
 
 /**
  * Session-only tutor chat. Messages live in memory (nothing is persisted); each
- * send streams the assistant reply token-by-token into the last bubble.
+ * send streams the assistant reply token-by-token into the last bubble. The
+ * topic lives here too, so closing the chat modal does not drop it.
  */
 export function useChat(): UseChat {
   const { getToken } = useAuth();
   const [messages, setMessages] = useState<UiChatTurn[]>([]);
+  const [topic, setTopic] = useState("");
   const [isStreaming, setIsStreaming] = useState(false);
   const [error, setError] = useState<ApiError | null>(null);
   const abortRef = useRef<AbortController | null>(null);
@@ -30,12 +35,13 @@ export function useChat(): UseChat {
     abortRef.current?.abort();
     abortRef.current = null;
     setMessages([]);
+    setTopic("");
     setError(null);
     setIsStreaming(false);
   }, []);
 
   const send = useCallback(
-    async (text: string, topic?: string | null) => {
+    async (text: string) => {
       const trimmed = text.trim();
       if (!trimmed || isStreaming) return;
 
@@ -70,7 +76,7 @@ export function useChat(): UseChat {
 
       try {
         await streamChat(
-          { topic: topic?.trim() || undefined, messages: payload },
+          { topic: topic.trim() || undefined, messages: payload },
           await getToken(),
           {
             signal: controller.signal,
@@ -107,8 +113,8 @@ export function useChat(): UseChat {
         abortRef.current = null;
       }
     },
-    [messages, isStreaming, getToken],
+    [messages, topic, isStreaming, getToken],
   );
 
-  return { messages, isStreaming, error, send, reset };
+  return { messages, isStreaming, error, topic, setTopic, send, reset };
 }

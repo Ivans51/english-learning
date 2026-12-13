@@ -317,6 +317,7 @@
   },
   "chat": {
     "title": "Chat",
+    "open": "Open chat",
     "subtitle": "Practice English with a tutor that explains, corrects or suggests.",
     "newChat": "New chat",
     "topicPlaceholder": "Topic (optional)…",
