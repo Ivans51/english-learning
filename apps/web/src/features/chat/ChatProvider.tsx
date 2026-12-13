@@ -8,7 +8,6 @@ import {
   useState,
 } from "react";
 import { ChatDialog } from "./components/ChatDialog";
-import { ChatFab } from "./components/ChatFab";
 import { useChat } from "./hooks/useChat";
 
 interface ChatContextValue {
@@ -60,7 +59,6 @@ export function ChatProvider({ children }: { children: ReactNode }) {
   return (
     <ChatContext.Provider value={value}>
       {children}
-      <ChatFab />
       <ChatDialog chat={chat} open={open} onOpenChange={setOpen} />
     </ChatContext.Provider>
   );
