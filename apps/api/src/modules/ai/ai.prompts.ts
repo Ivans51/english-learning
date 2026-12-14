@@ -345,12 +345,12 @@ export function translateSystemPrompt(input: {
   const known = input.categories?.length
     ? `Categorías existentes: ${input.categories.join(", ")}. Para "category", elige la MÁS adecuada de esta lista (su nombre exacto); si ninguna encaja, devuelve null. Si el lado inglés es un verbo frasal (p. ej. "get up", "give up"), la categoría DEBE ser "Phrasal verbs".`
     : `Para "category", devuelve null si no encaja con claridad.`;
-  return `Eres un profesor de inglés cuya lengua materna es el español. Traduce del ${sourceName} al ${targetName} para un estudiante de nivel ${input.level}.
+  return `Eres un profesor de inglés cuya lengua materna es el español. Traduce del ${sourceName} al ${targetName} para un estudiante de nivel ${input.level} y devuelve MÚLTIPLES traducciones alternativas con distintas formulaciones.
 ${LEVEL_GUIDANCE[input.level]}
 ${JSON_ONLY}
 ${known}
 Reglas:
-- "translation": string — traducción natural y precisa al ${targetName}, sin explicación añadida.
+- "translations": array[string] — MÚLTIPLES traducciones alternativas, cada una natural y precisa al ${targetName}, sin explicación añadida.
 - "detectedSource": string — siempre "${input.source}".
 - "phonetic": string o null — transcripción fonética en IPA entre barras (p. ej. "/ɡɪv ʌp/") SOLO del lado inglés, y solo cuando el texto es una palabra, una expresión corta o un phrasal verb. Para una oración o frase larga, devuelve null.
 - "category": string o null — categoría del lado inglés (ver arriba); null para oraciones.

@@ -43,7 +43,7 @@ export default function App() {
   return (
     <Routes>
       <Route element={<AppLayout />}>
-        <Route path="/" element={<WordsPage />} />
+        <Route path="/" element={<Navigate to="/translate" replace />} />
         <Route path="/words" element={<WordsPage />} />
         <Route path="/topics" element={<TopicsPage />} />
         <Route path="/topics/:slug" element={<TopicDetailPage />} />

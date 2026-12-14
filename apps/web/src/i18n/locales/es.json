@@ -360,7 +360,8 @@
     "addDescription": "Se guardará en tu lista personal de palabras, visible solo para ti.",
     "saved": "Guardado en tus palabras.",
     "tooLongToSave": "Muy largo para guardar como palabra: se pueden agregar textos de hasta 80 caracteres.",
-    "suggestedCategory": "La categoría sugerida {{name}} aún no está en tu lista: elige una categoría o déjala sin categoría."
+    "suggestedCategory": "La categoría sugerida {{name}} aún no está en tu lista: elige una categoría o déjala sin categoría.",
+    "alternatives": "Traducciones alternativas"
   },
   "profile": {
     "loadError": "No se pudo cargar tu perfil.",

@@ -360,7 +360,8 @@
     "addDescription": "Saved to your personal word list, visible only to you.",
     "saved": "Saved to your words.",
     "tooLongToSave": "Too long to save as a word — translations up to 80 characters can be added.",
-    "suggestedCategory": "Suggested category {{name}} is not in your list yet — pick a category or leave no category."
+    "suggestedCategory": "Suggested category {{name}} is not in your list yet — pick a category or leave no category.",
+    "alternatives": "Alternative translations"
   },
   "profile": {
     "loadError": "Could not load your profile.",

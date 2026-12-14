@@ -19,12 +19,12 @@ export const translateRequestSchema = z.object({
 export type TranslateRequest = z.infer<typeof translateRequestSchema>;
 
 /**
- * Response from /api/translate — translation plus optional metadata
+ * Response from /api/translate — multiple alternative translations plus optional metadata
  * (phonetic + category) for the *English side* so it can be saved directly.
  */
 export const translateResponseSchema = z.object({
   detectedSource: z.enum(["en", "es"]),
-  translation: z.string(),
+  translations: z.array(z.string()).min(1),
   phonetic: z.string().nullable(),
   category: z.string().nullable(),
   partOfSpeech: z.string().nullable(),

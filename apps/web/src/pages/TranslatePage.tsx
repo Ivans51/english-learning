@@ -33,7 +33,7 @@ const TARGET_OPTIONS: Lang[] = ["en", "es"];
 interface LastTranslation {
   inputText: string;
   detectedSource: Lang;
-  translation: string;
+  translations: string[];
   phonetic: string | null;
   category: string | null;
   partOfSpeech: string | null;
@@ -65,7 +65,7 @@ export default function TranslatePage() {
           setResult({
             inputText: text.trim(),
             detectedSource: res.detectedSource,
-            translation: res.translation,
+            translations: res.translations,
             phonetic: res.phonetic,
             category: res.category,
             partOfSpeech: res.partOfSpeech,
@@ -82,7 +82,7 @@ export default function TranslatePage() {
     setSource(target);
     // Google Translate style: the previous translation becomes the new input.
     if (result) {
-      setText(result.translation);
+      setText(result.translations[0]);
       setResult(null);
     }
   };
@@ -90,7 +90,7 @@ export default function TranslatePage() {
   const copyResult = async () => {
     if (!result) return;
     try {
-      await navigator.clipboard.writeText(result.translation);
+      await navigator.clipboard.writeText(result.translations[0]);
       setCopied(true);
       window.setTimeout(() => setCopied(false), 2000);
     } catch {
@@ -124,12 +124,12 @@ export default function TranslatePage() {
   const englishSide = result
     ? result.detectedSource === "en"
       ? result.inputText
-      : result.translation
+      : result.translations[0]
     : null;
   const spanishSide = result
     ? result.detectedSource === "es"
       ? result.inputText
-      : result.translation
+      : result.translations[0]
     : null;
   const canAdd =
     !!result &&
@@ -295,7 +295,7 @@ export default function TranslatePage() {
                 className="size-10 rounded-full"
                 aria-label={t("translate.listenAria")}
                 disabled={speaking !== null}
-                onClick={() => void playAudio(result.translation, "result")}
+                onClick={() => void playAudio(result.translations[0], "result")}
               >
                 <Volume2
                   className={cn(
@@ -322,8 +322,29 @@ export default function TranslatePage() {
           </div>
 
           <p className="text-xl leading-relaxed font-medium break-words">
-            {result.translation}
+            {result.translations[0]}
           </p>
+
+          {result.translations.length > 1 && (
+            <div className="space-y-2 pt-2 border-t">
+              <p className="text-sm font-medium text-muted-foreground">
+                {t("translate.alternatives")}
+              </p>
+              <ul className="space-y-1">
+                {result.translations.slice(1).map((alt, i) => (
+                  <li
+                    key={alt}
+                    className="flex items-center gap-2 text-base text-muted-foreground break-words"
+                  >
+                    <span className="text-xs font-mono text-muted-foreground/50">
+                      {i + 2}.
+                    </span>
+                    {alt}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
 
           {(result.phonetic || result.partOfSpeech || result.category) && (
             <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
