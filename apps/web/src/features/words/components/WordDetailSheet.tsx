@@ -1,13 +1,6 @@
 import { useAuth } from "@clerk/react";
-import type { Word, WordStatus } from "@english-learning/shared";
-import {
-  BookOpen,
-  Check,
-  Pencil,
-  Sparkles,
-  Trash2,
-  Volume2,
-} from "lucide-react";
+import type { Word } from "@english-learning/shared";
+import { BookOpen, Pencil, Sparkles, Trash2, Volume2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Badge } from "@/components/ui/badge";
@@ -19,14 +12,13 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
+import { Switch } from "@/components/ui/switch";
 import { categoryLabel } from "@/features/categories/categoryLabels";
 import { useSetStudyStatus } from "@/features/words/hooks/useSetStudyStatus";
 import type { ApiError } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { fetchSpeech } from "../../practice/practice.api";
 import { WordExplanationBlock } from "./WordExplanationBlock";
-
-const STATUS_OPTIONS: WordStatus[] = ["new", "learning", "mastered"];
 
 /**
  * Bottom sheet opened by tapping a row in the compact list. It holds what the
@@ -87,7 +79,11 @@ export function WordDetailSheet({
 
   const isOwn = word !== null && word.userId !== null;
   const mastery = word?.progress ?? null;
-  const currentStatus: WordStatus = mastery?.status ?? "new";
+  const isMastered = mastery?.status === "mastered";
+  // Any graded progress means "learning" is the honest status when the
+  // mastered switch is turned off; a never-studied word goes back to "new".
+  const hasStudy =
+    (mastery?.checksPassed.length ?? 0) > 0 || (mastery?.masteryScore ?? 0) > 0;
 
   const openExplanation = () => {
     if (!word) return;
@@ -174,31 +170,10 @@ export function WordDetailSheet({
                 )}
               </p>
 
-              {(mastery && mastery.status !== "new") ||
-              word.category ||
-              mastery?.isFavorite ||
-              (showMineBadge && isOwn) ? (
+              {(word.category ||
+                mastery?.isFavorite ||
+                (showMineBadge && isOwn)) && (
                 <div className="flex flex-wrap items-center gap-1.5">
-                  {mastery && mastery.status !== "new" && (
-                    <span
-                      className={cn(
-                        "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-medium whitespace-nowrap",
-                        mastery.status === "mastered"
-                          ? "border-emerald-500/30 bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
-                          : "border-border bg-muted text-muted-foreground",
-                      )}
-                    >
-                      {mastery.status === "mastered" && (
-                        <Check className="size-3.5" />
-                      )}
-                      {mastery.status === "mastered"
-                        ? t("words.mastered")
-                        : t("words.learning")}
-                      {mastery.masteryScore > 0
-                        ? ` · ${mastery.masteryScore}%`
-                        : ""}
-                    </span>
-                  )}
                   {word.category && (
                     <Badge variant="secondary" className="text-xs">
                       {categoryLabel(word.category)}
@@ -215,40 +190,37 @@ export function WordDetailSheet({
                     </Badge>
                   )}
                 </div>
-              ) : null}
+              )}
 
               <div className="space-y-1.5">
-                <p className="text-sm font-medium text-muted-foreground">
-                  {t("words.statusLabel")}
-                </p>
-                <fieldset className="m-0 min-w-0 border-0 p-0">
-                  <legend className="sr-only">{t("words.statusLabel")}</legend>
-                  <div className="flex gap-1 rounded-lg border p-1">
-                    {STATUS_OPTIONS.map((status) => {
-                      const active = currentStatus === status;
-                      return (
-                        <button
-                          key={status}
-                          type="button"
-                          aria-pressed={active}
-                          disabled={statusMutation.isPending}
-                          onClick={() =>
-                            !active &&
-                            statusMutation.mutate({ wordId: word.id, status })
-                          }
-                          className={cn(
-                            "min-h-9 flex-1 rounded-md px-2 text-sm font-medium transition disabled:opacity-60",
-                            active
-                              ? "bg-primary text-primary-foreground"
-                              : "text-muted-foreground hover:bg-accent hover:text-foreground",
-                          )}
-                        >
-                          {t(`words.${status}`)}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </fieldset>
+                <div className="flex min-h-9 items-center justify-between gap-3">
+                  <label
+                    htmlFor="word-mastered-switch"
+                    className="text-base font-medium"
+                  >
+                    {t("words.mastered")}
+                  </label>
+                  <Switch
+                    id="word-mastered-switch"
+                    checked={isMastered}
+                    disabled={statusMutation.isPending}
+                    aria-label={
+                      isMastered
+                        ? t("study.training.unmarkMastered")
+                        : t("study.training.markMastered")
+                    }
+                    onCheckedChange={(checked) =>
+                      statusMutation.mutate({
+                        wordId: word.id,
+                        status: checked
+                          ? "mastered"
+                          : hasStudy
+                            ? "learning"
+                            : "new",
+                      })
+                    }
+                  />
+                </div>
                 {statusMutation.error && (
                   <p className="text-sm text-destructive">
                     {(statusMutation.error as ApiError).message ??

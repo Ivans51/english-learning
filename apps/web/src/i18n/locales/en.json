@@ -117,7 +117,6 @@
     "new": "New",
     "mastered": "Mastered",
     "learning": "Learning",
-    "statusLabel": "Status",
     "statusError": "Could not change the status.",
     "mine": "Mine",
     "favorite": "Favorite",
