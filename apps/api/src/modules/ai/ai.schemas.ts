@@ -6,6 +6,8 @@
  */
 export {
   aiExampleSchema,
+  chatCorrectionSchema,
+  chatReplySchema,
   checkMeaningResponseSchema,
   completeWordResponseSchema,
   detectSourceResponseSchema,

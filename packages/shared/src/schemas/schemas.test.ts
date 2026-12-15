@@ -3,6 +3,7 @@ import {
   aiEvaluationSchema,
   aiExampleSchema,
   categorySchema,
+  chatReplySchema,
   completeStudySchema,
   createWordSchema,
   evaluateExerciseSchema,
@@ -458,5 +459,43 @@ describe("aiEvaluationSchema / studyPackSchema", () => {
         translationPrompt: { ...pack.translationPrompt, direction: "fr-es" },
       }).success,
     ).toBe(false);
+  });
+});
+
+describe("chatReplySchema", () => {
+  it("accepts a reply with a correction", () => {
+    const r = chatReplySchema.safeParse({
+      reply: "Glad to hear that! What did you have for breakfast?",
+      correction: {
+        wrong: "i m fine",
+        better: "I'm fine.",
+        tip: "Usa mayúscula en 'I' y el apóstrofe en 'I'm'.",
+      },
+    });
+    expect(r.success).toBe(true);
+  });
+  it("accepts a reply without a correction", () => {
+    expect(
+      chatReplySchema.safeParse({
+        reply: "Hello! How are you today?",
+        correction: null,
+      }).success,
+    ).toBe(true);
+  });
+  it("defaults a missing correction to null", () => {
+    const r = chatReplySchema.safeParse({ reply: "Hi! What's your name?" });
+    expect(r.success && r.data.correction).toBe(null);
+  });
+  it("degrades a malformed correction to null instead of failing the turn", () => {
+    const r = chatReplySchema.safeParse({
+      reply: "Nice! Where did you go?",
+      correction: { wrong: "", better: "" },
+    });
+    expect(r.success).toBe(true);
+    expect(r.success && r.data.correction).toBe(null);
+  });
+  it("still requires a reply", () => {
+    expect(chatReplySchema.safeParse({ correction: null }).success).toBe(false);
+    expect(chatReplySchema.safeParse({ reply: "  " }).success).toBe(false);
   });
 });

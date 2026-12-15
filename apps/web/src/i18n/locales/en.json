@@ -342,19 +342,22 @@
   "chat": {
     "title": "Chat",
     "open": "Open chat",
-    "subtitle": "Practice English with a tutor that explains, corrects or suggests.",
+    "subtitle": "Practice English with a tutor that keeps the conversation going.",
     "newChat": "New chat",
     "topicPlaceholder": "Topic (optional)…",
-    "thinking": "Thinking…",
-    "random": "Random",
+    "currentTopic": "Current topic",
     "clear": "Clear",
-    "empty": "Write a message in English or ask for an explanation. You can set a topic above or let the tutor choose one.",
+    "empty": "Pick a topic or just say hi — the tutor keeps the conversation going.",
     "writePlaceholder": "Write in English…",
     "send": "Send",
-    "modes": {
-      "explanation": "Explanation",
-      "improvement": "Improvement",
-      "suggestion": "Suggestion"
+    "typing": "Typing…",
+    "listen": "Listen to this reply",
+    "stopAudio": "Stop audio",
+    "starters": {
+      "food": "Food",
+      "travel": "Travel",
+      "work": "Work",
+      "random": "Random topic"
     }
   },
   "translate": {

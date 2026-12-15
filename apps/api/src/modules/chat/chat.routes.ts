@@ -27,8 +27,8 @@ const aiRateLimit = rateLimit({
 
 /**
  * POST /api/chat — streams the tutor reply as Server-Sent Events.
- * Each `data:` line is a JSON `ChatStreamEvent`: `mode` → `delta`* → `done`,
- * or a single `error` if the model call failed mid-stream.
+ * Each `data:` line is a JSON `ChatStreamEvent`: `delta` → `correction` → `done`,
+ * or a single `error` if the model call failed.
  */
 routes.post(
   "/chat",

@@ -3,21 +3,13 @@ import { z } from "zod";
 /**
  * Free-form tutor chat contracts.
  *
- * Unlike the JSON-mode study endpoints, the chat reply is streamed as plain
- * text (so tokens can appear live). The model is asked to open its reply with a
- * single mode tag — EXPLICACIÓN / MEJORA / SUGERENCIA — which the API parses and
- * re-emits as a `mode` event before the text deltas. These shapes are shared so
- * the API validates the request and the web renders the same types.
+ * The tutor answers with one JSON object: a conversational `reply` and, only
+ * when the student made a mistake worth pointing out, a secondary
+ * `correction`. The server turns that object into the events the web renders,
+ * so the reply keeps the conversation going and the correction never replaces
+ * it (the old mode-tag protocol did exactly that: a bare "MEJORA" line and no
+ * follow-up question).
  */
-
-/** What the tutor decided to do with the student's message. */
-export const chatModeSchema = z.enum([
-  "explanation",
-  "improvement",
-  "suggestion",
-]);
-
-export type ChatMode = z.infer<typeof chatModeSchema>;
 
 /** One turn in the conversation (mirrors the study chat message). */
 export const chatTurnSchema = z.object({
@@ -26,6 +18,31 @@ export const chatTurnSchema = z.object({
 });
 
 export type ChatTurn = z.infer<typeof chatTurnSchema>;
+
+/**
+ * What the tutor fixed in the student's message: the exact fragment they wrote,
+ * the natural version and a one-line tip. The web draws `wrong` struck through
+ * in red, `better` in green and `tip` underneath.
+ */
+export const chatCorrectionSchema = z.object({
+  wrong: z.string().trim().min(1).max(300),
+  better: z.string().trim().min(1).max(300),
+  tip: z.string().trim().max(400).optional(),
+});
+
+export type ChatCorrection = z.infer<typeof chatCorrectionSchema>;
+
+/**
+ * The tutor's JSON answer. `correction` is nullable (most turns have none) and
+ * forgiving: a malformed correction degrades to `null` instead of sinking a
+ * perfectly good reply.
+ */
+export const chatReplySchema = z.object({
+  reply: z.string().trim().min(1).max(1200),
+  correction: chatCorrectionSchema.nullable().catch(null).default(null),
+});
+
+export type ChatReply = z.infer<typeof chatReplySchema>;
 
 /**
  * POST /api/chat — the topic is optional (free chat without one) and the server
@@ -67,11 +84,11 @@ export type RandomTopicResponse = z.infer<typeof randomTopicResponseSchema>;
 
 /**
  * Server-Sent Events emitted by `POST /api/chat`, one JSON object per `data:`
- * line. A stream is always `mode` (once) → `delta`* → `done`, or a single
- * `error` if the model call failed mid-stream.
+ * line. A stream is always `delta` (the whole reply) → `correction` → `done`,
+ * or a single `error` if the model call failed.
  */
 export type ChatStreamEvent =
-  | { type: "mode"; mode: ChatMode }
   | { type: "delta"; text: string }
+  | { type: "correction"; correction: ChatCorrection | null }
   | { type: "done" }
   | { type: "error"; code: string };

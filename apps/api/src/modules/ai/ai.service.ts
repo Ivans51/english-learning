@@ -1,6 +1,5 @@
 import type {
   AiEvaluation,
-  ChatMode,
   ChatStreamEvent,
   CheckMeaningResponse,
   CompleteWordResponse,
@@ -28,7 +27,6 @@ import {
   completeChatJson,
   completeJson,
   MISTRAL_MODEL,
-  streamChatText,
 } from "../../lib/mistral";
 import { captureException } from "../../lib/sentry";
 import { getActiveProviderConfig } from "../providers/providers.service";
@@ -49,6 +47,7 @@ import {
   wordSystemPrompt,
 } from "./ai.prompts";
 import {
+  chatReplySchema,
   checkMeaningResponseSchema,
   completeWordResponseSchema,
   detectSourceResponseSchema,
@@ -257,29 +256,15 @@ export async function generateWordPracticeSentence(input: {
   return data;
 }
 
-/** Map a leading mode tag line to a {@link ChatMode}, or null if none. */
-function parseModeTag(line: string): ChatMode | null {
-  const value = line.toUpperCase();
-  if (value.includes("EXPLICACI") || value.includes("EXPLANAT"))
-    return "explanation";
-  if (value.includes("MEJORA") || value.includes("IMPROV"))
-    return "improvement";
-  if (value.includes("SUGER") || value.includes("SUGGEST")) return "suggestion";
-  return null;
-}
-
-/** Remove a leading mode tag (e.g. "[MEJORA] ") from the first line. */
-function stripLeadingTag(text: string): string {
-  const match = text.match(
-    /^\s*[[({]?\s*(EXPLICACI[OÓ]N|EXPLANATION|MEJORA|IMPROVEMENT|SUGERENCIA|SUGGESTION)\s*[\])}]?\s*[:\-–—]?\s*/i,
-  );
-  return match ? text.slice(match[0].length) : text;
-}
-
 /**
- * Free-form tutor chat (streaming). Yields high-level events the route serialises
- * to SSE: a single `mode` (parsed from the model's leading tag), then `delta`
- * text chunks, then `done`. Only the last `AI_CHAT_HISTORY` turns are sent.
+ * Free-form tutor chat. One JSON round-trip (`{ reply, correction }`, see
+ * `chatSystemPrompt`) turned into the events the route serialises to SSE: the
+ * whole reply as a single `delta`, then the optional `correction`, then `done`.
+ * Only the last `AI_CHAT_HISTORY` turns are sent.
+ *
+ * The reply is not streamed token-by-token on purpose: a partial JSON object
+ * can't be validated, and a half-parsed correction is worse than waiting a
+ * second for a well-formed one.
  */
 export async function* streamChat(input: {
   userId: string;
@@ -290,47 +275,18 @@ export async function* streamChat(input: {
   const windowed = input.history.slice(-env.AI_CHAT_HISTORY);
   const provider = await getActiveProviderConfig(input.userId);
 
-  let tokens: number | undefined;
-  let buffer = "";
-  let modeEmitted = false;
-
-  for await (const chunk of streamChatText({
+  const { data, tokens } = await completeChatJson({
     system: chatSystemPrompt(input.level, input.topic),
     messages: windowed,
+    schema: chatReplySchema,
     maxTokens: env.AI_CHAT_MAX_TOKENS,
+    // A steady hand: whether to correct this turn should not be a coin flip.
+    temperature: 0.3,
     provider: provider ?? undefined,
-  })) {
-    if (chunk.type === "usage") {
-      tokens = chunk.tokens;
-      continue;
-    }
+  });
 
-    buffer += chunk.text;
-
-    if (!modeEmitted) {
-      const newline = buffer.indexOf("\n");
-      if (newline === -1) continue; // wait for the first full line
-      const firstLine = buffer.slice(0, newline);
-      buffer = buffer.slice(newline + 1);
-      yield { type: "mode", mode: parseModeTag(firstLine) ?? "explanation" };
-      modeEmitted = true;
-    }
-
-    if (buffer) {
-      yield { type: "delta", text: buffer };
-      buffer = "";
-    }
-  }
-
-  // Stream ended before a newline: recover the mode from what we have.
-  if (!modeEmitted) {
-    yield { type: "mode", mode: parseModeTag(buffer) ?? "explanation" };
-    const stripped = stripLeadingTag(buffer);
-    if (stripped) yield { type: "delta", text: stripped };
-  } else if (buffer) {
-    yield { type: "delta", text: buffer };
-  }
-
+  yield { type: "delta", text: data.reply };
+  yield { type: "correction", correction: data.correction };
   yield { type: "done" };
   await recordUsage(input.userId, "chat", tokens, provider?.model);
 }

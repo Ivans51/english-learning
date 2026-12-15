@@ -342,19 +342,22 @@
   "chat": {
     "title": "Chat",
     "open": "Abrir chat",
-    "subtitle": "Practica inglés con un tutor que explica, corrige o sugiere.",
+    "subtitle": "Practica inglés con un tutor que mantiene la conversación viva.",
     "newChat": "Nuevo chat",
     "topicPlaceholder": "Tema (opcional)…",
-    "thinking": "Pensando…",
-    "random": "Aleatorio",
+    "currentTopic": "Tema actual",
     "clear": "Limpiar",
-    "empty": "Escribe un mensaje en inglés o pide una explicación. Puedes fijar un tema arriba o dejar que el tutor lo elija.",
+    "empty": "Elige un tema o simplemente saluda: el tutor mantiene la conversación.",
     "writePlaceholder": "Escribe en inglés…",
     "send": "Enviar",
-    "modes": {
-      "explanation": "Explicación",
-      "improvement": "Mejora",
-      "suggestion": "Sugerencia"
+    "typing": "Escribiendo…",
+    "listen": "Escuchar esta respuesta",
+    "stopAudio": "Detener audio",
+    "starters": {
+      "food": "Comida",
+      "travel": "Viajes",
+      "work": "Trabajo",
+      "random": "Tema aleatorio"
     }
   },
   "translate": {
