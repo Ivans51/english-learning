@@ -51,16 +51,19 @@ export function StudySettingsSheet({
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent
         side="bottom"
-        className="rounded-t-2xl pb-[env(safe-area-inset-bottom)]"
+        className="max-h-[85vh] gap-0 rounded-t-2xl px-4 pb-[calc(1rem+env(safe-area-inset-bottom))] sm:mx-auto sm:max-w-lg"
       >
-        <SheetHeader className="pb-2">
-          <SheetTitle>{t("study.training.settingsTitle")}</SheetTitle>
-          <SheetDescription>
+        <div className="mx-auto mt-2 h-1.5 w-10 shrink-0 rounded-full bg-muted-foreground/30" />
+        <SheetHeader className="px-0 pt-4">
+          <SheetTitle className="text-xl">
+            {t("study.training.settingsTitle")}
+          </SheetTitle>
+          <SheetDescription className="text-base">
             {t("study.training.settingsDescription")}
           </SheetDescription>
         </SheetHeader>
 
-        <div className="space-y-4 px-4 pb-4">
+        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto py-4">
           <div className="space-y-1.5">
             <p className="text-sm font-medium">
               {t("study.training.category")}
