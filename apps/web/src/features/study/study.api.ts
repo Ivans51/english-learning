@@ -83,7 +83,12 @@ export async function evaluateSpeech(
   difficulty?: StudyDifficulty,
 ): Promise<EvaluateSpeechResponse> {
   const form = new FormData();
-  form.append("audio", audioBlob, "recording.webm");
+  const extension = audioBlob.type.includes("mp4")
+    ? "m4a"
+    : audioBlob.type.includes("ogg")
+      ? "ogg"
+      : "webm";
+  form.append("audio", audioBlob, `recording.${extension}`);
   form.append("expectedSentence", expectedSentence);
   if (language) form.append("language", language);
   if (level) form.append("level", level);

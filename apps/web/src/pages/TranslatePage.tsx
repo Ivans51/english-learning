@@ -13,6 +13,13 @@ import { useTranslation } from "react-i18next";
 import { AiErrorNotice } from "@/components/shared/AiErrorNotice";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { useCategories } from "@/features/categories/hooks/useCategories";
 import { fetchSpeech } from "@/features/practice/practice.api";
@@ -75,6 +82,11 @@ export default function TranslatePage() {
         },
       },
     );
+
+  const changeTarget = (next: Lang) => {
+    setTarget(next);
+    if (source === next) setSource(next === "en" ? "es" : "en");
+  };
 
   const swap = () => {
     const nextTarget = target === "es" ? "en" : "es";
@@ -161,8 +173,57 @@ export default function TranslatePage() {
         </p>
       </div>
 
-      {/* Language bar */}
-      <div className="flex items-center gap-1 rounded-full border bg-card p-1">
+      {/* Language bar: compact selects on phones, segmented pills from sm up */}
+      <div className="flex items-center gap-1 rounded-full border bg-card p-1 sm:hidden">
+        <Select
+          value={source}
+          onValueChange={(value) => setSource(value as SourceChoice)}
+        >
+          <SelectTrigger
+            aria-label={t("translate.sourceAria")}
+            className="h-10 min-w-0 flex-[1.35] rounded-full border-0 bg-transparent px-3 py-2 text-sm font-medium shadow-none focus-visible:ring-2"
+          >
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {SOURCE_OPTIONS.map((option) => (
+              <SelectItem key={option} value={option}>
+                {t(`translate.lang.${option}`)}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          className="size-10 shrink-0 rounded-full"
+          onClick={swap}
+          aria-label={t("translate.swap")}
+        >
+          <ArrowRightLeft className="size-5" />
+        </Button>
+        <Select
+          value={target}
+          onValueChange={(value) => changeTarget(value as Lang)}
+        >
+          <SelectTrigger
+            aria-label={t("translate.targetAria")}
+            className="h-10 min-w-0 flex-1 rounded-full border-0 bg-transparent px-3 py-2 text-sm font-medium shadow-none focus-visible:ring-2"
+          >
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {TARGET_OPTIONS.map((option) => (
+              <SelectItem key={option} value={option}>
+                {t(`translate.lang.${option}`)}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+
+      <div className="hidden items-center gap-1 rounded-full border bg-card p-1 sm:flex">
         <fieldset className="m-0 flex min-w-0 flex-1 items-center gap-1 border-0 p-0">
           <legend className="sr-only">{t("translate.sourceAria")}</legend>
           {SOURCE_OPTIONS.map((option) => (
@@ -198,10 +259,7 @@ export default function TranslatePage() {
             <button
               key={option}
               type="button"
-              onClick={() => {
-                setTarget(option);
-                if (source === option) setSource(option === "en" ? "es" : "en");
-              }}
+              onClick={() => changeTarget(option)}
               aria-pressed={target === option}
               className={cn(
                 "flex-1 rounded-full px-2 py-2 text-sm font-medium whitespace-nowrap transition",

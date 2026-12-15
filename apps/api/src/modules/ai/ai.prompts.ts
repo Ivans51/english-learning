@@ -199,8 +199,13 @@ export function studyPackSystemPrompt(
     direction === "en-es"
       ? `- "translationPrompt": objeto con "direction": "en-es", "sentence": oración corta en INGLÉS que usa "${term}" de forma natural, y "referenceAnswer": su traducción correcta al español.`
       : `- "translationPrompt": objeto con "direction": "es-en", "sentence": oración corta en ESPAÑOL cuya traducción al inglés usa "${term}" de forma natural, y "referenceAnswer": esa oración en inglés (con "${term}").`;
+  const levelLengthRule =
+    level === "A1" || level === "A2"
+      ? `REGLA OBLIGATORIA DE LONGITUD: el nivel es ${level}; las tres oraciones (translationPrompt.sentence, dictationSentence y speakingSentence) deben tener como máximo 5 a 8 palabras (nunca más de 8), aunque la dificultad elegida sea mayor. Usa estructuras muy simples y cotidianas, por ejemplo para A1: "Thanks for the coffee, see you later!".`
+      : "";
   return `Eres un profesor de inglés cuya lengua materna es el español. Generas un paquete de práctica para un estudiante de nivel ${level} sobre la palabra o expresión "${term}". ${known}
 ${studyGuidance(level, difficulty)}
+${levelLengthRule}
 ${JSON_ONLY}
 Las tres oraciones deben ser DISTINTAS entre sí, cotidianas y naturales, y ajustarse a la dificultad indicada arriba (longitud y vocabulario).
 El JSON debe tener exactamente estas claves:
@@ -212,7 +217,11 @@ No añadas claves que no estén en esta lista.`;
 
 /** Explanation language name for grading prompts (platform UI language). */
 const explanationLangName = (language?: "en" | "es"): string =>
-  language === "en" ? "inglés" : "español";
+  language === "en" ? "inglés (English)" : "español (Spanish)";
+
+/** Hard rule so the model never mixes explanation languages or truncates. */
+const explanationLanguageRule = (language?: "en" | "es"): string =>
+  `IDIOMA DE SALIDA OBLIGATORIO: escribe TODA la "explanation" en ${explanationLangName(language)}, con frases completas (mayúscula inicial y punto final). No mezcles idiomas ni dejes frases a medias.`;
 
 /**
  * The explanation must guide without giving the answer away: no direct
@@ -220,10 +229,10 @@ const explanationLangName = (language?: "en" | "es"): string =>
  * what to retry/review instead.
  */
 const HINT_ONLY_RULE =
-  'La "explanation" NO debe revelar la respuesta correcta de forma directa: nada de dar la definición, la traducción ni la frase correcta completa (nada de "significa X", "se traduce como X" o repetir la oración entera). El estudiante debe deducirla reintentando. Da UNA pista breve y accionable: el campo semántico o la categoría de la palabra, qué tipo de error cometió (confundió el significado con otra idea, cambió el orden, faltó una palabra al final, error de tiempo verbal…) o qué debe escuchar/revisar. Si acertó, confirma el acierto en una frase breve sin repetir la respuesta como si fuera un diccionario.';
+  'La "explanation" NO debe revelar la respuesta correcta de forma directa: nada de dar la definición, la traducción ni la frase correcta completa (nada de "significa X", "se traduce como X" o repetir la oración entera). El estudiante debe deducirla reintentando. Da UNA pista breve y accionable: el campo semántico o la categoría de la palabra, qué tipo de error cometió (confundió el significado con otra idea, cambió el orden, faltó una palabra al final, error de tiempo verbal…) o qué debe revisar. Si acertó, confirma el acierto en una frase breve sin repetir la respuesta como si fuera un diccionario.';
 
 const hintExplanationSpec = (language?: "en" | "es"): string =>
-  `- "explanation": string — breve (1-2 frases) en ${explanationLangName(language)}, amable y CON UNA PISTA sin revelar la respuesta correcta (ver arriba).`;
+  `- "explanation": string — 1 o 2 frases completas (mayúscula inicial y punto final) en ${explanationLangName(language)}, amables y CON UNA PISTA sin revelar la respuesta correcta (ver arriba).`;
 
 /** Prompt for grading Tabs 1-3 (definition / translation / dictation). */
 export function evaluateExerciseSystemPrompt(
@@ -241,18 +250,24 @@ export function evaluateExerciseSystemPrompt(
         : direction === "en-es"
           ? "español"
           : null;
+  const targetHint =
+    language === "en"
+      ? targetLanguage === "inglés"
+        ? "write it in English"
+        : "write it in Spanish"
+      : `respóndela en ${targetLanguage}`;
   const languageRule =
     mode === "definition"
       ? "La definición puede estar en español o en inglés: no penalices el idioma, evalúa el significado."
       : targetLanguage
-        ? `IDIOMA OBLIGATORIO: la respuesta del estudiante DEBE estar en ${targetLanguage}. Si escribió en el otro idioma — aunque el significado sea correcto o haya copiado la frase de referencia sin traducir — está INCORRECTA: dale menos de 40 (0-20 si está casi toda en el idioma equivocado), "isCorrect": false, y que la pista sea del tipo "respóndela en ${targetLanguage}" / "escríbela en ${targetLanguage}", sin revelar la traducción.`
+        ? `IDIOMA OBLIGATORIO: la respuesta del estudiante DEBE estar en ${targetLanguage}. Si escribió en el otro idioma — aunque el significado sea correcto o haya copiado la frase de referencia sin traducir — está INCORRECTA: dale menos de 40 (0-20 si está casi toda en el idioma equivocado), "isCorrect": false, y que la pista sea del tipo "${targetHint}", en el idioma de salida indicado abajo, sin revelar la traducción.`
         : "";
   const criteria =
     mode === "definition"
-      ? "Evalúa si el estudiante entendió el significado REAL de la palabra (acepta sinónimos y paráfrasis; no exijas coincidencia literal)."
+      ? "Es un ejercicio ESCRITO: el estudiante lee la palabra y escribe qué significa; nunca le pidas escuchar ni hablar. Evalúa si entendió el significado REAL de la palabra (acepta sinónimos y paráfrasis; no exijas coincidencia literal)."
       : mode === "translation"
-        ? "Evalúa precisión, gramática y uso natural de la palabra en la traducción del estudiante. Una traducción distinta pero correcta vale tanto como la de referencia — siempre que esté en el idioma destino."
-        : "Compara la transcripción del estudiante con la frase real del audio. Perdona puntuación y mayúsculas; señala que faltó o cambió algo y en qué parte de la frase, sin escribir la palabra correcta, y apunta errores de ortografía relevantes.";
+        ? 'Es un ejercicio ESCRITO de traducción: el estudiante lee la oración y escribe su traducción; nunca le pidas escuchar ni hablar (no digas "listen" ni "escucha"). Evalúa precisión, gramática y uso natural de la palabra en la traducción del estudiante. Una traducción distinta pero correcta vale tanto como la de referencia — siempre que esté en el idioma destino.'
+        : "Es un ejercicio de DICTADO: el estudiante escucha el audio y escribe la frase. Compara la transcripción del estudiante con la frase real del audio. Perdona puntuación y mayúsculas; señala que faltó o cambió algo y en qué parte de la frase, sin escribir la palabra correcta, y apunta errores de ortografía relevantes. Puedes sugerirle volver a escuchar el audio.";
   const strictness = difficulty
     ? difficulty === "beginner"
       ? "Como la dificultad elegida es principiante, sé generoso: valora que se entienda la idea y perdona errores menores de gramática o vocabulario."
@@ -266,6 +281,7 @@ ${strictness}
 ${criteria}
 ${languageRule}
 ${HINT_ONLY_RULE}
+${explanationLanguageRule(language)}
 Puntuación: 100 = perfecto; 80-99 = correcto con detalles menores; 60-79 = se entiende pero con errores; 40-59 = parcial; menos de 40 = incorrecto o vacío de sentido. "isCorrect" es true solo desde 60.
 ${JSON_ONLY}
 El JSON debe tener exactamente estas claves:
@@ -284,7 +300,8 @@ export function evaluateSpeechSystemPrompt(
   return `Eres un profesor de inglés cuya lengua materna es el español. Corriges a un estudiante de nivel ${level} que leyó una oración en voz alta; recibes la oración esperada y la transcripción automática (Whisper), que puede traer errores menores de reconocimiento.
 ${studyGuidance(level, difficulty)}
 Evalúa si lo pronunciado corresponde a la oración esperada: perdona errores típicos de Whisper (puntuación, contracciones, una palabra dudosa), pero penaliza palabras cambiadas, omitidas o pronunciadas como otra palabra.
-${HINT_ONLY_RULE} En voz alta: señala solo dónde exactamente se desvió (principio/final, una palabra parecida) y qué debe volver a escuchar, sin repetir la frase correcta.
+${HINT_ONLY_RULE} En voz alta: señala solo dónde exactamente se desvió (principio/final, una palabra parecida) y qué palabra o parte de la frase debe repetir en voz alta, sin repetir la frase correcta.
+${explanationLanguageRule(language)}
 Puntuación: 100 = idéntico; 80-99 = casi perfecto; 60-79 = se entiende con errores; menos de 60 = no corresponde.
 "isCorrect" es true solo desde 60.
 ${JSON_ONLY}

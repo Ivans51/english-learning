@@ -47,6 +47,8 @@ export interface CompleteJsonInput<T> {
   schema: z.ZodType<T>;
   /** Sampling temperature (0–2). Defaults to the provider's own default. */
   temperature?: number;
+  /** Hard cap on the reply length; omit to use the model/provider default. */
+  maxTokens?: number;
   /** When set, used instead of the server's Mistral key. */
   provider?: AiProviderConfig;
 }
@@ -216,10 +218,15 @@ export async function completeJson<T>(
         input.provider,
         input.system,
         messages,
-        undefined,
+        input.maxTokens,
         input.temperature,
       )
-    : await callMistral(input.system, messages, undefined, input.temperature);
+    : await callMistral(
+        input.system,
+        messages,
+        input.maxTokens,
+        input.temperature,
+      );
 
   const data = parseAndValidate(content, input.schema, "ai.json");
   return { data, tokens };

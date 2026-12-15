@@ -7,24 +7,16 @@ import type {
   StudyMode,
   StudyPack,
   Word,
-  WordStatus,
 } from "@english-learning/shared";
-import { STUDY_PASS_AVERAGE, studyAverage } from "@english-learning/shared";
+import { studyAverage } from "@english-learning/shared";
 import { useQueryClient } from "@tanstack/react-query";
 import {
-  BadgeCheck,
-  BookOpen,
-  Check,
-  Circle,
-  Headphones,
-  Languages,
+  ArrowRight,
   Loader2,
   Mic,
   Play,
   RefreshCw,
-  Shuffle,
   Square,
-  Volume2,
 } from "lucide-react";
 import {
   type KeyboardEvent,
@@ -34,48 +26,78 @@ import {
   useState,
 } from "react";
 import { useTranslation } from "react-i18next";
-import { useSearchParams } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
 import { useCategories } from "@/features/categories/hooks/useCategories";
 import { fetchSpeech } from "@/features/practice/practice.api";
+import { StudyFeedbackPanel } from "@/features/study/components/StudyFeedbackPanel";
+import { StudySettingsSheet } from "@/features/study/components/StudySettingsSheet";
+import { StudySummary } from "@/features/study/components/StudySummary";
+import { StudyTopBar } from "@/features/study/components/StudyTopBar";
+import { StudyWordHeader } from "@/features/study/components/StudyWordHeader";
+import { MODES, type Scores } from "@/features/study/constants";
 import {
+  completeStudy,
   evaluateExercise,
   evaluateSpeech,
   getRandomStudyWords,
   getStudyPack,
-  setStudyStatus,
 } from "@/features/study/study.api";
-import { CategorySelect } from "@/features/words/components/CategorySelect";
 import type { ApiError } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
-const MODES: StudyMode[] = [
-  "definition",
-  "translation",
-  "dictation",
-  "speaking",
-];
-const LEVELS: Level[] = ["A1", "A2", "B1", "B2", "C1", "C2"];
-/** AI generation difficulty (independent from the word CEFR level filter). */
-const DIFFICULTIES: Array<{ value: StudyDifficulty; labelKey: string }> = [
-  { value: "beginner", labelKey: "study.training.difficultyBeginner" },
-  { value: "intermediate", labelKey: "study.training.difficultyIntermediate" },
-  { value: "hard", labelKey: "study.training.difficultyHard" },
-];
-const TAB_ICONS: Record<StudyMode, typeof BookOpen> = {
-  definition: BookOpen,
-  translation: Languages,
-  dictation: Headphones,
-  speaking: Mic,
-};
-type Scores = Record<StudyMode, number>;
 type Results = Partial<Record<StudyMode, AiEvaluation>>;
+type StudyView = "exercise" | "summary";
+
+const formatDuration = (totalSeconds: number): string => {
+  const minutes = Math.floor(totalSeconds / 60);
+  const seconds = totalSeconds % 60;
+  return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
+};
+
+const RECORDING_MIME_CANDIDATES = [
+  "audio/webm;codecs=opus",
+  "audio/webm",
+  "audio/mp4",
+  "audio/ogg;codecs=opus",
+];
+
+/** Compact "New sentence" action tucked inside each exercise card. */
+function StudyRegenerateButton({
+  loading,
+  disabled,
+  onClick,
+}: {
+  loading: boolean;
+  disabled: boolean;
+  onClick: () => void;
+}) {
+  const { t } = useTranslation();
+  return (
+    <Button
+      type="button"
+      variant="ghost"
+      size="sm"
+      className="-mt-1 -mr-1 h-8 gap-1.5 px-2 text-xs text-muted-foreground"
+      onClick={onClick}
+      disabled={disabled}
+    >
+      <RefreshCw
+        className={cn(
+          "size-4 text-amber-600 dark:text-amber-400",
+          loading && "animate-spin",
+        )}
+      />
+      {t("study.training.newSentence")}
+    </Button>
+  );
+}
 
 /**
- * Training view (replaces StudySheet): one word, four AI-graded tabs.
+ * Training view: one word, four AI-graded steps shown one at a time, with
+ * filters and difficulty tucked into a settings sheet and a final summary.
  * A batch of random words is fetched up front so "next word" is instant;
  * each word's practice pack comes from a single Mistral call.
  */
@@ -89,6 +111,7 @@ export default function StudyPage() {
   const { getToken } = useAuth();
   const queryClient = useQueryClient();
   const { data: categories = [] } = useCategories();
+  const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const initialWordId = searchParams.get("wordId") ?? undefined;
   const initialCategory = searchParams.get("category") ?? "";
@@ -106,6 +129,9 @@ export default function StudyPage() {
   const [packError, setPackError] = useState<string | null>(null);
 
   const [tab, setTab] = useState<StudyMode>("definition");
+  const [view, setView] = useState<StudyView>("exercise");
+  const [retryingFromSummary, setRetryingFromSummary] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const [answers, setAnswers] = useState<Record<StudyMode, string>>({
     definition: "",
     translation: "",
@@ -114,12 +140,15 @@ export default function StudyPage() {
   });
   const [results, setResults] = useState<Results>({});
   const [busyTab, setBusyTab] = useState<StudyMode | null>(null);
-  const [statusBusy, setStatusBusy] = useState(false);
+  const [completing, setCompleting] = useState(false);
+  const [completeError, setCompleteError] = useState<string | null>(null);
 
   const [playing, setPlaying] = useState(false);
   const [speed, setSpeed] = useState<1 | 0.8>(1);
   const [speakingWord, setSpeakingWord] = useState(false);
   const [recording, setRecording] = useState(false);
+  const [recordingSeconds, setRecordingSeconds] = useState(0);
+  const [speechError, setSpeechError] = useState<string | null>(null);
   const [transcript, setTranscript] = useState<string | null>(null);
   const recorderRef = useRef<MediaRecorder | null>(null);
   const chunksRef = useRef<Blob[]>([]);
@@ -127,8 +156,7 @@ export default function StudyPage() {
   const startedRef = useRef(false);
 
   const word = queue[index];
-  const doneCount = MODES.filter((m) => results[m]).length;
-  const allScored = doneCount === 4;
+  const allScored = MODES.every((m) => results[m]);
   const scores: Scores | null = allScored
     ? {
         definition: results.definition?.score ?? 0,
@@ -138,23 +166,7 @@ export default function StudyPage() {
       }
     : null;
   const average = scores ? studyAverage(scores) : null;
-  // Live average over all 4 tabs (unattempted count as 0) — the same formula
-  // completion uses, shown in the header box as tabs get scored.
-  const currentAverage = studyAverage({
-    definition: results.definition?.score ?? 0,
-    translation: results.translation?.score ?? 0,
-    dictation: results.dictation?.score ?? 0,
-    speaking: results.speaking?.score ?? 0,
-  });
-  const canComplete =
-    !!scores && average !== null && average >= STUDY_PASS_AVERAGE;
-  const isMastered = word?.progress?.status === "mastered";
-  // Circle toggle only enables once the 4-tab average reaches 60;
-  // unmarking an already-mastered word stays available.
-  const canMarkMastered = isMastered || canComplete;
-  // Difficulty selector forwarded to AI generation/evaluation. It is
-  // independent from the word level filter above (which only picks words);
-  // omitted server-side, the prompt falls back to the profile level.
+  const activeResult = results[tab];
 
   const resetTabs = useCallback(() => {
     setAnswers({
@@ -165,10 +177,14 @@ export default function StudyPage() {
     });
     setResults({});
     setTab("definition");
+    setView("exercise");
+    setRetryingFromSummary(false);
     setTranscript(null);
+    setSpeechError(null);
     setSpeed(1);
     setPack(null);
     setPackError(null);
+    setCompleteError(null);
   }, []);
 
   const startSession = useCallback(
@@ -204,14 +220,24 @@ export default function StudyPage() {
     void startSession(initialCategory, "all", initialWordId);
   }, []);
 
-  // Autofocus the active typed answer when the word, tab or difficulty
+  // Tick the elapsed-time indicator while a speaking answer is being recorded.
+  useEffect(() => {
+    if (!recording) return;
+    setRecordingSeconds(0);
+    const interval = window.setInterval(() => {
+      setRecordingSeconds((seconds) => seconds + 1);
+    }, 1000);
+    return () => window.clearInterval(interval);
+  }, [recording]);
+
+  // Autofocus the active typed answer when the word, step, view or difficulty
   // changes, and whenever a fresh pack arrives (the textarea only renders
   // once the pack is in, so the first focus attempt would miss it).
-  // biome-ignore lint/correctness/useExhaustiveDependencies: tab/word/difficulty/pack are intentional triggers, not all used inside
+  // biome-ignore lint/correctness/useExhaustiveDependencies: tab/view/word/difficulty/pack are intentional triggers, not all used inside
   useEffect(() => {
-    if (tab === "speaking") return;
+    if (view !== "exercise" || tab === "speaking") return;
     document.getElementById("study-answer")?.focus({ preventScroll: true });
-  }, [tab, word?.id, difficulty, pack]);
+  }, [tab, view, word?.id, difficulty, pack]);
 
   // Fetch the practice pack when the word or the difficulty changes.
   useEffect(() => {
@@ -290,8 +316,8 @@ export default function StudyPage() {
 
   /**
    * Difficulty change: the pack is regenerated at the new difficulty (effect
-   * above), so pack-dependent tabs (translation/dictation/speaking) reset;
-   * the definition tab (word term only) keeps its answer.
+   * above), so pack-dependent steps (translation/dictation/speaking) reset;
+   * the definition step (word term only) keeps its answer.
    */
   const changeDifficulty = (next: StudyDifficulty) => {
     if (next === difficulty) return;
@@ -304,10 +330,17 @@ export default function StudyPage() {
       speaking: undefined,
     }));
     setTranscript(null);
+    setSpeechError(null);
+    setCompleteError(null);
+    setRetryingFromSummary(false);
+    if (view === "summary") {
+      setView("exercise");
+      setTab(results.definition ? "translation" : "definition");
+    }
     // Refocus the typed input right away — inside the click gesture so
     // mobile browsers also open the keyboard; the effect above re-focuses
     // again once the regenerated pack renders.
-    if (tab !== "speaking") {
+    if (view === "exercise" && tab !== "speaking") {
       document.getElementById("study-answer")?.focus({ preventScroll: true });
     }
   };
@@ -413,6 +446,7 @@ export default function StudyPage() {
         speaking: undefined,
       }));
       setTranscript(null);
+      setSpeechError(null);
     } catch (err) {
       setPackError((err as ApiError).message ?? t("study.training.packError"));
     } finally {
@@ -476,13 +510,41 @@ export default function StudyPage() {
 
   const startRecording = async () => {
     setPackError(null);
+    setSpeechError(null);
     setTranscript(null);
+    if (
+      !navigator.mediaDevices?.getUserMedia ||
+      typeof MediaRecorder === "undefined"
+    ) {
+      setSpeechError(t("study.micError"));
+      return;
+    }
+
+    let stream: MediaStream;
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      const recorder = new MediaRecorder(stream);
+      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    } catch {
+      setSpeechError(t("study.micError"));
+      return;
+    }
+
+    try {
+      const mimeType = RECORDING_MIME_CANDIDATES.find(
+        (type) => MediaRecorder.isTypeSupported?.(type) ?? false,
+      );
+      const recorder = mimeType
+        ? new MediaRecorder(stream, { mimeType })
+        : new MediaRecorder(stream);
       chunksRef.current = [];
       recorder.ondataavailable = (e) => {
         if (e.data.size > 0) chunksRef.current.push(e.data);
+      };
+      recorder.onerror = () => {
+        stream.getTracks().forEach((track) => {
+          track.stop();
+        });
+        setRecording(false);
+        setSpeechError(t("study.training.speechCheckError"));
       };
       recorder.onstop = () => {
         stream.getTracks().forEach((track) => {
@@ -491,11 +553,15 @@ export default function StudyPage() {
         setRecording(false);
         void (async () => {
           if (!word || !pack) return;
+          const blob = new Blob(chunksRef.current, {
+            type: recorder.mimeType || "audio/webm",
+          });
+          if (blob.size === 0) {
+            setSpeechError(t("study.training.noSpeech"));
+            return;
+          }
           setBusyTab("speaking");
           try {
-            const blob = new Blob(chunksRef.current, {
-              type: recorder.mimeType || "audio/webm",
-            });
             const res = await evaluateSpeech(
               word.id,
               blob,
@@ -508,8 +574,8 @@ export default function StudyPage() {
             setTranscript(res.transcript);
             setResults((r) => ({ ...r, speaking: res }));
           } catch (err) {
-            setPackError(
-              (err as ApiError).message ?? t("study.training.packError"),
+            setSpeechError(
+              (err as ApiError).message ?? t("study.training.speechCheckError"),
             );
           } finally {
             setBusyTab(null);
@@ -520,547 +586,451 @@ export default function StudyPage() {
       recorder.start();
       setRecording(true);
     } catch {
-      setPackError(t("study.speechError"));
+      stream.getTracks().forEach((track) => {
+        track.stop();
+      });
+      setSpeechError(t("study.micError"));
     }
   };
 
-  /** "I know this word" toggle in the header box: mastered ⇄ new. */
-  const toggleMastered = async () => {
-    if (!word || statusBusy || !canMarkMastered) return;
-    const next: WordStatus = isMastered ? "new" : "mastered";
-    setStatusBusy(true);
+  const stopRecording = () => {
+    const recorder = recorderRef.current;
+    if (recorder && recorder.state !== "inactive") {
+      recorder.stop();
+      return;
+    }
+    setRecording(false);
+  };
+
+  /** Advance sequentially; after retrying a step from the summary, go back. */
+  const continueFlow = () => {
+    if (retryingFromSummary) {
+      setRetryingFromSummary(false);
+      if (allScored) {
+        setView("summary");
+        return;
+      }
+    }
+    const next = MODES[MODES.indexOf(tab) + 1];
+    if (next) {
+      setTab(next);
+      return;
+    }
+    if (allScored) {
+      setView("summary");
+      return;
+    }
+    const missing = MODES.find((m) => !results[m]);
+    if (missing) setTab(missing);
+  };
+
+  const retryStep = (mode: StudyMode) => {
+    if (busyTab) return;
+    setResults((r) => {
+      const next = { ...r };
+      delete next[mode];
+      return next;
+    });
+    if (mode === "speaking") {
+      setTranscript(null);
+      setSpeechError(null);
+    }
     setPackError(null);
+    setCompleteError(null);
+    setTab(mode);
+    setRetryingFromSummary(true);
+    setView("exercise");
+  };
+
+  const completeWord = async () => {
+    if (!word || !scores || completing) return;
+    setCompleting(true);
+    setCompleteError(null);
     try {
-      const updated = await setStudyStatus(word.id, next, await getToken());
+      const updated = await completeStudy(word.id, scores, await getToken());
       setQueue((q) => q.map((w) => (w.id === updated.id ? updated : w)));
       void queryClient.invalidateQueries({ queryKey: ["words"] });
+      await goNext();
     } catch (err) {
-      setPackError((err as ApiError).message ?? t("study.training.packError"));
+      setCompleteError(
+        (err as ApiError).message ?? t("study.training.completeError"),
+      );
     } finally {
-      setStatusBusy(false);
+      setCompleting(false);
     }
   };
 
-  const activeResult = results[tab];
+  const packBlocking = packLoading && tab !== "definition";
+  const canSubmitTyped =
+    tab !== "speaking" &&
+    !!answers[tab].trim() &&
+    busyTab === null &&
+    (tab === "definition" || (!!pack && !packLoading));
 
-  return (
-    <div className="space-y-4 pb-4">
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <h2 className="text-3xl font-bold tracking-tight">
-            {t("study.training.title")}
-          </h2>
-          {!allScored ? (
-            <p className="text-base text-muted-foreground">
-              {t("study.training.needAllTabs")}
-            </p>
-          ) : average !== null && average < STUDY_PASS_AVERAGE ? (
-            <p className="text-base text-muted-foreground">
-              {t("study.training.belowPass", { avg: average })}
-            </p>
-          ) : null}
-        </div>
-        <Button
-          type="button"
-          variant="outline"
-          className="h-11 shrink-0 text-base"
-          onClick={() => void goNext()}
-          disabled={loadingWord || !word}
-        >
-          <Shuffle className="size-4" />
-          {t("study.training.nextWord")}
-        </Button>
-      </div>
-
-      <div className="grid grid-cols-2 gap-2">
-        <CategorySelect
-          categories={categories}
-          value={category}
-          onChange={changeCategory}
-        />
-        <select
-          value={level}
-          onChange={(e) => changeLevel(e.target.value as Level | "all")}
-          aria-label={t("study.training.levelAria")}
-          className="h-12 w-full rounded-lg border bg-background px-3 text-base"
-        >
-          <option value="all">{t("study.training.allLevels")}</option>
-          {LEVELS.map((l) => (
-            <option key={l} value={l}>
-              {l}
-            </option>
-          ))}
-        </select>
-      </div>
-
-      <fieldset>
-        <legend className="mb-1.5 text-sm text-muted-foreground">
-          {t("study.training.difficulty")}
-        </legend>
-        <div className="grid grid-cols-3 gap-2">
-          {DIFFICULTIES.map(({ value, labelKey }) => (
-            <Button
-              key={value}
-              type="button"
-              variant={difficulty === value ? "default" : "outline"}
-              className="h-11 text-base"
-              aria-pressed={difficulty === value}
-              onClick={() => changeDifficulty(value)}
-            >
-              {t(labelKey)}
-            </Button>
-          ))}
-        </div>
-      </fieldset>
-
-      {error && (
-        <div className="space-y-2 rounded-lg border border-destructive/40 bg-destructive/10 p-3">
-          <p className="text-base text-destructive">{error}</p>
-          <Button
-            type="button"
-            variant="outline"
-            className="h-11 text-base"
-            onClick={() => void startSession(category, level)}
-          >
-            {t("study.training.retry")}
-          </Button>
-        </div>
-      )}
-
-      {loadingWord && !word ? (
-        <p className="text-base text-muted-foreground">
-          {t("study.training.loadingWord")}
-        </p>
-      ) : !word ? (
-        !error && (
-          <p className="text-base text-muted-foreground">
-            {t("study.training.noWords")}
-          </p>
-        )
-      ) : (
-        <div className="relative">
-          <div
-            className={cn(
-              "space-y-4 transition",
-              packLoading && "pointer-events-none select-none blur-[2px]",
-            )}
-          >
-            <Card size="sm" className="text-base">
-              <CardContent className="space-y-3">
-                <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between sm:gap-3">
-                  <div className="min-w-0 space-y-1">
-                    <p className="break-words text-2xl font-semibold">
-                      {word.term}
-                    </p>
-                    <p className="break-words text-sm text-muted-foreground">
-                      {word.phonetic}
-                      {word.phonetic && word.level ? " · " : ""}
-                      {word.level}
-                      {word.level && word.category ? " · " : ""}
-                      {word.category?.name}
-                    </p>
-                  </div>
-                  <div className="flex shrink-0 items-center justify-end gap-1">
-                    <span
-                      className={cn(
-                        "shrink-0 text-sm font-medium whitespace-nowrap tabular-nums",
-                        currentAverage >= STUDY_PASS_AVERAGE
-                          ? "text-emerald-500"
-                          : "text-foreground",
-                      )}
-                    >
-                      {t("study.training.average")}:{" "}
-                      {t("study.training.scoreOf", { score: currentAverage })}
-                    </span>
-                    <div className="flex shrink-0 flex-col items-center gap-0.5">
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon"
-                        className="size-10 shrink-0"
-                        aria-pressed={isMastered}
-                        aria-label={t(
-                          isMastered
-                            ? "study.training.unmarkMastered"
-                            : "study.training.markMastered",
-                        )}
-                        title={t(
-                          isMastered
-                            ? "study.training.unmarkMastered"
-                            : "study.training.markMastered",
-                        )}
-                        disabled={statusBusy || !canMarkMastered}
-                        onClick={() => void toggleMastered()}
-                      >
-                        {isMastered ? (
-                          <BadgeCheck className="size-5 text-emerald-500" />
-                        ) : (
-                          <Circle className="size-5 text-muted-foreground" />
-                        )}
-                      </Button>
-                    </div>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon"
-                      className="size-10"
-                      aria-label={t("study.training.listenWord", {
-                        term: word.term,
-                      })}
-                      disabled={speakingWord}
-                      onClick={() => {
-                        setSpeakingWord(true);
-                        void playText(word.term, 1, () =>
-                          setSpeakingWord(false),
-                        );
-                      }}
-                    >
-                      <Volume2
-                        className={cn(
-                          "size-5",
-                          speakingWord && "animate-pulse",
-                        )}
-                      />
-                    </Button>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-
-            <div
-              role="tablist"
-              aria-label={t("study.training.title")}
-              className="grid grid-cols-4 gap-1 rounded-lg border bg-muted/50 p-1"
-            >
-              {MODES.map((mode) => {
-                const Icon = TAB_ICONS[mode];
-                const result = results[mode];
-                const active = tab === mode;
-                return (
-                  <button
-                    key={mode}
-                    type="button"
-                    role="tab"
-                    aria-selected={active}
-                    onClick={() => setTab(mode)}
-                    className={cn(
-                      "flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-md px-1 text-xs font-medium transition sm:text-sm",
-                      active
-                        ? "bg-background text-foreground shadow-xs ring-1 ring-foreground/10"
-                        : "text-muted-foreground hover:text-foreground",
-                    )}
-                  >
-                    <span className="flex items-center gap-1">
-                      <Icon className="size-4" />
-                      {t(`study.training.tabs.${mode}`)}
-                    </span>
-                    {result ? (
-                      <span
-                        className={cn(
-                          "flex items-center gap-0.5 text-[11px] tabular-nums",
-                          result.isCorrect
-                            ? "text-emerald-600"
-                            : "text-destructive",
-                        )}
-                      >
-                        <Check className="size-3" />
-                        {result.score}
-                      </span>
-                    ) : (
-                      <span className="flex items-center gap-0.5 text-[11px] tabular-nums text-muted-foreground">
-                        0
-                      </span>
-                    )}
-                  </button>
-                );
-              })}
-            </div>
-
-            {packError && (
-              <p className="text-base text-destructive">{packError}</p>
-            )}
-
-            {tab === "definition" && (
-              <div className="space-y-3">
-                <p className="text-lg font-medium">
-                  {t("study.training.definitionPrompt", { term: word.term })}
-                </p>
-                <Textarea
-                  id="study-answer"
-                  className="min-h-20 text-base"
-                  value={answers.definition}
-                  onKeyDown={submitOnEnter("definition")}
-                  onChange={(e) =>
-                    setAnswers((a) => ({ ...a, definition: e.target.value }))
-                  }
-                  placeholder={t("study.training.definitionPlaceholder")}
-                />
-                <EvaluateButton
-                  disabled={!answers.definition.trim() || busyTab !== null}
-                  busy={busyTab === "definition"}
-                  onClick={() => void submitTyped("definition")}
-                  t={t}
-                />
-              </div>
-            )}
-
-            {tab === "translation" && pack && (
-              <div className="space-y-3">
-                <div className="flex flex-wrap items-center gap-2">
-                  <Badge variant="secondary" className="text-sm">
-                    {pack.translationPrompt.direction === "en-es"
-                      ? t("study.training.translationEnEs")
-                      : t("study.training.translationEsEn")}
-                  </Badge>
-                  <Button
-                    type="button"
-                    variant="link"
-                    className="h-9 px-1 text-sm"
-                    onClick={() => void switchDirection()}
-                    disabled={packLoading}
-                  >
-                    {t("study.training.switchDirection")}
-                  </Button>
-                </div>
-                <div className="flex items-center gap-2">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    className="size-11 shrink-0 border-amber-600/50 dark:border-amber-400/50"
-                    aria-label={t("study.training.regenerate")}
-                    title={t("study.training.regenerate")}
-                    onClick={() => void regeneratePack()}
-                    disabled={packLoading}
-                  >
-                    <RefreshCw
-                      className={cn(
-                        "size-5 text-amber-600 dark:text-amber-400",
-                        packLoading && "animate-spin",
-                      )}
-                    />
-                  </Button>
-                  <p className="flex-1 rounded-lg bg-muted/50 p-3 text-lg">
-                    “{pack.translationPrompt.sentence}”
-                  </p>
-                </div>
-                <Textarea
-                  id="study-answer"
-                  className="min-h-20 text-base"
-                  value={answers.translation}
-                  onKeyDown={submitOnEnter("translation")}
-                  onChange={(e) =>
-                    setAnswers((a) => ({ ...a, translation: e.target.value }))
-                  }
-                  placeholder={
-                    pack.translationPrompt.direction === "en-es"
-                      ? t("study.training.translationPlaceholderEs")
-                      : t("study.training.translationPlaceholderEn")
-                  }
-                />
-                <EvaluateButton
-                  disabled={!answers.translation.trim() || busyTab !== null}
-                  busy={busyTab === "translation"}
-                  onClick={() => void submitTyped("translation")}
-                  t={t}
-                />
-              </div>
-            )}
-
-            {tab === "dictation" && pack && (
-              <div className="space-y-3">
-                <div className="flex items-center gap-2">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    className="size-11 shrink-0 border-amber-600/50 dark:border-amber-400/50"
-                    aria-label={t("study.training.regenerate")}
-                    title={t("study.training.regenerate")}
-                    onClick={() => void regeneratePack()}
-                    disabled={packLoading || playing}
-                  >
-                    <RefreshCw
-                      className={cn(
-                        "size-5 text-amber-600 dark:text-amber-400",
-                        packLoading && "animate-spin",
-                      )}
-                    />
-                  </Button>
-                  <p className="flex-1 text-base text-muted-foreground">
-                    {t("study.training.dictationHint")}
-                  </p>
-                </div>
-                <div className="flex items-center gap-2">
-                  <Button
-                    type="button"
-                    className="h-14 flex-1 text-base"
-                    onClick={playDictation}
-                    disabled={playing}
-                  >
-                    <Play className="size-5" />
-                    {playing
-                      ? t("study.training.playing")
-                      : t("study.training.playAudio")}
-                  </Button>
-                  <fieldset className="flex shrink-0 items-center rounded-lg border p-1">
-                    <legend className="sr-only">
-                      {t("study.training.speed")}
-                    </legend>
-                    {([1, 0.8] as const).map((rate) => (
-                      <button
-                        key={rate}
-                        type="button"
-                        aria-pressed={speed === rate}
-                        onClick={() => setSpeed(rate)}
-                        className={cn(
-                          "min-h-11 rounded-md px-3 text-base font-medium tabular-nums",
-                          speed === rate
-                            ? "bg-primary text-primary-foreground"
-                            : "text-muted-foreground",
-                        )}
-                      >
-                        {rate}×
-                      </button>
-                    ))}
-                  </fieldset>
-                </div>
-                <Textarea
-                  id="study-answer"
-                  className="min-h-20 text-base"
-                  value={answers.dictation}
-                  onKeyDown={submitOnEnter("dictation")}
-                  onChange={(e) =>
-                    setAnswers((a) => ({ ...a, dictation: e.target.value }))
-                  }
-                  placeholder={t("study.training.dictationPlaceholder")}
-                />
-                <EvaluateButton
-                  disabled={!answers.dictation.trim() || busyTab !== null}
-                  busy={busyTab === "dictation"}
-                  onClick={() => void submitTyped("dictation")}
-                  t={t}
-                />
-              </div>
-            )}
-
-            {tab === "speaking" && pack && (
-              <div className="space-y-3">
-                <p className="text-base text-muted-foreground">
-                  {t("study.training.speakingSentence")}
-                </p>
-                <div className="flex items-center gap-2">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    className="size-11 shrink-0 border-amber-600/50 dark:border-amber-400/50"
-                    aria-label={t("study.training.regenerate")}
-                    title={t("study.training.regenerate")}
-                    onClick={() => void regeneratePack()}
-                    disabled={
-                      packLoading || recording || busyTab === "speaking"
-                    }
-                  >
-                    <RefreshCw
-                      className={cn(
-                        "size-5 text-amber-600 dark:text-amber-400",
-                        packLoading && "animate-spin",
-                      )}
-                    />
-                  </Button>
-                  <p className="flex-1 rounded-lg bg-muted/50 p-3 text-lg">
-                    “{pack.speakingSentence}”
-                  </p>
-                </div>
-                <Button
-                  type="button"
-                  variant={recording ? "destructive" : "outline"}
-                  className="h-16 w-full text-lg"
-                  disabled={busyTab === "speaking"}
-                  onClick={() =>
-                    recording
-                      ? recorderRef.current?.stop()
-                      : void startRecording()
-                  }
-                >
-                  {recording ? (
-                    <Square className="size-5" />
-                  ) : (
-                    <Mic className="size-5" />
-                  )}
-                  {recording
-                    ? t("study.training.stopSpeaking")
-                    : busyTab === "speaking"
-                      ? t("study.training.evaluating")
-                      : t("study.training.tapToSpeak")}
-                </Button>
-                {transcript !== null && (
-                  <p className="text-base">
-                    <span className="font-medium">
-                      {t("study.training.heard")}
-                    </span>{" "}
-                    “{transcript || "…"}”
-                  </p>
-                )}
-              </div>
-            )}
-
-            {activeResult && (
-              <div
-                className={cn(
-                  "space-y-1 rounded-lg border p-3",
-                  activeResult.isCorrect
-                    ? "border-emerald-500/40 bg-emerald-500/10"
-                    : "border-destructive/40 bg-destructive/10",
-                )}
-              >
-                <p className="flex items-center gap-2 text-base font-semibold">
-                  {activeResult.isCorrect ? (
-                    <>
-                      <Check className="size-5 text-emerald-600" />
-                      {t("study.training.correct")}
-                    </>
-                  ) : (
-                    t("study.training.incorrect")
-                  )}
-                  <span className="tabular-nums">
-                    {t("study.training.scoreOf", { score: activeResult.score })}
-                  </span>
-                </p>
-                <p className="text-base text-muted-foreground">
-                  {activeResult.explanation}
-                </p>
-              </div>
-            )}
-          </div>
-          {packLoading && (
-            <div className="absolute inset-0 flex items-center justify-center rounded-xl bg-background/40">
-              <Loader2 className="size-6 animate-spin text-muted-foreground" />
-            </div>
-          )}
-        </div>
-      )}
+  const sessionError = error && (
+    <div className="space-y-2 rounded-lg border border-destructive/40 bg-destructive/10 p-3">
+      <p className="text-base text-destructive">{error}</p>
+      <Button
+        type="button"
+        variant="outline"
+        className="h-11 text-base"
+        onClick={() => void startSession(category, level)}
+      >
+        {t("study.training.retry")}
+      </Button>
     </div>
   );
-}
 
-function EvaluateButton({
-  disabled,
-  busy,
-  onClick,
-  t,
-}: {
-  disabled: boolean;
-  busy: boolean;
-  onClick: () => void;
-  t: (key: string) => string;
-}) {
   return (
-    <Button
-      type="button"
-      className="h-12 w-full text-base"
-      disabled={disabled}
-      onClick={onClick}
-    >
-      {busy ? t("study.training.evaluating") : t("study.training.evaluate")}
-    </Button>
+    <div className="flex h-dvh min-h-0 flex-col md:h-auto md:min-h-[calc(100dvh-8rem)]">
+      <StudyTopBar
+        activeMode={view === "exercise" ? tab : null}
+        results={results}
+        interactive={view === "exercise" && busyTab === null}
+        onSelectMode={(mode) => {
+          if (results[mode] && !busyTab) setTab(mode);
+        }}
+        onExit={() => navigate("/words")}
+        onOpenSettings={() => setSettingsOpen(true)}
+      />
+
+      {!word ? (
+        <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4 md:overflow-visible md:px-0 md:py-6">
+          <div className="mx-auto w-full max-w-2xl space-y-4">
+            {sessionError}
+            {loadingWord ? (
+              <p className="text-base text-muted-foreground">
+                {t("study.training.loadingWord")}
+              </p>
+            ) : (
+              !error && (
+                <p className="text-base text-muted-foreground">
+                  {t("study.training.noWords")}
+                </p>
+              )
+            )}
+          </div>
+        </div>
+      ) : view === "summary" && scores && average !== null ? (
+        <StudySummary
+          word={word}
+          scores={scores}
+          average={average}
+          completing={completing}
+          error={completeError}
+          onComplete={() => void completeWord()}
+          onRetryStep={retryStep}
+          onSkip={() => void goNext()}
+        />
+      ) : (
+        <>
+          <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-4 py-4 md:overflow-visible md:px-0 md:py-6">
+            <div
+              className={cn(
+                "mx-auto flex w-full max-w-2xl flex-1 flex-col gap-5",
+                tab === "speaking" && "justify-center pb-4",
+              )}
+            >
+              {sessionError}
+              <StudyWordHeader
+                word={word}
+                step={MODES.indexOf(tab) + 1}
+                label={t(`study.training.tabs.${tab}`)}
+                speakingWord={speakingWord}
+                onListen={() => {
+                  setSpeakingWord(true);
+                  void playText(word.term, 1, () => setSpeakingWord(false));
+                }}
+              />
+
+              {packError && (
+                <p className="text-center text-base text-destructive">
+                  {packError}
+                </p>
+              )}
+
+              <div
+                className={cn(
+                  "relative",
+                  tab !== "definition" && !pack ? "min-h-40" : "min-h-32",
+                  packBlocking && "pointer-events-none select-none blur-[2px]",
+                )}
+              >
+                {tab === "definition" && (
+                  <div className="space-y-3">
+                    <p className="text-lg font-medium">
+                      {t("study.training.definitionPrompt", {
+                        term: word.term,
+                      })}
+                    </p>
+                    <Textarea
+                      id="study-answer"
+                      className="min-h-24 text-base"
+                      value={answers.definition}
+                      onKeyDown={submitOnEnter("definition")}
+                      onChange={(e) =>
+                        setAnswers((a) => ({
+                          ...a,
+                          definition: e.target.value,
+                        }))
+                      }
+                      placeholder={t("study.training.definitionPlaceholder")}
+                    />
+                  </div>
+                )}
+
+                {tab === "translation" && pack && (
+                  <div className="space-y-3">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Badge variant="secondary" className="text-sm">
+                        {pack.translationPrompt.direction === "en-es"
+                          ? t("study.training.translationEnEs")
+                          : t("study.training.translationEsEn")}
+                      </Badge>
+                      <Button
+                        type="button"
+                        variant="link"
+                        className="h-9 px-1 text-sm"
+                        onClick={() => void switchDirection()}
+                        disabled={packLoading}
+                      >
+                        {t("study.training.switchDirection")}
+                      </Button>
+                    </div>
+                    <div className="w-full rounded-xl bg-muted/50 p-4">
+                      <div className="flex justify-end">
+                        <StudyRegenerateButton
+                          loading={packLoading}
+                          disabled={packLoading}
+                          onClick={() => void regeneratePack()}
+                        />
+                      </div>
+                      <p className="mt-1 text-lg">
+                        “{pack.translationPrompt.sentence}”
+                      </p>
+                    </div>
+                    <Textarea
+                      id="study-answer"
+                      className="min-h-24 text-base"
+                      value={answers.translation}
+                      onKeyDown={submitOnEnter("translation")}
+                      onChange={(e) =>
+                        setAnswers((a) => ({
+                          ...a,
+                          translation: e.target.value,
+                        }))
+                      }
+                      placeholder={
+                        pack.translationPrompt.direction === "en-es"
+                          ? t("study.training.translationPlaceholderEs")
+                          : t("study.training.translationPlaceholderEn")
+                      }
+                    />
+                  </div>
+                )}
+
+                {tab === "dictation" && pack && (
+                  <div className="space-y-3">
+                    <div className="w-full rounded-xl bg-muted/50 p-4">
+                      <div className="flex justify-end">
+                        <StudyRegenerateButton
+                          loading={packLoading}
+                          disabled={packLoading || playing}
+                          onClick={() => void regeneratePack()}
+                        />
+                      </div>
+                      <p className="mt-1 text-base text-muted-foreground">
+                        {t("study.training.dictationHint")}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Button
+                        type="button"
+                        className="h-14 flex-1 text-base"
+                        onClick={playDictation}
+                        disabled={playing}
+                      >
+                        <Play className="size-5" />
+                        {playing
+                          ? t("study.training.playing")
+                          : t("study.training.playAudio")}
+                      </Button>
+                      <fieldset className="flex shrink-0 items-center rounded-lg border p-1">
+                        <legend className="sr-only">
+                          {t("study.training.speed")}
+                        </legend>
+                        {([1, 0.8] as const).map((rate) => (
+                          <button
+                            key={rate}
+                            type="button"
+                            aria-pressed={speed === rate}
+                            onClick={() => setSpeed(rate)}
+                            className={cn(
+                              "min-h-11 rounded-md px-3 text-base font-medium tabular-nums",
+                              speed === rate
+                                ? "bg-primary text-primary-foreground"
+                                : "text-muted-foreground",
+                            )}
+                          >
+                            {rate}×
+                          </button>
+                        ))}
+                      </fieldset>
+                    </div>
+                    <Textarea
+                      id="study-answer"
+                      className="min-h-24 text-base"
+                      value={answers.dictation}
+                      onKeyDown={submitOnEnter("dictation")}
+                      onChange={(e) =>
+                        setAnswers((a) => ({
+                          ...a,
+                          dictation: e.target.value,
+                        }))
+                      }
+                      placeholder={t("study.training.dictationPlaceholder")}
+                    />
+                  </div>
+                )}
+
+                {tab === "speaking" && pack && (
+                  <div className="flex flex-col items-center gap-4 text-center">
+                    <p className="text-base text-muted-foreground">
+                      {t("study.training.speakingSentence")}
+                    </p>
+                    <div className="w-full rounded-xl bg-muted/50 p-4">
+                      <div className="flex justify-end">
+                        <StudyRegenerateButton
+                          loading={packLoading}
+                          disabled={
+                            packLoading || recording || busyTab === "speaking"
+                          }
+                          onClick={() => void regeneratePack()}
+                        />
+                      </div>
+                      <p className="-mt-1 text-lg">“{pack.speakingSentence}”</p>
+                    </div>
+                    {recording && (
+                      <p
+                        role="status"
+                        className="flex items-center gap-2 text-sm font-medium text-destructive tabular-nums"
+                      >
+                        <span className="relative flex size-2.5">
+                          <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-destructive opacity-75" />
+                          <span className="relative inline-flex size-2.5 rounded-full bg-destructive" />
+                        </span>
+                        {t("study.training.recordingTimer", {
+                          time: formatDuration(recordingSeconds),
+                        })}
+                      </p>
+                    )}
+                    {busyTab === "speaking" && (
+                      <p className="flex items-center gap-2 text-sm text-muted-foreground">
+                        <Loader2 className="size-4 animate-spin" />
+                        {t("study.training.evaluating")}
+                      </p>
+                    )}
+                    {transcript !== null && transcript.trim() !== "" && (
+                      <p className="max-w-md text-base">
+                        <span className="font-medium">
+                          {t("study.training.heard")}
+                        </span>{" "}
+                        “{transcript}”
+                      </p>
+                    )}
+                    {speechError && (
+                      <p
+                        role="alert"
+                        className="max-w-md text-sm text-destructive"
+                      >
+                        {speechError}
+                      </p>
+                    )}
+                  </div>
+                )}
+
+                {packBlocking && (
+                  <div className="absolute inset-0 flex items-center justify-center rounded-xl bg-background/40">
+                    <Loader2 className="size-6 animate-spin text-muted-foreground" />
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {activeResult ? (
+            <StudyFeedbackPanel
+              result={activeResult}
+              correctAnswer={
+                tab === "dictation" && pack ? pack.dictationSentence : undefined
+              }
+              onContinue={continueFlow}
+            />
+          ) : (
+            <footer className="shrink-0 border-t bg-background/95 px-4 pt-2 pb-[calc(0.75rem+env(safe-area-inset-bottom))] md:rounded-xl md:border md:pb-3">
+              <div className="mx-auto w-full max-w-2xl">
+                <div className="flex justify-end">
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    className="h-8 px-2 text-sm text-muted-foreground"
+                    disabled={loadingWord || busyTab !== null || recording}
+                    onClick={() => void goNext()}
+                  >
+                    {t("study.training.skipWord")}
+                    <ArrowRight className="size-4" />
+                  </Button>
+                </div>
+                {tab === "speaking" ? (
+                  <Button
+                    type="button"
+                    variant={recording ? "destructive" : "default"}
+                    className="h-12 w-full text-base"
+                    disabled={!pack || packLoading || busyTab === "speaking"}
+                    onClick={() =>
+                      recording ? stopRecording() : void startRecording()
+                    }
+                  >
+                    {recording ? (
+                      <Square className="size-5" />
+                    ) : (
+                      <Mic className="size-5" />
+                    )}
+                    {recording
+                      ? t("study.training.stopSpeaking")
+                      : busyTab === "speaking"
+                        ? t("study.training.evaluating")
+                        : t("study.training.tapToSpeak")}
+                  </Button>
+                ) : (
+                  <Button
+                    type="button"
+                    className="h-12 w-full text-base"
+                    disabled={!canSubmitTyped}
+                    onClick={() => void submitTyped(tab)}
+                  >
+                    {busyTab === tab
+                      ? t("study.training.evaluating")
+                      : t("study.training.evaluate")}
+                  </Button>
+                )}
+              </div>
+            </footer>
+          )}
+        </>
+      )}
+
+      <StudySettingsSheet
+        open={settingsOpen}
+        onOpenChange={setSettingsOpen}
+        categories={categories}
+        category={category}
+        onCategoryChange={changeCategory}
+        level={level}
+        onLevelChange={changeLevel}
+        difficulty={difficulty}
+        onDifficultyChange={changeDifficulty}
+      />
+    </div>
   );
 }

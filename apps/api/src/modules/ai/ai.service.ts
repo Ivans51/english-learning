@@ -467,6 +467,7 @@ export async function evaluateStudyExercise(
     ),
     user: lines.join("\n"),
     schema: aiEvaluationSchema,
+    maxTokens: 300,
     provider: provider ?? undefined,
   });
   await recordUsage(input.userId, "practice", tokens, provider?.model);
@@ -491,6 +492,7 @@ export async function evaluateStudySpeech(input: {
     ),
     user: `Oración esperada: "${input.expectedSentence}"\nLo que se escuchó: "${input.transcript}"`,
     schema: aiEvaluationSchema,
+    maxTokens: 300,
     provider: provider ?? undefined,
   });
   await recordUsage(input.userId, "practice", tokens, provider?.model);
