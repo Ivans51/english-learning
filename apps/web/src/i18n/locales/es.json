@@ -117,6 +117,8 @@
     "new": "Nueva",
     "mastered": "Dominada",
     "learning": "Aprendiendo",
+    "statusLabel": "Estado",
+    "statusError": "No se pudo cambiar el estado.",
     "mine": "Mía",
     "favorite": "Favorita",
     "showTranslation": "Mostrar traducción",
@@ -270,10 +272,13 @@
       "continue": "Continuar",
       "summaryTitle": "Resumen",
       "summaryPassed": "¡Buen trabajo! Aprobaste esta palabra.",
+      "summaryPassedPartial_one": "Promedio aprobado — {{count}} paso sigue por debajo de 60.",
+      "summaryPassedPartial_other": "Promedio aprobado — {{count}} pasos siguen por debajo de 60.",
       "summaryBelowPass": "Tu promedio es {{avg}}/100. Repite un paso para llegar a 60.",
       "retryStep": "Repetir",
       "retryHint": "Toca un paso con menos de 60 para repetirlo.",
       "completeAndNext": "Completar y siguiente palabra",
+      "nextOnly": "Siguiente palabra",
       "completeError": "No se pudo guardar esta palabra. Inténtalo de nuevo.",
       "alreadyMastered": "Dominada"
     }

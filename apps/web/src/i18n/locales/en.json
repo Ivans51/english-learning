@@ -117,6 +117,8 @@
     "new": "New",
     "mastered": "Mastered",
     "learning": "Learning",
+    "statusLabel": "Status",
+    "statusError": "Could not change the status.",
     "mine": "Mine",
     "favorite": "Favorite",
     "showTranslation": "Show translation",
@@ -270,10 +272,13 @@
       "continue": "Continue",
       "summaryTitle": "Summary",
       "summaryPassed": "Great work! You passed this word.",
+      "summaryPassedPartial_one": "Average passed — {{count}} step is still below 60.",
+      "summaryPassedPartial_other": "Average passed — {{count}} steps are still below 60.",
       "summaryBelowPass": "Your average is {{avg}}/100. Retry a step below to reach 60.",
       "retryStep": "Retry",
       "retryHint": "Tap a step under 60 to retry it.",
       "completeAndNext": "Complete & Next word",
+      "nextOnly": "Next word",
       "completeError": "Could not save this word. Please try again.",
       "alreadyMastered": "Mastered"
     }

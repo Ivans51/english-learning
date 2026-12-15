@@ -29,6 +29,9 @@ export function StudySummary({
 }: StudySummaryProps) {
   const { t } = useTranslation();
   const passed = average >= STUDY_PASS_AVERAGE;
+  const stepsBelow = MODES.filter(
+    (mode) => scores[mode] < STUDY_PASS_AVERAGE,
+  ).length;
   const isMastered = word.progress?.status === "mastered";
   const meta = [word.phonetic, word.level, word.category?.name]
     .filter(Boolean)
@@ -74,7 +77,11 @@ export function StudySummary({
             </p>
             <p className="text-base text-muted-foreground">
               {passed
-                ? t("study.training.summaryPassed")
+                ? stepsBelow === 0
+                  ? t("study.training.summaryPassed")
+                  : t("study.training.summaryPassedPartial", {
+                      count: stepsBelow,
+                    })
                 : t("study.training.summaryBelowPass", { avg: average })}
             </p>
           </div>
@@ -134,7 +141,7 @@ export function StudySummary({
             })}
           </div>
 
-          {!passed && (
+          {stepsBelow > 0 && (
             <p className="max-w-sm text-sm text-muted-foreground">
               {t("study.training.retryHint")}
             </p>
@@ -147,17 +154,29 @@ export function StudySummary({
       <footer className="shrink-0 border-t bg-background/95 px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] md:rounded-xl md:border md:pb-3">
         <div className="mx-auto w-full max-w-2xl">
           {passed ? (
-            <Button
-              type="button"
-              className="h-12 w-full text-base"
-              disabled={completing}
-              onClick={onComplete}
-            >
-              {completing
-                ? t("study.training.completing")
-                : t("study.training.completeAndNext")}
-              {!completing && <ArrowRight className="size-5" />}
-            </Button>
+            <div className="space-y-2">
+              <Button
+                type="button"
+                className="h-12 w-full text-base"
+                disabled={completing}
+                onClick={onComplete}
+              >
+                {completing
+                  ? t("study.training.completing")
+                  : t("study.training.completeAndNext")}
+                {!completing && <ArrowRight className="size-5" />}
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                className="h-11 w-full text-base"
+                disabled={completing}
+                onClick={onSkip}
+              >
+                {t("study.training.nextOnly")}
+                <ArrowRight className="size-4" />
+              </Button>
+            </div>
           ) : (
             <Button
               type="button"

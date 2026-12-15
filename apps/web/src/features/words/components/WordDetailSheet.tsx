@@ -1,5 +1,5 @@
 import { useAuth } from "@clerk/react";
-import type { Word } from "@english-learning/shared";
+import type { Word, WordStatus } from "@english-learning/shared";
 import {
   BookOpen,
   Check,
@@ -20,10 +20,13 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { categoryLabel } from "@/features/categories/categoryLabels";
+import { useSetStudyStatus } from "@/features/words/hooks/useSetStudyStatus";
 import type { ApiError } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { fetchSpeech } from "../../practice/practice.api";
 import { WordExplanationBlock } from "./WordExplanationBlock";
+
+const STATUS_OPTIONS: WordStatus[] = ["new", "learning", "mastered"];
 
 /**
  * Bottom sheet opened by tapping a row in the compact list. It holds what the
@@ -56,6 +59,7 @@ export function WordDetailSheet({
 }) {
   const { t } = useTranslation();
   const { getToken } = useAuth();
+  const statusMutation = useSetStudyStatus();
   const [speaking, setSpeaking] = useState(false);
   const [speakError, setSpeakError] = useState<string | null>(null);
   const [showExplanation, setShowExplanation] = useState(false);
@@ -70,8 +74,9 @@ export function WordDetailSheet({
       setShowExplanation(false);
       setExplanationPending(false);
       setSpeakError(null);
+      statusMutation.reset();
     }
-  }, [open]);
+  }, [open, statusMutation.reset]);
 
   useEffect(() => {
     if (explanationPending && word?.aiExplanation) {
@@ -82,6 +87,7 @@ export function WordDetailSheet({
 
   const isOwn = word !== null && word.userId !== null;
   const mastery = word?.progress ?? null;
+  const currentStatus: WordStatus = mastery?.status ?? "new";
 
   const openExplanation = () => {
     if (!word) return;
@@ -210,6 +216,46 @@ export function WordDetailSheet({
                   )}
                 </div>
               ) : null}
+
+              <div className="space-y-1.5">
+                <p className="text-sm font-medium text-muted-foreground">
+                  {t("words.statusLabel")}
+                </p>
+                <fieldset className="m-0 min-w-0 border-0 p-0">
+                  <legend className="sr-only">{t("words.statusLabel")}</legend>
+                  <div className="flex gap-1 rounded-lg border p-1">
+                    {STATUS_OPTIONS.map((status) => {
+                      const active = currentStatus === status;
+                      return (
+                        <button
+                          key={status}
+                          type="button"
+                          aria-pressed={active}
+                          disabled={statusMutation.isPending}
+                          onClick={() =>
+                            !active &&
+                            statusMutation.mutate({ wordId: word.id, status })
+                          }
+                          className={cn(
+                            "min-h-9 flex-1 rounded-md px-2 text-sm font-medium transition disabled:opacity-60",
+                            active
+                              ? "bg-primary text-primary-foreground"
+                              : "text-muted-foreground hover:bg-accent hover:text-foreground",
+                          )}
+                        >
+                          {t(`words.${status}`)}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </fieldset>
+                {statusMutation.error && (
+                  <p className="text-sm text-destructive">
+                    {(statusMutation.error as ApiError).message ??
+                      t("words.statusError")}
+                  </p>
+                )}
+              </div>
 
               <div className="flex gap-2">
                 <Button
