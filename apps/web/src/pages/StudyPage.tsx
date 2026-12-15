@@ -624,8 +624,8 @@ export default function StudyPage() {
     if (missing) setTab(missing);
   };
 
-  const retryStep = (mode: StudyMode) => {
-    if (busyTab) return;
+  /** Drop one step's result (and its transcript for speaking) so it can be redone. */
+  const clearStepResult = (mode: StudyMode) => {
     setResults((r) => {
       const next = { ...r };
       delete next[mode];
@@ -637,9 +637,26 @@ export default function StudyPage() {
     }
     setPackError(null);
     setCompleteError(null);
+  };
+
+  /** Retry from the summary: afterwards Continue returns there. */
+  const retryStep = (mode: StudyMode) => {
+    if (busyTab) return;
+    clearStepResult(mode);
     setTab(mode);
     setRetryingFromSummary(true);
     setView("exercise");
+  };
+
+  /**
+   * Retry from a step's feedback panel: stay on the step with a fresh
+   * attempt (typed answer kept for editing). `retryingFromSummary` is left
+   * untouched, so Continue still returns to the summary when this retry
+   * itself was started from there.
+   */
+  const retryCurrentStep = () => {
+    if (busyTab) return;
+    clearStepResult(tab);
   };
 
   const completeWord = async () => {
@@ -930,14 +947,6 @@ export default function StudyPage() {
                         {t("study.training.evaluating")}
                       </p>
                     )}
-                    {transcript !== null && transcript.trim() !== "" && (
-                      <p className="max-w-md text-base">
-                        <span className="font-medium">
-                          {t("study.training.heard")}
-                        </span>{" "}
-                        “{transcript}”
-                      </p>
-                    )}
                     {speechError && (
                       <p
                         role="alert"
@@ -961,9 +970,15 @@ export default function StudyPage() {
           {activeResult ? (
             <StudyFeedbackPanel
               result={activeResult}
+              userAnswer={tab === "speaking" ? (transcript ?? "") : undefined}
               correctAnswer={
-                tab === "dictation" && pack ? pack.dictationSentence : undefined
+                tab === "dictation" && pack
+                  ? pack.dictationSentence
+                  : tab === "speaking" && pack
+                    ? pack.speakingSentence
+                    : undefined
               }
+              onRetry={retryCurrentStep}
               onContinue={continueFlow}
             />
           ) : (
