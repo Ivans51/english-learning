@@ -1,3 +1,4 @@
+import { createHmac, randomBytes } from "node:crypto";
 import type {
   AiEvaluation,
   CompleteStudyInput,
@@ -28,6 +29,7 @@ import {
   evaluateStudySpeech,
   generateStudyPack,
 } from "../ai/ai.service";
+import { getActiveProviderConfig } from "../providers/providers.service";
 import type { UserRow } from "../users/users.service";
 import {
   canSee,
@@ -109,10 +111,12 @@ export async function listRandomStudyWords(
   );
 }
 
-// Pack sin persistir en Neon (decisión del usuario): caché en memoria del
-// proceso por palabra+dirección, para no repetir la llamada Mistral si la
-// misma palabra vuelve en la misma sesión del servidor. Se pierde al reiniciar.
-const packCache = new Map<string, StudyPack>();
+// Keep one in-memory pack per account and exercise, tagged with its provider.
+const packCache = new Map<
+  string,
+  { providerRevision: string | null; pack: StudyPack }
+>();
+const providerRevisionKey = randomBytes(32);
 
 /** POST /api/study/:wordId/pack — one Mistral call seeds Tabs 2–4. */
 export async function getStudyPack(
@@ -129,10 +133,26 @@ export async function getStudyPack(
   // Chosen difficulty (Beginner/Intermediate/Hard) overrides the level's
   // guidance in the prompt; keyed separately so packs don't leak across it.
   const difficulty = options?.difficulty;
-  const key = `${wordId}:${dir}:${level}:${difficulty ?? "auto"}`;
+  const provider = await getActiveProviderConfig(user.id);
+  // Bind to the exact configuration used for generation, including changes
+  // within the same timestamp, without retaining the credential in the cache.
+  const providerRevision = provider
+    ? createHmac("sha256", providerRevisionKey)
+        .update(
+          JSON.stringify([
+            provider.id,
+            provider.updatedAt,
+            provider.baseUrl,
+            provider.model,
+            provider.apiKey,
+          ]),
+        )
+        .digest("hex")
+    : null;
+  const key = `${user.id}:${wordId}:${dir}:${level}:${difficulty ?? "auto"}`;
   // `fresh` (Regenerate button) bypasses the cache and replaces the entry.
   const cached = options?.fresh ? undefined : packCache.get(key);
-  if (cached) return cached;
+  if (cached?.providerRevision === providerRevision) return cached.pack;
 
   const pack = await generateStudyPack({
     userId: user.id,
@@ -141,8 +161,9 @@ export async function getStudyPack(
     translation: found.word.translation,
     direction: dir,
     difficulty,
+    provider,
   });
-  packCache.set(key, pack);
+  packCache.set(key, { providerRevision, pack });
   return pack;
 }
 
