@@ -12,8 +12,7 @@ export function useExplainWord() {
 
   return useMutation({
     mutationFn: async (wordId: string) => explainWord(wordId, await getToken()),
-    onSuccess: (word) => {
-      queryClient.setQueryData(["word", word.id], word);
+    onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["words", userId] });
     },
   });
