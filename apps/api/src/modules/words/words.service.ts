@@ -9,6 +9,7 @@ import type {
   ProgressSetInput,
   UpdateWordInput,
   Word,
+  WordExplanation,
   WordsQuery,
   WordsResponse,
 } from "@english-learning/shared";
@@ -26,7 +27,12 @@ import {
   sql,
 } from "drizzle-orm";
 import { getDb } from "../../db";
-import { categories, userWordProgress, words } from "../../db/schema";
+import {
+  categories,
+  personalWordExplanations,
+  userWordProgress,
+  words,
+} from "../../db/schema";
 import { HttpError } from "../../lib/errors";
 import {
   generateWordExplanation,
@@ -49,10 +55,22 @@ export const canSee = (row: WordRow, userId: string) =>
 /** `%` and `_` are LIKE wildcards — escape them so a search stays literal. */
 const escapeLike = (value: string) => value.replace(/[\\%_]/g, "\\$&");
 
+function visibleWordExplanation(
+  row: WordRow,
+  personal?: WordExplanation | null,
+) {
+  // Legacy shared content has no trusted provenance.
+  return (
+    personal ??
+    (row.userId === null ? row.sharedExplanation : row.aiExplanation)
+  );
+}
+
 export function toPublicWord(
   row: WordRow,
   category: CategoryRow | null,
   progress: ProgressRow | null,
+  explanation = visibleWordExplanation(row),
 ): Word {
   return {
     id: row.id,
@@ -84,7 +102,7 @@ export function toPublicWord(
           checksPassed: progress.checksPassed ?? [],
         }
       : null,
-    aiExplanation: row.aiExplanation ?? null,
+    aiExplanation: explanation,
     createdAt: row.createdAt.toISOString(),
   };
 }
@@ -143,7 +161,12 @@ export async function listWords(
     .where(whereClause);
 
   const rows = await db
-    .select({ word: words, category: categories, progress: userWordProgress })
+    .select({
+      word: words,
+      category: categories,
+      progress: userWordProgress,
+      personal: personalWordExplanations.content,
+    })
     .from(words)
     .leftJoin(categories, eq(words.categoryId, categories.id))
     .leftJoin(
@@ -153,6 +176,13 @@ export async function listWords(
         eq(userWordProgress.userId, user.id),
       ),
     )
+    .leftJoin(
+      personalWordExplanations,
+      and(
+        eq(personalWordExplanations.wordId, words.id),
+        eq(personalWordExplanations.userId, user.id),
+      ),
+    )
     .where(whereClause)
     // Newest first. The term tiebreak keeps pagination stable when several
     // words share a created_at timestamp (e.g. bulk inserts).
@@ -160,8 +190,13 @@ export async function listWords(
     .limit(limit)
     .offset((page - 1) * limit);
 
-  const wordsList = rows.map(({ word, category, progress }) =>
-    toPublicWord(word, category, progress ?? null),
+  const wordsList = rows.map(({ word, category, progress, personal }) =>
+    toPublicWord(
+      word,
+      category,
+      progress ?? null,
+      visibleWordExplanation(word, personal),
+    ),
   );
 
   return { words: wordsList, total, page, limit };
@@ -313,10 +348,7 @@ export async function updateWord(
   return toPublicWord(found.word, found.category, progress ?? null);
 }
 
-/**
- * Cache-first explanation: Neon first, Mistral only when `ai_explanation` is
- * still null, then persisted so the next request is a ~20 ms read.
- */
+/** Reuse the caller’s explanation or a trusted shared one before generating. */
 export async function explainWord(
   user: UserRow,
   wordId: string,
@@ -325,7 +357,8 @@ export async function explainWord(
   if (!found || !canSee(found.word, user.id)) {
     throw new HttpError(404, "NOT_FOUND", "Word not found");
   }
-  const [progress] = await getDb()
+  const db = getDb();
+  const [progress] = await db
     .select()
     .from(userWordProgress)
     .where(
@@ -335,10 +368,23 @@ export async function explainWord(
       ),
     );
 
-  if (found.word.aiExplanation)
-    return toPublicWord(found.word, found.category, progress ?? null);
+  const isOfficial = found.word.userId === null;
+  const [personal] = isOfficial
+    ? await db
+        .select({ content: personalWordExplanations.content })
+        .from(personalWordExplanations)
+        .where(
+          and(
+            eq(personalWordExplanations.wordId, wordId),
+            eq(personalWordExplanations.userId, user.id),
+          ),
+        )
+    : [];
+  const cached = visibleWordExplanation(found.word, personal?.content);
+  if (cached)
+    return toPublicWord(found.word, found.category, progress ?? null, cached);
 
-  const explanation = await generateWordExplanation({
+  const { data: explanation, providerSource } = await generateWordExplanation({
     userId: user.id,
     term: found.word.term,
     translation: found.word.translation,
@@ -346,15 +392,27 @@ export async function explainWord(
     level: toLevel(user.englishLevel),
   });
 
-  await getDb()
-    .update(words)
-    .set({ aiExplanation: explanation })
-    .where(eq(words.id, wordId));
+  if (isOfficial && providerSource === "personal") {
+    await db
+      .insert(personalWordExplanations)
+      .values({ userId: user.id, wordId, content: explanation })
+      .onConflictDoNothing();
+  } else {
+    await db
+      .update(words)
+      .set(
+        isOfficial
+          ? { sharedExplanation: explanation }
+          : { aiExplanation: explanation },
+      )
+      .where(eq(words.id, wordId));
+  }
 
   return toPublicWord(
-    { ...found.word, aiExplanation: explanation },
+    found.word,
     found.category,
     progress ?? null,
+    explanation,
   );
 }
 

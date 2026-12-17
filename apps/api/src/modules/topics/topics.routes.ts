@@ -17,9 +17,10 @@ export const routes = new Hono<AuthEnv>();
 const slugSchema = z.string().min(1).max(80);
 
 /** Titles only — no Mistral call on the list. */
-routes.get("/topics", withUser, async (c) =>
-  c.json(await listTopics(c.var.user)),
-);
+routes.get("/topics", withUser, async (c) => {
+  c.header("Cache-Control", "no-store");
+  return c.json(await listTopics(c.var.user));
+});
 
 /**
  * POST /api/topics/generate — the student types the title; Mistral drafts the
@@ -66,6 +67,7 @@ routes.get(
     if (!slugSchema.safeParse(slug).success) {
       return c.json({ error: "Not found", code: "NOT_FOUND" }, 404);
     }
+    c.header("Cache-Control", "no-store");
     return c.json(await getTopicBySlug(c.var.user, slug));
   },
 );

@@ -36,6 +36,7 @@ const wordIdSchema = z.string().uuid();
 /** GET /api/words?category=phrasal-verbs&q=give — global + own words. */
 routes.get("/words", queryValidator(wordsQuerySchema), withUser, async (c) => {
   const result = await listWords(c.var.user, c.req.valid("query"));
+  c.header("Cache-Control", "no-store");
   // Validate response shape
   return c.json(wordsResponseSchema.parse(result));
 });
@@ -111,6 +112,7 @@ routes.post(
     if (!wordIdSchema.safeParse(id).success) {
       return c.json({ error: "Not found", code: "NOT_FOUND" }, 404);
     }
+    c.header("Cache-Control", "no-store");
     return c.json(await explainWord(c.var.user, id));
   },
 );

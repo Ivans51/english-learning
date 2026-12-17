@@ -20,7 +20,7 @@ export function useCheckWord() {
       input: ProgressCheckInput;
     }) => checkWord(wordId, input, await getToken()),
     onSuccess: (word) => {
-      queryClient.setQueryData(["word", word.id], word);
+      queryClient.setQueryData(["word", userId, word.id], word);
       queryClient.invalidateQueries({ queryKey: ["words", userId] });
     },
   });

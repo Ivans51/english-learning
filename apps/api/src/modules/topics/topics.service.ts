@@ -4,9 +4,9 @@ import type {
   Topic,
 } from "@english-learning/shared";
 import { levelSchema } from "@english-learning/shared";
-import { asc, eq } from "drizzle-orm";
+import { and, asc, eq } from "drizzle-orm";
 import { getDb } from "../../db";
-import { topics } from "../../db/schema";
+import { personalTopicExplanations, topics } from "../../db/schema";
 import { HttpError } from "../../lib/errors";
 import { generateTopicDraft, generateTopicExplanation } from "../ai/ai.service";
 import type { UserRow } from "../users/users.service";
@@ -16,14 +16,18 @@ type TopicRow = typeof topics.$inferSelect;
 const toLevel = (value: string): Level =>
   levelSchema.safeParse(value).success ? (value as Level) : "A1";
 
-function toPublicTopic(row: TopicRow, user: UserRow): Topic {
+function toPublicTopic(
+  row: TopicRow,
+  user: UserRow,
+  content = row.sharedExplanation,
+): Topic {
   return {
     id: row.id,
     slug: row.slug,
     title: row.title,
     level: toLevel(row.level),
     summary: row.summary,
-    contentAi: row.contentAi ?? null,
+    contentAi: content,
     createdByUserId: row.createdByUserId,
     canDelete: row.createdByUserId === user.id,
   };
@@ -31,8 +35,20 @@ function toPublicTopic(row: TopicRow, user: UserRow): Topic {
 
 /** Titles only — generation happens when a topic is opened. */
 export async function listTopics(user: UserRow): Promise<Topic[]> {
-  const rows = await getDb().select().from(topics).orderBy(asc(topics.title));
-  return rows.map((row) => toPublicTopic(row, user));
+  const rows = await getDb()
+    .select({ topic: topics, personal: personalTopicExplanations.content })
+    .from(topics)
+    .leftJoin(
+      personalTopicExplanations,
+      and(
+        eq(personalTopicExplanations.topicId, topics.id),
+        eq(personalTopicExplanations.userId, user.id),
+      ),
+    )
+    .orderBy(asc(topics.title));
+  return rows.map(({ topic, personal }) =>
+    toPublicTopic(topic, user, personal ?? undefined),
+  );
 }
 
 /** "Present Perfect vs Past Simple" → "present-perfect-vs-past-simple". */
@@ -113,32 +129,46 @@ export async function deleteTopic(
   return { success: true };
 }
 
-/**
- * Cache-first read (the flow the issue describes):
- * 1. Neon → 2. `content_ai` set → return it, 3. null → generate with Mistral,
- * validate with Zod, save, return. Failures are never written, so the next
- * request simply tries again.
- */
+/** Topics are visible across accounts, including student-created topics. */
 export async function getTopicBySlug(
   user: UserRow,
   slug: string,
 ): Promise<Topic> {
   const db = getDb();
-  const [topic] = await db.select().from(topics).where(eq(topics.slug, slug));
-  if (!topic) throw new HttpError(404, "NOT_FOUND", "Topic not found");
-  if (topic.contentAi) return toPublicTopic(topic, user);
+  const [row] = await db
+    .select({ topic: topics, personal: personalTopicExplanations.content })
+    .from(topics)
+    .leftJoin(
+      personalTopicExplanations,
+      and(
+        eq(personalTopicExplanations.topicId, topics.id),
+        eq(personalTopicExplanations.userId, user.id),
+      ),
+    )
+    .where(eq(topics.slug, slug));
+  if (!row) throw new HttpError(404, "NOT_FOUND", "Topic not found");
+  const { topic, personal } = row;
+  const cached = toPublicTopic(topic, user, personal ?? undefined);
+  if (cached.contentAi) return cached;
 
-  const content = await generateTopicExplanation({
+  const { data: content, providerSource } = await generateTopicExplanation({
     userId: user.id,
     title: topic.title,
     topicLevel: toLevel(topic.level),
     userLevel: toLevel(user.englishLevel),
   });
 
-  await db
-    .update(topics)
-    .set({ contentAi: content })
-    .where(eq(topics.id, topic.id));
+  if (providerSource === "personal") {
+    await db
+      .insert(personalTopicExplanations)
+      .values({ userId: user.id, topicId: topic.id, content })
+      .onConflictDoNothing();
+  } else {
+    await db
+      .update(topics)
+      .set({ sharedExplanation: content })
+      .where(eq(topics.id, topic.id));
+  }
 
-  return toPublicTopic({ ...topic, contentAi: content }, user);
+  return toPublicTopic(topic, user, content);
 }

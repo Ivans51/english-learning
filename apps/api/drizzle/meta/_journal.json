@@ -43,6 +43,13 @@
       "when": 1796324133989,
       "tag": "0005_black_tenebrous",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797549472715,
+      "tag": "0006_dizzy_black_cat",
+      "breakpoints": true
     }
   ]
 }
