@@ -115,7 +115,7 @@ export async function generateTopicExplanation(input: {
   title: string;
   topicLevel: Level;
   userLevel: Level;
-}): Promise<TopicContent> {
+}): Promise<{ content: TopicContent; source: "server" | "user" }> {
   const provider = await getActiveProviderConfig(input.userId);
   const { data, tokens } = await completeJson({
     system: topicSystemPrompt(input.userLevel),
@@ -125,7 +125,7 @@ export async function generateTopicExplanation(input: {
   });
 
   await recordUsage(input.userId, "topic", tokens, provider?.model);
-  return data;
+  return { content: data, source: provider ? "user" : "server" };
 }
 
 /**

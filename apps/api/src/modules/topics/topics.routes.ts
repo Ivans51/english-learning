@@ -51,8 +51,8 @@ routes.delete("/topics/:slug", withUser, async (c) => {
 });
 
 /**
- * GET /api/topics/:slug — generates and persists the explanation the first
- * time it is requested, then serves it from Neon.
+ * GET /api/topics/:slug — serves the shared cache or generates an explanation.
+ * A custom provider's explanation is returned only to the requesting user.
  */
 routes.get(
   "/topics/:slug",
@@ -66,6 +66,7 @@ routes.get(
     if (!slugSchema.safeParse(slug).success) {
       return c.json({ error: "Not found", code: "NOT_FOUND" }, 404);
     }
+    c.header("Cache-Control", "private, no-store");
     return c.json(await getTopicBySlug(c.var.user, slug));
   },
 );

@@ -114,10 +114,8 @@ export async function deleteTopic(
 }
 
 /**
- * Cache-first read (the flow the issue describes):
- * 1. Neon → 2. `content_ai` set → return it, 3. null → generate with Mistral,
- * validate with Zod, save, return. Failures are never written, so the next
- * request simply tries again.
+ * Serve cached content first. On a miss, only the server's provider can
+ * populate the shared cache. A user's provider can answer only their request.
  */
 export async function getTopicBySlug(
   user: UserRow,
@@ -128,17 +126,19 @@ export async function getTopicBySlug(
   if (!topic) throw new HttpError(404, "NOT_FOUND", "Topic not found");
   if (topic.contentAi) return toPublicTopic(topic, user);
 
-  const content = await generateTopicExplanation({
+  const { content, source } = await generateTopicExplanation({
     userId: user.id,
     title: topic.title,
     topicLevel: toLevel(topic.level),
     userLevel: toLevel(user.englishLevel),
   });
 
-  await db
-    .update(topics)
-    .set({ contentAi: content })
-    .where(eq(topics.id, topic.id));
+  if (source === "server") {
+    await db
+      .update(topics)
+      .set({ contentAi: content })
+      .where(eq(topics.id, topic.id));
+  }
 
   return toPublicTopic({ ...topic, contentAi: content }, user);
 }
