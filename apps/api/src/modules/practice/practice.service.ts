@@ -17,9 +17,9 @@ export function compareSentences(
   actual: string,
 ): CheckResult {
   const expectedWords = clean(expected).split(" ").filter(Boolean);
-  const actualWords = clean(actual).split(" ").filter(Boolean);
+  const actualWords = new Set(clean(actual).split(" ").filter(Boolean));
 
-  const missedWords = expectedWords.filter((w) => !actualWords.includes(w));
+  const missedWords = expectedWords.filter((w) => !actualWords.has(w));
   const matchedCount = expectedWords.length - missedWords.length;
   const score = Math.round(
     (matchedCount / Math.max(expectedWords.length, 1)) * 100,
