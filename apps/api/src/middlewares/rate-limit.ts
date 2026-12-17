@@ -1,4 +1,7 @@
-import type { MiddlewareHandler } from "hono";
+import { isIP } from "node:net";
+import type { HttpBindings } from "@hono/node-server";
+import type { Context, MiddlewareHandler } from "hono";
+import { env } from "../config/env";
 
 interface Bucket {
   count: number;
@@ -10,6 +13,7 @@ interface RateLimitOptions {
   windowMs?: number;
   /** Max requests per window. Defaults to RATE_LIMIT_MAX env (60). 0 disables. */
   max?: number;
+  perAccount?: boolean;
 }
 
 function resolveNumber(
@@ -20,6 +24,32 @@ function resolveNumber(
   const n = Number(value);
   if (!Number.isFinite(n)) return fallback;
   return Math.max(min, Math.trunc(n));
+}
+
+function clientAddress(c: Context): string {
+  const incoming = (c.env as Partial<HttpBindings> | undefined)?.incoming;
+  if (incoming) return incoming.socket.remoteAddress ?? "unknown";
+
+  // Only deployed Vercel Functions receive the platform-owned header.
+  if (
+    process.env.VERCEL === "1" &&
+    (process.env.VERCEL_ENV === "production" ||
+      process.env.VERCEL_ENV === "preview")
+  ) {
+    const ip = c.req.header("x-vercel-forwarded-for");
+    if (ip && isIP(ip)) return ip;
+  }
+
+  return "unknown";
+}
+
+/** Create an AI limiter with the existing address cap and a verified account cap. */
+export function aiRateLimit(): MiddlewareHandler {
+  return rateLimit({
+    windowMs: env.AI_RATE_LIMIT_WINDOW_MS,
+    max: env.AI_RATE_LIMIT_MAX,
+    perAccount: true,
+  });
 }
 
 /**
@@ -57,19 +87,34 @@ export function rateLimit(options: RateLimitOptions = {}): MiddlewareHandler {
 
   const buckets = new Map<string, Bucket>();
 
-  return async (c, next) => {
-    const ip =
-      c.req.header("x-forwarded-for")?.split(",")[0]?.trim() ||
-      c.req.header("x-real-ip") ||
-      "unknown";
-
-    const now = Date.now();
-    let bucket = buckets.get(ip);
+  function take(key: string, now: number): Bucket {
+    let bucket = buckets.get(key);
     if (!bucket || now >= bucket.resetAt) {
       bucket = { count: 0, resetAt: now + windowMs };
-      buckets.set(ip, bucket);
+      buckets.set(key, bucket);
     }
     bucket.count += 1;
+    return bucket;
+  }
+
+  return async (c, next) => {
+    const now = Date.now();
+    let bucket = take(`ip:${clientAddress(c)}`, now);
+    // requireAuth sets this from Clerk before the mounted AI routes run.
+    const accountId: string | undefined = options.perAccount
+      ? c.get("clerkUserId")
+      : undefined;
+
+    if (accountId && bucket.count <= max) {
+      const accountBucket = take(`account:${accountId}`, now);
+      if (
+        accountBucket.count > bucket.count ||
+        (accountBucket.count === bucket.count &&
+          accountBucket.resetAt > bucket.resetAt)
+      ) {
+        bucket = accountBucket;
+      }
+    }
 
     c.header("X-RateLimit-Limit", String(max));
     c.header("X-RateLimit-Remaining", String(Math.max(0, max - bucket.count)));
