@@ -227,7 +227,12 @@ async function main() {
   }
 
   // 5. cache-first explanation
-  const explained = all.words.find((w) => w.aiExplanation);
+  const curated = await listWords(user, {
+    category: "phrasal-verbs",
+    q: "give up",
+    scope: "official",
+  });
+  const explained = curated.words.find((w) => w.aiExplanation);
   check("seed already has an explained word", Boolean(explained));
   // biome-ignore lint/style/noNonNullAssertion: explained is guaranteed by the preceding check
   const cached = await explainWord(user, explained!.id);

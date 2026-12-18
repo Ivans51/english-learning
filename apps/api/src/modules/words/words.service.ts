@@ -9,6 +9,7 @@ import type {
   ProgressSetInput,
   UpdateWordInput,
   Word,
+  WordExplanation,
   WordsQuery,
   WordsResponse,
 } from "@english-learning/shared";
@@ -26,7 +27,12 @@ import {
   sql,
 } from "drizzle-orm";
 import { getDb } from "../../db";
-import { categories, userWordProgress, words } from "../../db/schema";
+import {
+  categories,
+  userWordExplanations,
+  userWordProgress,
+  words,
+} from "../../db/schema";
 import { HttpError } from "../../lib/errors";
 import {
   generateWordExplanation,
@@ -53,6 +59,7 @@ export function toPublicWord(
   row: WordRow,
   category: CategoryRow | null,
   progress: ProgressRow | null,
+  personalExplanation: WordExplanation | null = null,
 ): Word {
   return {
     id: row.id,
@@ -84,7 +91,7 @@ export function toPublicWord(
           checksPassed: progress.checksPassed ?? [],
         }
       : null,
-    aiExplanation: row.aiExplanation ?? null,
+    aiExplanation: row.aiExplanation ?? personalExplanation,
     createdAt: row.createdAt.toISOString(),
   };
 }
@@ -143,7 +150,12 @@ export async function listWords(
     .where(whereClause);
 
   const rows = await db
-    .select({ word: words, category: categories, progress: userWordProgress })
+    .select({
+      word: words,
+      category: categories,
+      progress: userWordProgress,
+      personalExplanation: userWordExplanations.explanation,
+    })
     .from(words)
     .leftJoin(categories, eq(words.categoryId, categories.id))
     .leftJoin(
@@ -153,6 +165,13 @@ export async function listWords(
         eq(userWordProgress.userId, user.id),
       ),
     )
+    .leftJoin(
+      userWordExplanations,
+      and(
+        eq(userWordExplanations.wordId, words.id),
+        eq(userWordExplanations.userId, user.id),
+      ),
+    )
     .where(whereClause)
     // Newest first. The term tiebreak keeps pagination stable when several
     // words share a created_at timestamp (e.g. bulk inserts).
@@ -160,8 +179,9 @@ export async function listWords(
     .limit(limit)
     .offset((page - 1) * limit);
 
-  const wordsList = rows.map(({ word, category, progress }) =>
-    toPublicWord(word, category, progress ?? null),
+  const wordsList = rows.map(
+    ({ word, category, progress, personalExplanation }) =>
+      toPublicWord(word, category, progress, personalExplanation),
   );
 
   return { words: wordsList, total, page, limit };
@@ -314,8 +334,8 @@ export async function updateWord(
 }
 
 /**
- * Cache-first explanation: Neon first, Mistral only when `ai_explanation` is
- * still null, then persisted so the next request is a ~20 ms read.
+ * Serve curated or previously generated explanations without calling AI.
+ * Student requests may generate an explanation but cannot publish to the catalog.
  */
 export async function explainWord(
   user: UserRow,
@@ -325,7 +345,8 @@ export async function explainWord(
   if (!found || !canSee(found.word, user.id)) {
     throw new HttpError(404, "NOT_FOUND", "Word not found");
   }
-  const [progress] = await getDb()
+  const db = getDb();
+  const [progress] = await db
     .select()
     .from(userWordProgress)
     .where(
@@ -338,6 +359,26 @@ export async function explainWord(
   if (found.word.aiExplanation)
     return toPublicWord(found.word, found.category, progress ?? null);
 
+  const isOfficial = found.word.userId === null;
+  if (isOfficial) {
+    const [cached] = await db
+      .select({ explanation: userWordExplanations.explanation })
+      .from(userWordExplanations)
+      .where(
+        and(
+          eq(userWordExplanations.userId, user.id),
+          eq(userWordExplanations.wordId, wordId),
+        ),
+      );
+    if (cached)
+      return toPublicWord(
+        found.word,
+        found.category,
+        progress ?? null,
+        cached.explanation,
+      );
+  }
+
   const explanation = await generateWordExplanation({
     userId: user.id,
     term: found.word.term,
@@ -346,10 +387,17 @@ export async function explainWord(
     level: toLevel(user.englishLevel),
   });
 
-  await getDb()
-    .update(words)
-    .set({ aiExplanation: explanation })
-    .where(eq(words.id, wordId));
+  if (isOfficial) {
+    await db
+      .insert(userWordExplanations)
+      .values({ userId: user.id, wordId, explanation })
+      .onConflictDoNothing();
+  } else {
+    await db
+      .update(words)
+      .set({ aiExplanation: explanation })
+      .where(and(eq(words.id, wordId), eq(words.userId, user.id)));
+  }
 
   return toPublicWord(
     { ...found.word, aiExplanation: explanation },

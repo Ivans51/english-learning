@@ -9,6 +9,7 @@ import {
   integer,
   jsonb,
   pgTable,
+  primaryKey,
   text,
   timestamp,
   uniqueIndex,
@@ -60,7 +61,7 @@ export const words = pgTable(
     level: text("level"),
     /** Curated display order within the catalog. */
     sortOrder: integer("sort_order").notNull().default(0),
-    /** Mistral's explanation, generated once and then served from Neon. */
+    /** Curated for official words; generated for the owner's private words. */
     aiExplanation: jsonb("ai_explanation").$type<WordExplanation | null>(),
     createdAt: timestamp("created_at").defaultNow().notNull(),
   },
@@ -69,6 +70,21 @@ export const words = pgTable(
       .on(table.categoryId, table.term)
       .where(sql`${table.userId} IS NULL`),
   ],
+);
+
+// Generated explanations for official words are visible only to the requester.
+export const userWordExplanations = pgTable(
+  "user_word_explanations",
+  {
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    wordId: uuid("word_id")
+      .notNull()
+      .references(() => words.id, { onDelete: "cascade" }),
+    explanation: jsonb("explanation").$type<WordExplanation>().notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.userId, table.wordId] })],
 );
 
 // ─── Per-student word state ──────────────────────────────────────────────────
