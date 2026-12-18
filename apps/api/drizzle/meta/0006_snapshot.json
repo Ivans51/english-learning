@@ -1,5 +1,5 @@
 {
-  "id": "89278622-f6ce-4f38-9952-6113b10b0674",
+  "id": "046e549c-b9cd-4b71-9751-0629a304c4fc",
   "prevId": "a443c8c5-7087-44f1-8a52-4367713ecec3",
   "version": "7",
   "dialect": "postgresql",
@@ -213,138 +213,6 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.personal_topic_explanations": {
-      "name": "personal_topic_explanations",
-      "schema": "",
-      "columns": {
-        "user_id": {
-          "name": "user_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "topic_id": {
-          "name": "topic_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "content": {
-          "name": "content",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "personal_topic_explanations_user_id_users_id_fk": {
-          "name": "personal_topic_explanations_user_id_users_id_fk",
-          "tableFrom": "personal_topic_explanations",
-          "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "personal_topic_explanations_topic_id_topics_id_fk": {
-          "name": "personal_topic_explanations_topic_id_topics_id_fk",
-          "tableFrom": "personal_topic_explanations",
-          "tableTo": "topics",
-          "columnsFrom": [
-            "topic_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "personal_topic_explanations_topic_id_user_id_pk": {
-          "name": "personal_topic_explanations_topic_id_user_id_pk",
-          "columns": [
-            "topic_id",
-            "user_id"
-          ]
-        }
-      },
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.personal_word_explanations": {
-      "name": "personal_word_explanations",
-      "schema": "",
-      "columns": {
-        "user_id": {
-          "name": "user_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "word_id": {
-          "name": "word_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "content": {
-          "name": "content",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "personal_word_explanations_user_id_users_id_fk": {
-          "name": "personal_word_explanations_user_id_users_id_fk",
-          "tableFrom": "personal_word_explanations",
-          "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "personal_word_explanations_word_id_words_id_fk": {
-          "name": "personal_word_explanations_word_id_words_id_fk",
-          "tableFrom": "personal_word_explanations",
-          "tableTo": "words",
-          "columnsFrom": [
-            "word_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "personal_word_explanations_word_id_user_id_pk": {
-          "name": "personal_word_explanations_word_id_user_id_pk",
-          "columns": [
-            "word_id",
-            "user_id"
-          ]
-        }
-      },
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
     "public.topics": {
       "name": "topics",
       "schema": "",
@@ -387,12 +255,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "shared_explanation": {
-          "name": "shared_explanation",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": false
-        },
         "created_by_user_id": {
           "name": "created_by_user_id",
           "type": "uuid",
@@ -426,6 +288,72 @@
           ]
         }
       },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.user_word_explanations": {
+      "name": "user_word_explanations",
+      "schema": "",
+      "columns": {
+        "user_id": {
+          "name": "user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "word_id": {
+          "name": "word_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "explanation": {
+          "name": "explanation",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "user_word_explanations_user_id_users_id_fk": {
+          "name": "user_word_explanations_user_id_users_id_fk",
+          "tableFrom": "user_word_explanations",
+          "tableTo": "users",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "user_word_explanations_word_id_words_id_fk": {
+          "name": "user_word_explanations_word_id_words_id_fk",
+          "tableFrom": "user_word_explanations",
+          "tableTo": "words",
+          "columnsFrom": [
+            "word_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "user_word_explanations_user_id_word_id_pk": {
+          "name": "user_word_explanations_user_id_word_id_pk",
+          "columns": [
+            "user_id",
+            "word_id"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},
       "isRLSEnabled": false
@@ -697,12 +625,6 @@
         },
         "ai_explanation": {
           "name": "ai_explanation",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "shared_explanation": {
-          "name": "shared_explanation",
           "type": "jsonb",
           "primaryKey": false,
           "notNull": false

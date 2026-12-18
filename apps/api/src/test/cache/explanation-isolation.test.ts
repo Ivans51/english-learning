@@ -7,6 +7,7 @@ import {
   aiUsageLogs,
   topics,
   users,
+  userWordProgress,
   words,
 } from "../../db/schema";
 import type { CompleteJsonInput } from "../../lib/mistral";
@@ -14,7 +15,12 @@ import {
   getTopicBySlug,
   listTopics,
 } from "../../modules/topics/topics.service";
-import { explainWord, listWords } from "../../modules/words/words.service";
+import {
+  explainWord,
+  listWords,
+  recordCheck,
+  setProgress,
+} from "../../modules/words/words.service";
 
 const wordContent = (definition: string) => ({
   definition,
@@ -114,6 +120,22 @@ describeDb("explanation cache isolation", () => {
       expect((await listedWord(reader))?.definition).toBe("Server explanation");
       expect((await listedTopic(reader))?.summary).toBe("Server explanation");
 
+      expect(
+        (
+          await recordCheck(owner, officialWord.id, {
+            check: "meaning",
+            passed: true,
+          })
+        ).aiExplanation?.definition,
+      ).toBe("Personal explanation");
+      expect(
+        (
+          await setProgress(other, officialWord.id, {
+            checks: ["meaning"],
+          })
+        ).aiExplanation?.definition,
+      ).toBe("Server explanation");
+
       await db.delete(aiProviders).where(eq(aiProviders.userId, owner.id));
       expect(
         (await explainWord(owner, officialWord.id)).aiExplanation?.definition,
@@ -122,10 +144,13 @@ describeDb("explanation cache isolation", () => {
         "Personal explanation",
       );
     } finally {
+      await db
+        .delete(userWordProgress)
+        .where(inArray(userWordProgress.userId, userIds));
       await db.delete(topics).where(eq(topics.slug, slug));
       await db.delete(words).where(eq(words.term, term));
       await db.delete(aiUsageLogs).where(inArray(aiUsageLogs.userId, userIds));
       await db.delete(users).where(inArray(users.id, userIds));
     }
-  });
+  }, 20_000);
 });

@@ -27,7 +27,10 @@ import {
   MISTRAL_MODEL,
 } from "../../lib/mistral";
 import { captureException } from "../../lib/sentry";
-import { getActiveProviderConfig } from "../providers/providers.service";
+import {
+  type ActiveProviderConfig,
+  getActiveProviderConfig,
+} from "../providers/providers.service";
 import {
   chatSystemPrompt,
   completeWordSystemPrompt,
@@ -342,8 +345,9 @@ export async function generateStudyPack(input: {
   translation?: string | null;
   direction: TranslationDirection;
   difficulty?: StudyDifficulty;
+  provider: ActiveProviderConfig | null;
 }): Promise<StudyPack> {
-  const provider = await getActiveProviderConfig(input.userId);
+  const { provider } = input;
   const { data, tokens } = await completeJson({
     system: studyPackSystemPrompt(
       input.level,

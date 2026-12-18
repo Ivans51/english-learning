@@ -16,19 +16,32 @@ export const aiProviderSchema = z.object({
   updatedAt: z.string(),
 });
 
-/** A base URL like `https://api.openai.com/v1` (trailing slash optional). */
+/** Parse an HTTP(S) base URL before appending the completion path. */
+export function parseAiProviderBaseUrl(value: string): URL | null {
+  try {
+    const url = new URL(value);
+    if (
+      (url.protocol !== "https:" && url.protocol !== "http:") ||
+      url.username ||
+      url.password ||
+      /[?#]/.test(url.href)
+    ) {
+      return null;
+    }
+    return url;
+  } catch {
+    return null;
+  }
+}
+
 const baseUrlSchema = z
   .string()
   .trim()
   .min(1, "Base URL is required")
-  .refine((value) => {
-    try {
-      new URL(value);
-      return true;
-    } catch {
-      return false;
-    }
-  }, "Enter a valid URL, e.g. https://api.openai.com/v1");
+  .refine(
+    (value) => parseAiProviderBaseUrl(value) !== null,
+    "Enter an HTTP(S) base URL without credentials, query, or fragment",
+  );
 
 /** POST /api/providers — add a new provider. */
 export const createAiProviderSchema = z.object({
