@@ -63,11 +63,23 @@ describe("provider destination policy", () => {
     expect(requests).toEqual([]);
   });
 
+  it("rejects plaintext HTTP to non-private origins before connecting", async () => {
+    await expect(
+      postProviderCompletion(
+        `http://provider.example:${port}`,
+        "test-key",
+        "{}",
+      ),
+    ).rejects.toThrow("must use HTTPS");
+    expect(lookup).not.toHaveBeenCalled();
+    expect(requests).toEqual([]);
+  });
+
   it("rejects a non-public DNS answer even if that IP is approved as a literal", async () => {
     env.AI_PROVIDER_PRIVATE_ORIGINS = origin;
     await expect(
       postProviderCompletion(
-        `http://provider.example:${port}`,
+        `https://provider.example:${port}`,
         "test-key",
         "{}",
       ),

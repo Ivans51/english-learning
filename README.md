@@ -102,10 +102,12 @@ own `MISTRAL_API_KEY`.
 
 <!-- coderabbit-ai-generated-section:v1:f6425e3bb48ef077f857e36613b7606201f15d349dd9d8571ca0183977a2184a -->
 
-- Public HTTP(S) endpoints that speak the OpenAI Chat Completions API work (OpenAI,
-  OpenRouter, Groq, and others). The base URL can include a path prefix such as
-  `/v1`, but cannot include credentials, a query, or a fragment. Use the final
-  URL for the provider; the API does not follow redirects.
+- Public HTTPS endpoints that speak the OpenAI Chat Completions API work (OpenAI,
+  OpenRouter, Groq, and others). Plaintext HTTP is rejected for non-private
+  origins because provider API keys are sent in the `Authorization` header. The
+  base URL can include a path prefix such as `/v1`, but cannot include
+  credentials, a query, or a fragment. Use the final URL for the provider; the
+  API does not follow redirects.
 - For private endpoints such as Ollama or LM Studio, set
   `AI_PROVIDER_PRIVATE_ORIGINS` on the API server to a comma-separated list of
   exact origins with literal IP addresses (for example,

@@ -67,13 +67,21 @@ export async function postProviderCompletion(
   const url = parseAiProviderBaseUrl(baseUrl);
   if (!url) throw new Error("Invalid AI provider base URL");
 
+  const approvedPrivateOrigin =
+    env.AI_PROVIDER_PRIVATE_ORIGINS?.split(",").some(
+      (origin) => origin.trim() === url.origin,
+    ) ?? false;
+
   // IP literals bypass socket DNS lookup and must be checked separately.
   const host = url.hostname.replace(/^\[|\]$/g, "");
-  if (isIP(host) && !isPublic(host)) {
-    const approved = env.AI_PROVIDER_PRIVATE_ORIGINS?.split(",").some(
-      (origin) => origin.trim() === url.origin,
-    );
-    if (!approved) throw new Error("AI provider address is not allowed");
+  if (isIP(host) && !isPublic(host) && !approvedPrivateOrigin) {
+    throw new Error("AI provider address is not allowed");
+  }
+
+  // Never send the API key over plaintext HTTP to a remote host. HTTP is only
+  // allowed for explicitly approved local/private development origins.
+  if (url.protocol === "http:" && !approvedPrivateOrigin) {
+    throw new Error("AI provider base URL must use HTTPS");
   }
 
   url.pathname = `${url.pathname.replace(/\/+$/, "")}/chat/completions`;

@@ -29,8 +29,11 @@ describeDb("generated official word explanations", () => {
     };
     const generate = vi
       .spyOn(aiService, "generateWordExplanation")
-      .mockResolvedValueOnce(explanation)
-      .mockResolvedValueOnce(otherExplanation);
+      .mockResolvedValueOnce({ data: explanation, providerSource: "personal" })
+      .mockResolvedValueOnce({
+        data: otherExplanation,
+        providerSource: "personal",
+      });
 
     try {
       const [word] = await db.insert(words).values({ term }).returning();
