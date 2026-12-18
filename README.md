@@ -101,7 +101,8 @@ own `MISTRAL_API_KEY`.
 - Any endpoint that speaks the OpenAI Chat Completions API works (OpenAI,
   OpenRouter, Groq, a local Ollama/LM Studio server, …).
 - The per-user daily AI quota (`AI_DAILY_LIMIT` / `AI_CHAT_DAILY_LIMIT`) has
-  been removed — AI calls are limited only by the per-IP AI rate limit.
+  been removed. AI routes enforce the configured short-window cap per IP and
+  per authenticated Clerk account.
 
 ## Scripts
 
@@ -169,4 +170,9 @@ english-learning/
 ## Deployment
 
 - Web: Vercel static build (`pnpm --filter @english-learning/web build`), output `apps/web/dist`.
-- API: Vercel serverless (Hono + `@hono/node-server`), build via `apps/api`.
+- API: Vercel serverless (Hono), build via `apps/api`. Keep Vercel's System
+  Environment Variables exposed so the limiter can recognize deployed Vercel
+  Functions and use their `X-Vercel-Forwarded-For` address.
+- The direct Node server uses the socket peer's address. If started behind
+  another proxy, callers share the proxy's IP bucket. Without a trusted address,
+  requests share an unknown-address bucket.
