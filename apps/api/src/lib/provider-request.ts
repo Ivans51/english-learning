@@ -1,5 +1,5 @@
 import { lookup } from "node:dns";
-import { request as httpRequest } from "node:http";
+import { request as httpRequest, type IncomingMessage } from "node:http";
 import { request as httpsRequest } from "node:https";
 import { BlockList, isIP, type LookupFunction } from "node:net";
 import { parseAiProviderBaseUrl } from "@english-learning/shared";
@@ -59,6 +59,81 @@ const lookupPublic: LookupFunction = (host, options, callback) => {
   });
 };
 
+// Allow room for structured lessons and provider metadata while bounding each call.
+const PROVIDER_RESPONSE_MAX_BYTES = 1024 * 1024;
+const PROVIDER_ERROR_PREVIEW_MAX_BYTES = 1200;
+const PROVIDER_TIMEOUT_MS = 60_000;
+
+function readBoundedBody(
+  res: IncomingMessage,
+  maxBytes: number,
+  truncate = false,
+): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const chunks: Buffer[] = [];
+    let total = 0;
+    let settled = false;
+
+    const cleanup = () => {
+      res.off("data", onData);
+      res.off("end", onEnd);
+      res.off("error", onError);
+      res.off("aborted", onAborted);
+      res.off("close", onClose);
+    };
+    const finish = () => {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      resolve(Buffer.concat(chunks).toString("utf8"));
+    };
+    const fail = (error: Error) => {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      res.destroy();
+      reject(error);
+    };
+    const stopAtLimit = () => {
+      settled = true;
+      cleanup();
+      // Do not wait for the upstream to acknowledge cancellation.
+      res.destroy();
+      resolve(Buffer.concat(chunks).toString("utf8"));
+    };
+    const onData = (chunk: Buffer | string) => {
+      const buffer = typeof chunk === "string" ? Buffer.from(chunk) : chunk;
+      const remaining = maxBytes - total;
+      if (buffer.length > remaining) {
+        if (!truncate) {
+          fail(new Error("AI provider response too large"));
+          return;
+        }
+        if (remaining > 0) chunks.push(buffer.subarray(0, remaining));
+        stopAtLimit();
+        return;
+      }
+      chunks.push(buffer);
+      total += buffer.length;
+      if (truncate && total >= maxBytes) stopAtLimit();
+    };
+    const onEnd = () => finish();
+    const onError = (error: Error) => fail(error);
+    const onAborted = () => fail(new Error("AI provider response aborted"));
+    const onClose = () => {
+      if (!settled && !res.complete) {
+        fail(new Error("AI provider response aborted"));
+      }
+    };
+
+    res.on("data", onData);
+    res.once("end", onEnd);
+    res.once("error", onError);
+    res.once("aborted", onAborted);
+    res.once("close", onClose);
+  });
+}
+
 export async function postProviderCompletion(
   baseUrl: string,
   apiKey: string,
@@ -94,7 +169,7 @@ export async function postProviderCompletion(
         agent: false,
         lookup: lookupPublic,
         method: "POST",
-        signal: AbortSignal.timeout(60_000),
+        signal: AbortSignal.timeout(PROVIDER_TIMEOUT_MS),
         headers: {
           "Content-Type": "application/json",
           "Content-Length": Buffer.byteLength(body),
@@ -104,15 +179,18 @@ export async function postProviderCompletion(
       async (res) => {
         try {
           const status = res.statusCode ?? 0;
-          // Native requests do not follow redirects. Only read successful bodies.
+          // Native requests do not follow redirects. Error bodies only supply
+          // a bounded diagnostic preview; success bodies are strictly capped.
           if (status < 200 || status >= 300) {
-            res.destroy();
-            resolve({ status, text: "" });
+            const preview = await readBoundedBody(
+              res,
+              PROVIDER_ERROR_PREVIEW_MAX_BYTES,
+              true,
+            ).catch(() => "");
+            resolve({ status, text: preview });
             return;
           }
-          res.setEncoding("utf8");
-          let text = "";
-          for await (const chunk of res) text += chunk;
+          const text = await readBoundedBody(res, PROVIDER_RESPONSE_MAX_BYTES);
           resolve({ status, text });
         } catch (error) {
           reject(error);

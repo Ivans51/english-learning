@@ -146,17 +146,34 @@ async function callOpenAICompatible(
   }
 
   if (response.status < 200 || response.status >= 300) {
+    const preview = response.text.slice(0, 300);
     captureException(new Error(`AI provider responded ${response.status}`), {
       stage: "provider.http",
       status: response.status,
+      preview,
     });
+    console.error(
+      "ai provider responded with error:",
+      response.status,
+      preview,
+    );
     throw aiFailedError(`AI provider request failed (${response.status})`);
   }
 
-  const json = JSON.parse(response.text) as {
+  let json: {
     choices?: Array<{ message?: { content?: unknown } }>;
     usage?: { total_tokens?: number };
   };
+  try {
+    json = JSON.parse(response.text) as typeof json;
+  } catch (err) {
+    captureException(err, { stage: "provider.json", model: provider.model });
+    console.error(
+      "ai provider response was not JSON:",
+      response.text.slice(0, 300),
+    );
+    throw aiFailedError("AI provider returned invalid JSON");
+  }
   const content = json.choices?.[0]?.message?.content;
   return {
     content: typeof content === "string" ? content : undefined,
