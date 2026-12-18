@@ -13,6 +13,8 @@ export type AiProviderRow = typeof aiProviders.$inferSelect;
 
 /** Config the AI layer needs to actually call the provider (includes the key). */
 export interface ActiveProviderConfig {
+  id: string;
+  updatedAt: Date;
   baseUrl: string;
   apiKey: string;
   model: string;
@@ -60,6 +62,8 @@ export async function getActiveProviderConfig(
     .limit(1);
   if (!row) return null;
   return {
+    id: row.id,
+    updatedAt: row.updatedAt,
     baseUrl: normalizeBaseUrl(row.baseUrl),
     apiKey: decryptSecret(row.apiKey),
     model: row.model,

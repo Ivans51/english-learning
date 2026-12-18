@@ -5,12 +5,11 @@ import {
   translateResponseSchema,
 } from "@english-learning/shared";
 import { Hono } from "hono";
-import { env } from "../../config/env";
 import { getDb } from "../../db";
 import { categories } from "../../db/schema";
 import { jsonValidator } from "../../lib/validate";
 import { type AuthEnv, withUser } from "../../middlewares/auth.middleware";
-import { rateLimit } from "../../middlewares/rate-limit";
+import { aiRateLimit } from "../../middlewares/rate-limit";
 import { translateText } from "../ai/ai.service";
 
 export const routes = new Hono<AuthEnv>();
@@ -18,10 +17,7 @@ export const routes = new Hono<AuthEnv>();
 /** POST /api/translate — AI translation (en/es), see `translateText`. */
 routes.post(
   "/translate",
-  rateLimit({
-    windowMs: env.AI_RATE_LIMIT_WINDOW_MS,
-    max: env.AI_RATE_LIMIT_MAX,
-  }),
+  aiRateLimit(),
   jsonValidator(translateRequestSchema),
   withUser,
   async (c) => {

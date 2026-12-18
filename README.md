@@ -98,10 +98,28 @@ own `MISTRAL_API_KEY`.
   (`AI_PROVIDER_ENCRYPTION_KEY`), and **never** returned to the client (the API
   only exposes `hasApiKey`). Without the encryption key configured, adding a
   provider returns `503 ENCRYPTION_NOT_CONFIGURED`.
-- Any endpoint that speaks the OpenAI Chat Completions API works (OpenAI,
-  OpenRouter, Groq, a local Ollama/LM Studio server, …).
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:f6425e3bb48ef077f857e36613b7606201f15d349dd9d8571ca0183977a2184a -->
+
+- Public HTTPS endpoints that speak the OpenAI Chat Completions API work (OpenAI,
+  OpenRouter, Groq, and others). Plaintext HTTP is rejected for non-private
+  origins because provider API keys are sent in the `Authorization` header. The
+  base URL can include a path prefix such as `/v1`, but cannot include
+  credentials, a query, or a fragment. Use the final URL for the provider; the
+  API does not follow redirects.
+- For private endpoints such as Ollama or LM Studio, set
+  `AI_PROVIDER_PRIVATE_ORIGINS` on the API server to a comma-separated list of
+  exact origins with literal IP addresses (for example,
+  `http://127.0.0.1:11434`, with no trailing slash). Use that IP in the provider
+  base URL, such as `http://127.0.0.1:11434/v1`. The address must be reachable
+  from the API server. Approve only dedicated model servers: every signed-in
+  user can configure a provider on an approved origin.
+
+<!-- /coderabbit-ai-generated:v1 -->
 - The per-user daily AI quota (`AI_DAILY_LIMIT` / `AI_CHAT_DAILY_LIMIT`) has
-  been removed — AI calls are limited only by the per-IP AI rate limit.
+  been removed. AI routes enforce the configured short-window cap per IP and
+  per authenticated Clerk account.
 
 ## Scripts
 
@@ -169,4 +187,9 @@ english-learning/
 ## Deployment
 
 - Web: Vercel static build (`pnpm --filter @english-learning/web build`), output `apps/web/dist`.
-- API: Vercel serverless (Hono + `@hono/node-server`), build via `apps/api`.
+- API: Vercel serverless (Hono), build via `apps/api`. Keep Vercel's System
+  Environment Variables exposed so the limiter can recognize deployed Vercel
+  Functions and use their `X-Vercel-Forwarded-For` address.
+- The direct Node server uses the socket peer's address. If started behind
+  another proxy, callers share the proxy's IP bucket. Without a trusted address,
+  requests share an unknown-address bucket.

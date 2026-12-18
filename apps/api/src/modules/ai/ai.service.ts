@@ -11,12 +11,10 @@ import type {
   RandomTopicResponse,
   StudyDifficulty,
   StudyPack,
-  TopicContent,
   TopicDraft,
   TranslateRequest,
   TranslateResponse,
   TranslationDirection,
-  WordExplanation,
 } from "@english-learning/shared";
 import { aiEvaluationSchema, studyPackSchema } from "@english-learning/shared";
 import { env } from "../../config/env";
@@ -29,7 +27,10 @@ import {
   MISTRAL_MODEL,
 } from "../../lib/mistral";
 import { captureException } from "../../lib/sentry";
-import { getActiveProviderConfig } from "../providers/providers.service";
+import {
+  type ActiveProviderConfig,
+  getActiveProviderConfig,
+} from "../providers/providers.service";
 import {
   chatSystemPrompt,
   completeWordSystemPrompt,
@@ -93,7 +94,7 @@ export async function generateWordExplanation(input: {
   translation?: string | null;
   category?: string | null;
   level: Level;
-}): Promise<WordExplanation> {
+}) {
   const parts = [`Word or expression: ${input.term}`];
   if (input.translation) parts.push(`Known translation: ${input.translation}`);
   if (input.category) parts.push(`Category: ${input.category}`);
@@ -107,7 +108,7 @@ export async function generateWordExplanation(input: {
   });
 
   await recordUsage(input.userId, "word", tokens, provider?.model);
-  return data;
+  return { data, providerSource: provider ? "personal" : "server" } as const;
 }
 
 export async function generateTopicExplanation(input: {
@@ -115,7 +116,7 @@ export async function generateTopicExplanation(input: {
   title: string;
   topicLevel: Level;
   userLevel: Level;
-}): Promise<TopicContent> {
+}) {
   const provider = await getActiveProviderConfig(input.userId);
   const { data, tokens } = await completeJson({
     system: topicSystemPrompt(input.userLevel),
@@ -125,7 +126,7 @@ export async function generateTopicExplanation(input: {
   });
 
   await recordUsage(input.userId, "topic", tokens, provider?.model);
-  return data;
+  return { data, providerSource: provider ? "personal" : "server" } as const;
 }
 
 /**
@@ -344,8 +345,9 @@ export async function generateStudyPack(input: {
   translation?: string | null;
   direction: TranslationDirection;
   difficulty?: StudyDifficulty;
+  provider: ActiveProviderConfig | null;
 }): Promise<StudyPack> {
-  const provider = await getActiveProviderConfig(input.userId);
+  const { provider } = input;
   const { data, tokens } = await completeJson({
     system: studyPackSystemPrompt(
       input.level,

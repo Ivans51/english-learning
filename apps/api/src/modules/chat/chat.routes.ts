@@ -6,11 +6,10 @@ import {
 } from "@english-learning/shared";
 import { Hono } from "hono";
 import { streamSSE } from "hono/streaming";
-import { env } from "../../config/env";
 import { HttpError } from "../../lib/errors";
 import { jsonValidator } from "../../lib/validate";
 import { type AuthEnv, withUser } from "../../middlewares/auth.middleware";
-import { rateLimit } from "../../middlewares/rate-limit";
+import { aiRateLimit } from "../../middlewares/rate-limit";
 import { generateRandomTopic, streamChat } from "../ai/ai.service";
 
 export const routes = new Hono<AuthEnv>();
@@ -20,10 +19,7 @@ function levelOf(value: string): Level {
   return levelSchema.safeParse(value).success ? (value as Level) : "A1";
 }
 
-const aiRateLimit = rateLimit({
-  windowMs: env.AI_RATE_LIMIT_WINDOW_MS,
-  max: env.AI_RATE_LIMIT_MAX,
-});
+const chatRateLimit = aiRateLimit();
 
 /**
  * POST /api/chat — streams the tutor reply as Server-Sent Events.
@@ -32,7 +28,7 @@ const aiRateLimit = rateLimit({
  */
 routes.post(
   "/chat",
-  aiRateLimit,
+  chatRateLimit,
   jsonValidator(chatRequestSchema),
   withUser,
   async (c) => {
@@ -62,7 +58,7 @@ routes.post(
 /** POST /api/chat/random-topic — an AI-picked conversation starter. */
 routes.post(
   "/chat/random-topic",
-  aiRateLimit,
+  chatRateLimit,
   jsonValidator(randomTopicRequestSchema),
   withUser,
   async (c) => {

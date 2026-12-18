@@ -1,4 +1,4 @@
-import { eq, isNotNull } from "drizzle-orm";
+import { and, eq, isNotNull, isNull } from "drizzle-orm";
 import { Hono } from "hono";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { getDb } from "../../db";
@@ -20,9 +20,10 @@ describeDb("explain cached path", () => {
     const [row] = await db
       .select({ id: words.id })
       .from(words)
-      .where(isNotNull(words.aiExplanation))
+      .where(and(isNull(words.userId), isNotNull(words.sharedExplanation)))
       .limit(1);
-    if (!row) throw new Error("seed must contain a word with ai_explanation");
+    if (!row)
+      throw new Error("seed must contain a word with a shared explanation");
     cachedWordId = row.id;
 
     await getOrCreateByClerkId(TEST_CLERK_ID);

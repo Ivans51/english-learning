@@ -9,6 +9,7 @@ import {
   integer,
   jsonb,
   pgTable,
+  primaryKey,
   text,
   timestamp,
   uniqueIndex,
@@ -60,8 +61,12 @@ export const words = pgTable(
     level: text("level"),
     /** Curated display order within the catalog. */
     sortOrder: integer("sort_order").notNull().default(0),
-    /** Mistral's explanation, generated once and then served from Neon. */
+    /**
+     * Owner-only cache for private words; legacy official values have no
+     * trusted provenance.
+     */
     aiExplanation: jsonb("ai_explanation").$type<WordExplanation | null>(),
+    sharedExplanation: jsonb("shared_explanation").$type<WordExplanation>(),
     createdAt: timestamp("created_at").defaultNow().notNull(),
   },
   (table) => [
@@ -69,6 +74,21 @@ export const words = pgTable(
       .on(table.categoryId, table.term)
       .where(sql`${table.userId} IS NULL`),
   ],
+);
+
+// Generated explanations for official words are visible only to the requester.
+export const userWordExplanations = pgTable(
+  "user_word_explanations",
+  {
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    wordId: uuid("word_id")
+      .notNull()
+      .references(() => words.id, { onDelete: "cascade" }),
+    explanation: jsonb("explanation").$type<WordExplanation>().notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.userId, table.wordId] })],
 );
 
 // ─── Per-student word state ──────────────────────────────────────────────────
@@ -112,11 +132,41 @@ export const topics = pgTable("topics", {
   title: text("title").notNull(),
   level: text("level").notNull().default("A1"),
   summary: text("summary"),
-  /** Mistral's explanation, generated once and then served from Neon. */
+  /** Legacy cache retained for migration compatibility; do not serve. */
   contentAi: jsonb("content_ai").$type<TopicContent | null>(),
+  sharedExplanation: jsonb("shared_explanation").$type<TopicContent>(),
   /** NULL = official topic; set when a student asks for a topic of their own. */
   createdByUserId: uuid("created_by_user_id").references(() => users.id),
 });
+
+// Personal provider output for catalog entries must never be read by other users.
+export const personalWordExplanations = pgTable(
+  "personal_word_explanations",
+  {
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    wordId: uuid("word_id")
+      .notNull()
+      .references(() => words.id, { onDelete: "cascade" }),
+    content: jsonb("content").$type<WordExplanation>().notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.wordId, table.userId] })],
+);
+
+export const personalTopicExplanations = pgTable(
+  "personal_topic_explanations",
+  {
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    topicId: uuid("topic_id")
+      .notNull()
+      .references(() => topics.id, { onDelete: "cascade" }),
+    content: jsonb("content").$type<TopicContent>().notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.topicId, table.userId] })],
+);
 
 // ─── AI providers (per-user OpenAI-compatible endpoints) ─────────────────────
 
