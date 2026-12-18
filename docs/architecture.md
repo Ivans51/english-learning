@@ -568,10 +568,10 @@ GROUP BY 1,2,3 ORDER BY 1 DESC;
 
 ## 11. Rate Limiting
 
-| Limiter   | Window | Max | Scope                                |
-| --------- | ------ | --- | ------------------------------------ |
-| General   | 60 sec | 60  | Per-IP, all `/api/*`                 |
-| AI Routes | 60 sec | 10  | Per-IP, AI-generating endpoints only |
+| Limiter   | Window | Max | Scope                                                      |
+| --------- | ------ | --- | ---------------------------------------------------------- |
+| General   | 60 sec | 60  | Per-IP, all `/api/*`                                       |
+| AI Routes | 60 sec | 10  | Per IP and per authenticated Clerk account, AI routes only |
 
 **Configuration:** `RATE_LIMIT_WINDOW_MS`, `RATE_LIMIT_MAX`, `AI_RATE_LIMIT_WINDOW_MS`, `AI_RATE_LIMIT_MAX`
 
@@ -709,7 +709,7 @@ pnpm --filter @english-learning/web build
 | **Auth**             | Clerk JWT verification; no custom auth logic                             |
 | **API Keys**         | User providers encrypted at rest (AES-256-GCM); never returned to client |
 | **Encryption Key**   | `AI_PROVIDER_ENCRYPTION_KEY` — generate: `openssl rand -hex 32`          |
-| **Rate Limiting**    | Per-IP fixed window (general + stricter AI)                              |
+| **Rate Limiting**    | Per-IP fixed window, plus a per-account limit on AI routes               |
 | **CORS**             | Single origin (`CORS_ORIGIN`)                                            |
 | **Body Limits**      | 12 MB max (above media cap)                                              |
 | **Secure Headers**   | `hono/secure-headers` middleware                                         |

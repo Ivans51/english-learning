@@ -11,10 +11,9 @@ import {
 import { Hono } from "hono";
 import { createMiddleware } from "hono/factory";
 import { z } from "zod";
-import { env } from "../../config/env";
 import { jsonValidator, queryValidator } from "../../lib/validate";
 import { type AuthEnv, withUser } from "../../middlewares/auth.middleware";
-import { rateLimit } from "../../middlewares/rate-limit";
+import { aiRateLimit } from "../../middlewares/rate-limit";
 import {
   completeStudy,
   evaluateExercise,
@@ -27,11 +26,6 @@ import {
 export const routes = new Hono<AuthEnv>();
 
 const wordIdSchema = z.string().uuid();
-const aiLimit = () =>
-  rateLimit({
-    windowMs: env.AI_RATE_LIMIT_WINDOW_MS,
-    max: env.AI_RATE_LIMIT_MAX,
-  });
 
 const notFound = (c: { json: (v: unknown, s: number) => Response }) =>
   c.json({ error: "Not found", code: "NOT_FOUND" }, 404);
@@ -58,7 +52,7 @@ routes.get(
 /** POST /api/study/:wordId/pack?direction=en-es&difficulty=hard&refresh=1 — one Mistral call, no DB write. */
 routes.post(
   "/study/:wordId/pack",
-  aiLimit(),
+  aiRateLimit(),
   requireWordId,
   withUser,
   async (c) => {
@@ -90,7 +84,7 @@ routes.post(
 /** POST /api/study/:wordId/evaluate — Tabs 1–3 (Mistral). */
 routes.post(
   "/study/:wordId/evaluate",
-  aiLimit(),
+  aiRateLimit(),
   jsonValidator(evaluateExerciseSchema),
   requireWordId,
   withUser,
@@ -107,7 +101,7 @@ routes.post(
  */
 routes.post(
   "/study/:wordId/evaluate-speech",
-  aiLimit(),
+  aiRateLimit(),
   requireWordId,
   withUser,
   async (c) => {

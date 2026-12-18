@@ -1,7 +1,8 @@
 import { Mistral } from "@mistralai/mistralai";
 import type { z } from "zod";
 import { env } from "../config/env";
-import { aiFailedError, aiNotConfiguredError, HttpError } from "./errors";
+import { aiFailedError, aiNotConfiguredError } from "./errors";
+import { postProviderCompletion } from "./provider-request";
 import { captureException } from "./sentry";
 
 /**
@@ -112,49 +113,6 @@ async function callMistral(
   }
 }
 
-// Allow room for structured lessons and provider metadata while bounding each call.
-const PROVIDER_RESPONSE_MAX_BYTES = 1024 * 1024;
-const PROVIDER_ERROR_PREVIEW_MAX_BYTES = 1200;
-const PROVIDER_TIMEOUT_MS = 60_000;
-
-async function readProviderBody(
-  body: Response["body"],
-  maxBytes: number,
-  truncate = false,
-): Promise<string> {
-  if (!body) return "";
-  const reader = body.getReader();
-  const decoder = new TextDecoder();
-  let remaining = maxBytes;
-  let text = "";
-  let done = false;
-
-  try {
-    while (true) {
-      const chunk = await reader.read();
-      if (chunk.done) {
-        done = true;
-        break;
-      }
-
-      // Fetch exposes decoded bytes; Content-Length can describe compressed data.
-      if (chunk.value.byteLength > remaining && !truncate) {
-        throw new Error("AI provider response too large");
-      }
-      text += decoder.decode(chunk.value.subarray(0, remaining), {
-        stream: true,
-      });
-      remaining -= chunk.value.byteLength;
-      if (truncate && remaining <= 0) break;
-    }
-    return text + decoder.decode();
-  } finally {
-    // Do not wait for the upstream to acknowledge cancellation.
-    if (!done) void reader.cancel().catch(() => {});
-    reader.releaseLock();
-  }
-}
-
 /** Call a user-configured OpenAI-compatible endpoint (JSON mode). */
 async function callOpenAICompatible(
   provider: AiProviderConfig,
@@ -163,7 +121,6 @@ async function callOpenAICompatible(
   maxTokens?: number,
   temperature?: number,
 ): Promise<RawCompletion> {
-  const url = `${provider.baseUrl.replace(/\/+$/, "")}/chat/completions`;
   const body: Record<string, unknown> = {
     model: provider.model,
     response_format: { type: "json_object" },
@@ -175,54 +132,53 @@ async function callOpenAICompatible(
   if (maxTokens) body.max_tokens = maxTokens;
   if (temperature !== undefined) body.temperature = temperature;
 
+  let response: Awaited<ReturnType<typeof postProviderCompletion>>;
   try {
-    const res = await fetch(url, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${provider.apiKey}`,
-      },
-      body: JSON.stringify(body),
-      signal: AbortSignal.timeout(PROVIDER_TIMEOUT_MS),
-    });
-
-    if (!res.ok) {
-      const detail = await readProviderBody(
-        res.body,
-        PROVIDER_ERROR_PREVIEW_MAX_BYTES,
-        true,
-      ).catch(() => "");
-      const preview = detail.slice(0, 300);
-      captureException(new Error(`AI provider responded ${res.status}`), {
-        stage: "provider.http",
-        status: res.status,
-        preview,
-      });
-      console.error("ai provider responded with error:", res.status, preview);
-      throw aiFailedError(`AI provider request failed (${res.status})`);
-    }
-
-    const json = JSON.parse(
-      await readProviderBody(res.body, PROVIDER_RESPONSE_MAX_BYTES),
-    ) as {
-      choices?: Array<{ message?: { content?: unknown } }>;
-      usage?: { total_tokens?: number };
-    };
-    const content = json.choices?.[0]?.message?.content;
-    return {
-      content: typeof content === "string" ? content : undefined,
-      tokens: json.usage?.total_tokens,
-    };
+    response = await postProviderCompletion(
+      provider.baseUrl,
+      provider.apiKey,
+      JSON.stringify(body),
+    );
   } catch (err) {
-    if (err instanceof HttpError) throw err;
-    captureException(err, {
-      stage: "provider.complete",
-      baseUrl: provider.baseUrl,
-      model: provider.model,
-    });
+    captureException(err, { stage: "provider.request", model: provider.model });
     console.error("ai provider request failed:", err);
     throw aiFailedError("AI provider request failed");
   }
+
+  if (response.status < 200 || response.status >= 300) {
+    const preview = response.text.slice(0, 300);
+    captureException(new Error(`AI provider responded ${response.status}`), {
+      stage: "provider.http",
+      status: response.status,
+      preview,
+    });
+    console.error(
+      "ai provider responded with error:",
+      response.status,
+      preview,
+    );
+    throw aiFailedError(`AI provider request failed (${response.status})`);
+  }
+
+  let json: {
+    choices?: Array<{ message?: { content?: unknown } }>;
+    usage?: { total_tokens?: number };
+  };
+  try {
+    json = JSON.parse(response.text) as typeof json;
+  } catch (err) {
+    captureException(err, { stage: "provider.json", model: provider.model });
+    console.error(
+      "ai provider response was not JSON:",
+      response.text.slice(0, 300),
+    );
+    throw aiFailedError("AI provider returned invalid JSON");
+  }
+  const content = json.choices?.[0]?.message?.content;
+  return {
+    content: typeof content === "string" ? content : undefined,
+    tokens: json.usage?.total_tokens,
+  };
 }
 
 /** Parse the model's JSON and validate it against the caller's schema. */

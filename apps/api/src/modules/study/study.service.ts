@@ -1,3 +1,4 @@
+import { createHmac, randomBytes } from "node:crypto";
 import type {
   AiEvaluation,
   CompleteStudyInput,
@@ -20,7 +21,13 @@ import {
 } from "@english-learning/shared";
 import { and, eq, isNull, notInArray, or, type SQL, sql } from "drizzle-orm";
 import { getDb } from "../../db";
-import { categories, userWordProgress, words } from "../../db/schema";
+import {
+  categories,
+  personalWordExplanations,
+  userWordExplanations,
+  userWordProgress,
+  words,
+} from "../../db/schema";
 import { transcribeAudio } from "../../lib/cloudflare";
 import { HttpError } from "../../lib/errors";
 import {
@@ -28,11 +35,14 @@ import {
   evaluateStudySpeech,
   generateStudyPack,
 } from "../ai/ai.service";
+import { getActiveProviderConfig } from "../providers/providers.service";
 import type { UserRow } from "../users/users.service";
 import {
   canSee,
   findWordWithCategory,
   toPublicWord,
+  toPublicWordForUser,
+  visibleWordExplanation,
 } from "../words/words.service";
 
 const toLevel = (value: string): Level =>
@@ -68,7 +78,14 @@ export async function listRandomStudyWords(
           eq(userWordProgress.userId, user.id),
         ),
       );
-    return [toPublicWord(found.word, found.category, progress ?? null)];
+    return [
+      await toPublicWordForUser(
+        user,
+        found.word,
+        found.category,
+        progress ?? null,
+      ),
+    ];
   }
   const conditions: (SQL | undefined)[] = [
     or(isNull(words.userId), eq(words.userId, user.id)),
@@ -90,7 +107,13 @@ export async function listRandomStudyWords(
   }
 
   const rows = await db
-    .select({ word: words, category: categories, progress: userWordProgress })
+    .select({
+      word: words,
+      category: categories,
+      progress: userWordProgress,
+      personal: personalWordExplanations.content,
+      userExplanation: userWordExplanations.explanation,
+    })
     .from(words)
     .leftJoin(categories, eq(words.categoryId, categories.id))
     .leftJoin(
@@ -100,19 +123,40 @@ export async function listRandomStudyWords(
         eq(userWordProgress.userId, user.id),
       ),
     )
+    .leftJoin(
+      personalWordExplanations,
+      and(
+        eq(personalWordExplanations.wordId, words.id),
+        eq(personalWordExplanations.userId, user.id),
+      ),
+    )
+    .leftJoin(
+      userWordExplanations,
+      and(
+        eq(userWordExplanations.wordId, words.id),
+        eq(userWordExplanations.userId, user.id),
+      ),
+    )
     .where(and(...conditions))
     .orderBy(sql`RANDOM()`)
     .limit(query.limit);
 
-  return rows.map(({ word, category, progress }) =>
-    toPublicWord(word, category, progress ?? null),
+  return rows.map(({ word, category, progress, personal, userExplanation }) =>
+    toPublicWord(
+      word,
+      category,
+      progress ?? null,
+      visibleWordExplanation(word, personal, userExplanation),
+    ),
   );
 }
 
-// Pack sin persistir en Neon (decisión del usuario): caché en memoria del
-// proceso por palabra+dirección, para no repetir la llamada Mistral si la
-// misma palabra vuelve en la misma sesión del servidor. Se pierde al reiniciar.
-const packCache = new Map<string, StudyPack>();
+// Keep one in-memory pack per account and exercise, tagged with its provider.
+const packCache = new Map<
+  string,
+  { providerRevision: string | null; pack: StudyPack }
+>();
+const providerRevisionKey = randomBytes(32);
 
 /** POST /api/study/:wordId/pack — one Mistral call seeds Tabs 2–4. */
 export async function getStudyPack(
@@ -129,10 +173,26 @@ export async function getStudyPack(
   // Chosen difficulty (Beginner/Intermediate/Hard) overrides the level's
   // guidance in the prompt; keyed separately so packs don't leak across it.
   const difficulty = options?.difficulty;
-  const key = `${wordId}:${dir}:${level}:${difficulty ?? "auto"}`;
+  const provider = await getActiveProviderConfig(user.id);
+  // Bind to the exact configuration used for generation, including changes
+  // within the same timestamp, without retaining the credential in the cache.
+  const providerRevision = provider
+    ? createHmac("sha256", providerRevisionKey)
+        .update(
+          JSON.stringify([
+            provider.id,
+            provider.updatedAt,
+            provider.baseUrl,
+            provider.model,
+            provider.apiKey,
+          ]),
+        )
+        .digest("hex")
+    : null;
+  const key = `${user.id}:${wordId}:${dir}:${level}:${difficulty ?? "auto"}`;
   // `fresh` (Regenerate button) bypasses the cache and replaces the entry.
   const cached = options?.fresh ? undefined : packCache.get(key);
-  if (cached) return cached;
+  if (cached?.providerRevision === providerRevision) return cached.pack;
 
   const pack = await generateStudyPack({
     userId: user.id,
@@ -141,8 +201,9 @@ export async function getStudyPack(
     translation: found.word.translation,
     direction: dir,
     difficulty,
+    provider,
   });
-  packCache.set(key, pack);
+  packCache.set(key, { providerRevision, pack });
   return pack;
 }
 
@@ -269,7 +330,7 @@ export async function completeStudy(
       .returning();
   }
 
-  return toPublicWord(found.word, found.category, row ?? null);
+  return toPublicWordForUser(user, found.word, found.category, row ?? null);
 }
 
 /**
@@ -313,5 +374,5 @@ export async function setStudyStatus(
       .returning();
   }
 
-  return toPublicWord(found.word, found.category, row ?? null);
+  return toPublicWordForUser(user, found.word, found.category, row ?? null);
 }

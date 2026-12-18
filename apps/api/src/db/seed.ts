@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { TopicContent, WordExplanation } from "@english-learning/shared";
-import { sql } from "drizzle-orm";
+import { and, eq, isNull, sql } from "drizzle-orm";
 import { db, getDb } from "./index";
 import { categories, topics, words } from "./schema";
 
@@ -177,10 +177,26 @@ async function seedWords(categoryIds: Map<string, string>): Promise<void> {
           phonetic: word.phonetic,
           level: word.level,
           sortOrder: word.sortOrder,
-          aiExplanation: word.aiExplanation ?? null,
+          sharedExplanation: word.aiExplanation ?? null,
         })),
       )
       .onConflictDoNothing();
+
+    // Restore curated content on databases upgraded from the legacy cache.
+    for (const word of wordList) {
+      if (!word.aiExplanation) continue;
+      await dbx
+        .update(words)
+        .set({ sharedExplanation: word.aiExplanation })
+        .where(
+          and(
+            isNull(words.userId),
+            eq(words.categoryId, categoryId),
+            eq(words.term, word.term),
+            isNull(words.sharedExplanation),
+          ),
+        );
+    }
   }
 }
 
@@ -194,10 +210,23 @@ async function seedTopics(): Promise<void> {
         title: topic.title,
         level: topic.level,
         summary: topic.summary,
-        contentAi: topic.contentAi ?? null,
+        sharedExplanation: topic.contentAi ?? null,
         createdByUserId: null,
       })
       .onConflictDoNothing({ target: topics.slug });
+
+    if (topic.contentAi) {
+      await dbx
+        .update(topics)
+        .set({ sharedExplanation: topic.contentAi })
+        .where(
+          and(
+            isNull(topics.createdByUserId),
+            eq(topics.slug, topic.slug),
+            isNull(topics.sharedExplanation),
+          ),
+        );
+    }
   }
 }
 

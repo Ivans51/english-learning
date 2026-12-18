@@ -45,6 +45,8 @@ const envSchema = z.object({
    * Without it, provider keys cannot be saved (503 ENCRYPTION_NOT_CONFIGURED).
    */
   AI_PROVIDER_ENCRYPTION_KEY: optionalString,
+  /** Comma-separated HTTP(S) origins with literal private IP addresses. */
+  AI_PROVIDER_PRIVATE_ORIGINS: optionalString,
   /** Reply cap per chat turn — keeps turns short and cheap. */
   AI_CHAT_MAX_TOKENS: z.coerce.number().int().positive().default(250),
   /** How many recent turns are sent to Mistral (never the whole history). */
