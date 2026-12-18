@@ -91,6 +91,16 @@ routes.post("/practice/check-speech", aiRateLimit(), async (c) => {
       400,
     );
   }
+  // Speech and writing score the same kind of practice sentence.
+  if (
+    !checkWritingRequestSchema.shape.expectedText.safeParse(expectedText)
+      .success
+  ) {
+    return c.json(
+      { error: "Invalid expectedText", code: "VALIDATION_ERROR" },
+      400,
+    );
+  }
   // Guard against oversized clips before base64-encoding them.
   if (audio.size > 2 * 1024 * 1024) {
     return c.json(
