@@ -92,9 +92,9 @@ app boots with zero config.
 Users can bring their own OpenAI-compatible model. On the **Profile** (settings)
 page, the **AI providers** panel lets a user add one or more providers — name,
 base URL, API key and model — and pick which one is **active**. The active
-provider is used for every AI generation (word/topic explanations, word
-completion, translation, study exercises and tutor chat); with none configured,
-the server falls back to its own `MISTRAL_API_KEY`.
+provider is used for every AI generation (text analysis, discovery cards,
+study exercises and TTS); with none configured, the server falls back to
+its own `MISTRAL_API_KEY`.
 
 - Keys are stored server-side in Neon, **encrypted at rest** with AES-256-GCM
   (`AI_PROVIDER_ENCRYPTION_KEY`), and **never** returned to the client (the API
@@ -119,9 +119,8 @@ the server falls back to its own `MISTRAL_API_KEY`.
   user can configure a provider on an approved origin.
 
 <!-- /coderabbit-ai-generated:v1 -->
-- The per-user daily AI quota (`AI_DAILY_LIMIT` / `AI_CHAT_DAILY_LIMIT`) has
-  been removed. AI routes enforce the configured short-window cap per IP and
-  per authenticated Clerk account.
+- Per-user daily AI quotas were removed. AI routes enforce the configured
+  short-window cap per IP and per authenticated Clerk account.
 
 ## Scripts
 
@@ -132,61 +131,49 @@ the server falls back to its own `MISTRAL_API_KEY`.
 | `pnpm build`                           | Build all workspaces                                         |
 | `pnpm lint`                            | Lint all workspaces                                          |
 | `pnpm typecheck`                       | Typecheck all workspaces                                     |
-| `pnpm test`                            | Run Vitest suites (`shared` and `api`)                       |
+| `pnpm test`                            | Run Vitest suites (`shared`, `api` and `web`)                |
 | `make db-generate` / `make db-migrate` | Drizzle migration workflow                                   |
-| `make db-seed`                         | Seed categories, words and topics (idempotent)               |
 | `make smoke`                           | Run the API service-layer smoke check (needs `DATABASE_URL`) |
 
-`pnpm test` runs the shared Zod schema suite and the API Vitest suite. The API
-auth route tests expect a configured Clerk environment; the DB-backed suites
-skip when `DATABASE_URL` is unset.
+`pnpm test` runs the shared Zod schema suite, the API Vitest suite and the web
+Vitest suite. The API auth route tests expect a configured Clerk environment;
+the DB-backed suites skip when `DATABASE_URL` is unset.
 
 ## API endpoints
 
 All paths are relative to `/api`. Everything except `/health` requires a Clerk JWT.
 
-| Method | Path                             | Body                                    | Description                                                                                                                                              |
-| ------ | -------------------------------- | --------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| GET    | `/health`                        | –                                       | Health check, returns `{ status, db }`                                                                                                                   |
-| GET    | `/profile`                       | –                                       | Profile: `clerkUserId`, `streak`, level, daily goal                                                                                                      |
-| PATCH  | `/profile`                       | `updateProfileSchema`                   | Update display name, English level, daily goal                                                                                                           |
-| GET    | `/categories`                    | –                                       | Word categories with word counts                                                                                                                         |
-| GET    | `/words`                         | –                                       | Visible words (global + own), filtered/ordered/paginated server-side via optional `category`, `q`, `scope`, `hideMastered`, `page`, `limit` query params |
-| POST   | `/words`                         | `createWordSchema`                      | Register a personal word                                                                                                                                 |
-| PATCH  | `/words/:id`                     | `updateWordSchema`                      | Edit an owned personal word                                                                                                                              |
-| DELETE | `/words/:id`                     | –                                       | Delete an owned personal word                                                                                                                            |
-| POST   | `/words/complete`                | `completeWordRequestSchema`             | AI-complete translation/phonetic for a new word (rate-limited)                                                                                           |
-| POST   | `/words/:id/explain`             | –                                       | AI explanation, cache-first per user (Neon before model)                                                                                                 |
-| GET    | `/topics`                        | –                                       | Topic titles only — no explanation generated                                                                                                             |
-| POST   | `/topics/generate`               | `generateTopicSchema`                   | Create a personal topic draft with AI (explanation generated lazily)                                                                                     |
-| GET    | `/topics/:slug`                  | –                                       | Topic + explanation, generated and cached per user on first call                                                                                         |
-| DELETE | `/topics/:slug`                  | –                                       | Delete an owned personal topic                                                                                                                           |
-| POST   | `/translate`                     | `translateRequestSchema`                | AI translation between English and Spanish (auto-detect supported)                                                                                       |
-| GET    | `/study/random`                  | –                                       | Random visible words for a study session (`category`, `level`, `excludeIds`, `limit`)                                                                    |
-| POST   | `/study/:wordId/pack`            | –                                       | AI study pack for the word (in-memory cache per process)                                                                                                 |
-| POST   | `/study/:wordId/evaluate`        | `evaluateExerciseSchema`                | AI evaluation for definition/translation/dictation tabs                                                                                                  |
-| POST   | `/study/:wordId/evaluate-speech` | multipart: `audio` + `expectedSentence` | Whisper transcription + AI evaluation for speaking                                                                                                       |
-| POST   | `/study/:wordId/status`          | `setStudyStatusSchema`                  | Manual mastered ⇄ new toggle                                                                                                                             |
-| POST   | `/study/:wordId/complete`        | `completeStudySchema`                   | Complete a study session (average >= 60 enforced server-side)                                                                                            |
-| POST   | `/practice/tts`                  | `ttsRequestSchema`                      | Text → audio bytes (Cloudflare Deepgram Aura 2)                                                                                                          |
-| POST   | `/chat`                          | `chatRequestSchema`                     | Free-form tutor chat (SSE events: `delta`/`correction`/`done`/`error`)                                                                                   |
-| POST   | `/chat/random-topic`             | `randomTopicRequestSchema`              | AI-picked conversation starter                                                                                                                           |
-| POST   | `/media`                         | multipart: `file` (+ optional `key`)    | Storage stub: validate and return `{ key, url }` (no bytes uploaded)                                                                                     |
-| GET    | `/providers`                     | –                                       | List the user's AI providers (API key never returned)                                                                                                    |
-| POST   | `/providers`                     | `createAiProviderSchema`                | Add an OpenAI-compatible provider (first becomes active)                                                                                                 |
-| PATCH  | `/providers/:id`                 | `updateAiProviderSchema`                | Update name, base URL, API key or model                                                                                                                  |
-| POST   | `/providers/:id/activate`        | –                                       | Make this the active provider for AI calls                                                                                                               |
-| DELETE | `/providers/:id`                 | –                                       | Remove a provider                                                                                                                                        |
+| Method | Path                                  | Body                                 | Description                                                                              |
+| ------ | ------------------------------------- | ------------------------------------ | ---------------------------------------------------------------------------------------- |
+| GET    | `/health`                             | –                                    | Health check, returns `{ status, db }`                                                   |
+| GET    | `/profile`                            | –                                    | Profile: `clerkUserId`, `streak`, level, daily review limit                              |
+| PATCH  | `/profile`                            | `updateProfileSchema`                | Update display name, English level, daily review limit                                   |
+| GET    | `/learning-items`                     | –                                    | User-owned Vault, filtered/paginated (`q`, `type`, `mastery`, `status`, `page`, `limit`) |
+| GET    | `/learning-items/:id`                 | –                                    | One learning item with all contexts                                                      |
+| POST   | `/learning-items`                     | `saveLearningItemSchema`             | Save/upsert an item from analyzer, discovery or manual entry                             |
+| PATCH  | `/learning-items/:id`                 | `updateLearningItemSchema`           | Edit fields and type-specific metadata                                                   |
+| POST   | `/learning-items/:id/archive`         | `setLearningItemArchivedSchema`      | Archive or restore an item                                                               |
+| DELETE | `/learning-items/:id`                 | –                                    | Permanently delete an item                                                               |
+| POST   | `/translate`                          | `analyzerRequestSchema`              | Analyze text and return translations + expressions (AI, rate-limited)                    |
+| POST   | `/discovery/cards`                    | `discoveryRequestSchema`             | Five ephemeral discovery cards for a type and topic (AI, rate-limited)                   |
+| GET    | `/study/queue`                        | –                                    | Due items capped by the user's daily review limit                                        |
+| POST   | `/study/:itemId/exercise`             | – (optional `?refresh=1`)            | Reuse or generate one SRS exercise for a due item (AI, rate-limited)                     |
+| POST   | `/study/exercises/:exerciseId/answer` | `studyAnswerRequestSchema`           | Deterministic grading, SRS update and review history                                     |
+| POST   | `/practice/tts`                       | `ttsRequestSchema`                   | Text → audio bytes (Cloudflare Deepgram Aura 2, AI, rate-limited)                        |
+| POST   | `/media`                              | multipart: `file` (+ optional `key`) | Storage stub: validate and return `{ key, url }` (no bytes uploaded)                     |
+| GET    | `/providers`                          | –                                    | List the user's AI providers (API key never returned)                                    |
+| POST   | `/providers`                          | `createAiProviderSchema`             | Add an OpenAI-compatible provider (first becomes active)                                 |
+| PATCH  | `/providers/:id`                      | `updateAiProviderSchema`             | Update name, base URL, API key or model                                                  |
+| POST   | `/providers/:id/activate`             | –                                    | Make this the active provider for AI calls                                               |
+| DELETE | `/providers/:id`                      | –                                    | Remove a provider                                                                        |
 
 Errors always come back as `{ error, code }`. AI failures are `AI_NOT_CONFIGURED` (503, no key) or `AI_FAILED` (502); a failed generation is never cached.
 
-The only route under `/practice` is `/practice/tts`; the legacy Phase A/B
-word and practice endpoints were removed.
+The only route under `/practice` is `/practice/tts`.
 
-Only media URLs are stored in Postgres (e.g. `words.audio_url`). The current
-`/media` implementation is intentionally a stub (owner decision M-3): it
-validates configuration/type/size and returns a constructed URL, but does not
-upload bytes to object storage.
+The current `/media` implementation is intentionally a stub (owner decision
+M-3): it validates configuration/type/size and returns a constructed URL, but
+does not upload bytes to object storage or store media in Postgres.
 
 ## Project layout
 
@@ -202,8 +189,8 @@ english-learning/
 │           ├── db/         # schema.ts, index.ts (getDb), seed.ts
 │           ├── lib/        # adapters: cloudflare, errors, level, mistral, storage, validate
 │           ├── middlewares/ # auth (requireAuth, withUser), rate-limit
-│           └── modules/    # health, media, users, categories, chat, words,
-│                           # topics, practice, providers, translate, study, ai
+│           └── modules/    # health, media, users, learning-items, practice,
+│                           # providers, analyzer, discovery, study, ai
 │               └── ai/     # ai.service.ts, ai.prompts.ts, ai.schemas.ts, ai.usage.ts
 ├── packages/
 │   └── shared/             # Zod schemas + inferred types (both sides)
@@ -218,9 +205,7 @@ english-learning/
 ## Deployment
 
 Deployment is Vercel-only via the root `vercel.json` (web static service + API
-serverless service). The study pack cache is in-memory per process and accepted
-for this topology (owner decision M-7): each instance regenerates packs
-independently. `apps/api` has no standalone `start` script: its `build`
+serverless service). `apps/api` has no standalone `start` script: its `build`
 is `tsc --noEmit` only and Vercel bundles the Hono app directly.
 
 - Web: Vercel static build (`pnpm --filter @english-learning/web build`), output `apps/web/dist`.

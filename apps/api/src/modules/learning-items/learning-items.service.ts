@@ -96,7 +96,7 @@ function serializeContext(row: ItemContextRow): LearningItemContext {
   };
 }
 
-function serializeItem(
+export function serializeItem(
   row: LearningItemRow,
   contexts: ItemContextRow[],
 ): LearningItem {
@@ -157,7 +157,7 @@ function extractRows(result: unknown): Array<Record<string, unknown>> {
   return [];
 }
 
-async function fetchContextsByItemIds(
+export async function fetchContextsByItemIds(
   userId: string,
   itemIds: string[],
 ): Promise<Map<string, ItemContextRow[]>> {

@@ -216,6 +216,8 @@ export const studyExerciseResultSchema = z
     correctAnswer: z.string().trim().min(1).max(500),
     explanation: explanationText,
     rating: ratingSchema.optional(),
+    /** SRS state after grading, persisted for idempotent answer replay. */
+    srs: srsStateSchema.optional(),
   })
   .strict();
 
@@ -299,11 +301,9 @@ export type StudyAnswerResponse = z.infer<typeof studyAnswerResponseSchema>;
 export const studyQueueItemSchema = learningItemSchema;
 export type StudyQueueItem = z.infer<typeof studyQueueItemSchema>;
 
-export const studyQueueReasonSchema = z.enum([
-  "READY",
-  "NO_DUE",
-  "DAILY_LIMIT_REACHED",
-]);
+export const studyQueueReasonSchema = z
+  .enum(["NO_DUE", "DAILY_LIMIT_REACHED"])
+  .nullable();
 
 export type StudyQueueReason = z.infer<typeof studyQueueReasonSchema>;
 
@@ -355,3 +355,31 @@ export const STUDY_TYPE_FORMAT_MAP: Record<
     kinds: ["multiple_choice", "short_answer"],
   },
 };
+
+/**
+ * Model-output schema constrained to the exercise kind(s) allowed for the
+ * requested item type, plus format-specific prompt rules. The requested type
+ * comes from the item, not from the model, so validation runs here and feeds
+ * the JSON repair loop when the model ignores the contract.
+ */
+export function studyExerciseModelOutputSchemaFor(type: LinguisticType) {
+  const { format, kinds } = STUDY_TYPE_FORMAT_MAP[type];
+  return studyExerciseModelOutputSchema.superRefine((value, ctx) => {
+    if (!kinds.includes(value.kind)) {
+      ctx.addIssue({
+        code: "custom",
+        message: `Exercise kind ${value.kind} is not allowed for ${type}; use ${kinds.join(" or ")}`,
+        path: ["kind"],
+      });
+    }
+    if (format === "false_friend_trap") {
+      if (!value.stem.includes("{{term}}")) {
+        ctx.addIssue({
+          code: "custom",
+          message: "false_friend_trap stem must contain {{term}}",
+          path: ["stem"],
+        });
+      }
+    }
+  });
+}

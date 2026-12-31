@@ -24,6 +24,7 @@ import {
   studyAnswerResponseSchema,
   studyExerciseAnswerKeySchema,
   studyExerciseModelOutputSchema,
+  studyExerciseModelOutputSchemaFor,
   studyExercisePromptSchema,
   studyExercisePublicSchema,
   studyExerciseResultSchema,
@@ -546,6 +547,8 @@ describe("study schemas", () => {
         correct: true,
         correctAnswer: "give up",
         explanation: "Correct.",
+        rating: "good",
+        srs: validSrs,
       }).success,
     ).toBe(true);
     expect(
@@ -577,9 +580,29 @@ describe("study schemas", () => {
         reviewedToday: 0,
         dailyLimit: 10,
         remainingToday: 10,
-        reason: "READY",
+        reason: null,
       }).success,
     ).toBe(true);
+    expect(
+      studyQueueResponseSchema.safeParse({
+        items: [],
+        dueCount: 0,
+        reviewedToday: 0,
+        dailyLimit: 10,
+        remainingToday: 10,
+        reason: "NO_DUE",
+      }).success,
+    ).toBe(true);
+    expect(
+      studyQueueResponseSchema.safeParse({
+        items: [],
+        dueCount: 0,
+        reviewedToday: 0,
+        dailyLimit: 10,
+        remainingToday: 10,
+        reason: "READY",
+      }).success,
+    ).toBe(false);
     expect(
       studyQueueResponseSchema.safeParse({
         items: [],
@@ -590,6 +613,68 @@ describe("study schemas", () => {
         reason: "UNKNOWN",
       }).success,
     ).toBe(false);
+  });
+
+  it("validates model output against the requested item type", () => {
+    const clozeOutput = {
+      kind: "cloze",
+      ...prompt,
+      ...answerKey,
+    };
+    expect(
+      studyExerciseModelOutputSchemaFor("COLLOCATION").safeParse(clozeOutput)
+        .success,
+    ).toBe(true);
+    expect(
+      studyExerciseModelOutputSchemaFor("VOCAB").safeParse(clozeOutput).success,
+    ).toBe(false);
+
+    const falseFriendOutput = {
+      kind: "multiple_choice",
+      prompt: "Choose the meaning.",
+      stem: "A library is not a {{term}} in English.",
+      options: [
+        { id: "A", text: "bookshop" },
+        { id: "B", text: "library" },
+      ],
+      correctOptionId: "A",
+      explanation: "Library means biblioteca.",
+    };
+    expect(
+      studyExerciseModelOutputSchemaFor("FALSE_FRIEND").safeParse(
+        falseFriendOutput,
+      ).success,
+    ).toBe(true);
+    expect(
+      studyExerciseModelOutputSchemaFor("FALSE_FRIEND").safeParse({
+        ...falseFriendOutput,
+        stem: "A library is not a bookshop in English.",
+      }).success,
+    ).toBe(false);
+
+    expect(
+      studyExerciseModelOutputSchemaFor("PHRASAL_VERB").safeParse({
+        kind: "short_answer",
+        prompt: "Replace the formal verb.",
+        stem: "Replace 'abandon' with a phrasal verb: They had to ___.",
+        acceptedAnswers: ["give up", "quit"],
+        explanation: "Give up means abandon.",
+      }).success,
+    ).toBe(true);
+    expect(
+      studyExerciseModelOutputSchemaFor("PHRASAL_VERB").safeParse(
+        falseFriendOutput,
+      ).success,
+    ).toBe(false);
+    expect(
+      studyExerciseModelOutputSchemaFor("VOCAB").safeParse({
+        kind: "short_answer",
+        prompt: "Recall the word.",
+        stem: "Say the word for 'libro'.",
+        acceptedAnswers: ["book"],
+        explanation: "Book means libro.",
+      }).success,
+    ).toBe(true);
   });
 
   it("maps item types to their exercise formats", () => {

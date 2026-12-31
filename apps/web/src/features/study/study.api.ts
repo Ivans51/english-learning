@@ -1,143 +1,49 @@
 import {
-  type AiEvaluation,
-  aiEvaluationSchema,
-  type CompleteStudyInput,
-  type EvaluateExerciseInput,
-  type EvaluateSpeechResponse,
-  type ExplanationLanguage,
-  evaluateSpeechResponseSchema,
-  type Level,
-  type StudyDifficulty,
-  type StudyPack,
-  studyPackSchema,
-  studyRandomResponseSchema,
-  type TranslationDirection,
-  type Word,
-  type WordStatus,
-  wordSchema,
+  type StudyAnswerResponse,
+  type StudyExercisePublic,
+  type StudyQueueResponse,
+  studyAnswerResponseSchema,
+  studyExercisePublicSchema,
+  studyQueueResponseSchema,
 } from "@english-learning/shared";
 import { apiJson, apiJsonBody } from "@/lib/api";
 
-export interface StudyFilterParams {
-  category?: string;
-  level?: Level | "all";
-  wordId?: string;
+/** GET /api/study/queue — due items capped by the daily review limit. */
+export async function getStudyQueue(
+  token: string | null,
+): Promise<StudyQueueResponse> {
+  return apiJson("/api/study/queue", token, studyQueueResponseSchema);
 }
 
-/** GET /api/study/random — batch of words to train without waiting per word. */
-export async function getRandomStudyWords(
-  filter: StudyFilterParams,
-  excludeIds: string[],
+/**
+ * POST /api/study/:itemId/exercise — reuse or generate one exercise. Pass
+ * `refresh: true` to supersede an active pending exercise (`?refresh=1`).
+ */
+export async function generateStudyExercise(
+  itemId: string,
   token: string | null,
-  limit = 10,
-): Promise<Word[]> {
-  const params = new URLSearchParams();
-  params.set("category", filter.category || "all");
-  params.set("level", filter.level ?? "all");
-  params.set("limit", String(limit));
-  if (excludeIds.length > 0) params.set("excludeIds", excludeIds.join(","));
-  if (filter.wordId) params.set("wordId", filter.wordId);
-  const data = await apiJson(
-    `/api/study/random?${params.toString()}`,
-    token,
-    studyRandomResponseSchema,
-  );
-  return data.words;
-}
-
-/** POST /api/study/:wordId/pack — one call seeds translation/dictation/speaking. */
-export async function getStudyPack(
-  wordId: string,
-  token: string | null,
-  direction?: TranslationDirection,
-  refresh = false,
-  level?: Level,
-  difficulty?: StudyDifficulty,
-): Promise<StudyPack> {
-  const params = new URLSearchParams();
-  if (direction) params.set("direction", direction);
-  if (refresh) params.set("refresh", "1");
-  if (level) params.set("level", level);
-  if (difficulty) params.set("difficulty", difficulty);
-  const qs = params.toString() ? `?${params.toString()}` : "";
-  return apiJson(`/api/study/${wordId}/pack${qs}`, token, studyPackSchema, {
-    method: "POST",
-  });
-}
-
-/** Tabs 1–3: Mistral grades into { isCorrect, score, explanation }. */
-export async function evaluateExercise(
-  wordId: string,
-  input: EvaluateExerciseInput,
-  token: string | null,
-): Promise<AiEvaluation> {
-  return apiJsonBody(
-    `/api/study/${wordId}/evaluate`,
-    token,
-    "POST",
-    input,
-    aiEvaluationSchema,
-  );
-}
-
-/** Tab 4: Whisper transcript + Mistral grade. */
-export async function evaluateSpeech(
-  wordId: string,
-  audioBlob: Blob,
-  expectedSentence: string,
-  token: string | null,
-  language?: ExplanationLanguage,
-  level?: Level,
-  difficulty?: StudyDifficulty,
-): Promise<EvaluateSpeechResponse> {
-  const form = new FormData();
-  const extension = audioBlob.type.includes("mp4")
-    ? "m4a"
-    : audioBlob.type.includes("ogg")
-      ? "ogg"
-      : "webm";
-  form.append("audio", audioBlob, `recording.${extension}`);
-  form.append("expectedSentence", expectedSentence);
-  if (language) form.append("language", language);
-  if (level) form.append("level", level);
-  if (difficulty) form.append("difficulty", difficulty);
+  options: { refresh?: boolean } = {},
+): Promise<StudyExercisePublic> {
+  const query = options.refresh ? "?refresh=1" : "";
   return apiJson(
-    `/api/study/${wordId}/evaluate-speech`,
+    `/api/study/${encodeURIComponent(itemId)}/exercise${query}`,
     token,
-    evaluateSpeechResponseSchema,
-    {
-      method: "POST",
-      body: form,
-    },
+    studyExercisePublicSchema,
+    { method: "POST" },
   );
 }
 
-/** Manual status toggle from the word box (mastered ⇄ new). */
-export async function setStudyStatus(
-  wordId: string,
-  status: WordStatus,
+/** POST /api/study/exercises/:exerciseId/answer — deterministic grading + SRS. */
+export async function submitStudyAnswer(
+  exerciseId: string,
+  answer: string,
   token: string | null,
-): Promise<Word> {
+): Promise<StudyAnswerResponse> {
   return apiJsonBody(
-    `/api/study/${wordId}/status`,
+    `/api/study/exercises/${encodeURIComponent(exerciseId)}/answer`,
     token,
     "POST",
-    { status },
-    wordSchema,
-  );
-}
-
-/** Persist completion (average >= 60 checked again server-side). */
-export async function completeStudy(
-  wordId: string,
-  scores: CompleteStudyInput["scores"],
-  token: string | null,
-): Promise<Word> {
-  return apiJsonBody(
-    `/api/study/${wordId}/complete`,
-    token,
-    "POST",
-    { scores },
-    wordSchema,
+    { answer },
+    studyAnswerResponseSchema,
   );
 }
