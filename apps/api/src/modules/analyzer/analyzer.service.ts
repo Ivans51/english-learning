@@ -7,6 +7,8 @@ import { completeJson } from "../../lib/mistral";
 import { generateForUser } from "../ai/ai.usage";
 import { buildAnalyzerPrompt } from "./analyzer.prompt";
 
+const ANALYZER_TEMPERATURE = 0.2;
+
 /**
  * POST /api/translate — one JSON-mode provider call (plus at most one repair
  * retry) validated by `analyzerModelOutputSchema`. Usage is recorded once on
@@ -23,6 +25,7 @@ export async function analyzeText(
       user,
       schema: analyzerModelOutputSchema,
       provider: provider ?? undefined,
+      temperature: ANALYZER_TEMPERATURE,
       maxRepairAttempts: 1,
     }),
   );

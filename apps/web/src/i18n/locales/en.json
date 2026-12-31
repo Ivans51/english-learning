@@ -10,7 +10,10 @@
     "discover": "Discover",
     "translate": "Analyze",
     "profile": "Profile",
-    "logout": "Log out"
+    "logout": "Log out",
+    "account": "Account",
+    "accountMenu": "Account menu",
+    "dailyGoal": "{{reviewed}}/{{limit}} today"
   },
   "language": {
     "switch": "Switch language"
@@ -74,7 +77,19 @@
     "values": {
       "yes": "Yes",
       "no": "No",
-      "unset": "Not set"
+      "unset": "Not set",
+      "separable": "Separable",
+      "inseparable": "Inseparable"
+    },
+    "highlights": {
+      "literal": "Literal",
+      "figurative": "Figurative",
+      "looksLike": "Looks like",
+      "actuallyMeans": "Actually means",
+      "fullForm": "Full form"
+    },
+    "summary": {
+      "more": "More details"
     }
   },
   "logo": {
@@ -262,6 +277,9 @@
     "loadError": "Could not load your vault.",
     "loading": "Loading vault…",
     "empty": "Your vault is empty — analyze some text or add an item.",
+    "emptyTitle": "Start building your vault",
+    "emptyAnalyze": "Analyze",
+    "emptyDiscover": "Discover",
     "emptyArchived": "No archived items.",
     "previous": "Previous",
     "next": "Next",
@@ -352,6 +370,9 @@
   "discovery": {
     "title": "Discover",
     "subtitle": "Get five fresh English cards on any topic, then keep only what is useful.",
+    "seen": {
+      "reset": "Reset seen"
+    },
     "form": {
       "typeLabel": "What do you want to discover?",
       "typeAria": "Linguistic type",
@@ -360,7 +381,10 @@
       "topicAria": "Topic of interest",
       "generate": "Generate 5 cards",
       "generating": "Generating 5 cards…",
-      "generatingHint": "Picking five fresh examples for you…"
+      "generatingHint": "Picking five fresh examples for you…",
+      "change": "Change topic",
+      "regenerate": "Regenerate",
+      "cancel": "Cancel"
     },
     "typeDescriptions": {
       "VOCAB": "Single words and short expressions you can use right away.",
@@ -384,7 +408,10 @@
       "gaming": "Gaming"
     },
     "deck": {
-      "title": "Your 5 cards"
+      "title": "Your 5 cards",
+      "cardOf": "Card {{current}} of {{total}}",
+      "previous": "Previous card",
+      "next": "Next card"
     },
     "card": {
       "hintLabel": "Hint",
@@ -396,7 +423,7 @@
       "saved": "Saved to Vault",
       "known": "Already know it",
       "knownStatus": "Already known",
-      "skip": "Discard / Skip",
+      "skip": "Discard",
       "skippedStatus": "Skipped",
       "saveError": "Could not save this card."
     },

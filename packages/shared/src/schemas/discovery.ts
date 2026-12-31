@@ -11,6 +11,7 @@ import {
 export const discoveryRequestSchema = z.object({
   type: linguisticTypeSchema,
   topic: z.string().trim().min(1).max(80),
+  excludeTerms: z.array(z.string().trim().min(1).max(120)).max(100).optional(),
 });
 
 export type DiscoveryRequest = z.infer<typeof discoveryRequestSchema>;

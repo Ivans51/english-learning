@@ -30,7 +30,7 @@ export function StudyQueueHeader({
         </Badge>
       </div>
 
-      <div className="space-y-1.5 rounded-2xl border bg-card p-3">
+      <div className="space-y-1.5 rounded-xl bg-muted/40 px-4 py-3">
         <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
           <span className="font-medium">
             {t("study.progress.reviewedToday", {
@@ -45,7 +45,7 @@ export function StudyQueueHeader({
           </span>
         </div>
         <div
-          className="h-2 overflow-hidden rounded-full bg-muted"
+          className="h-2 overflow-hidden rounded-full bg-background/60 dark:bg-background/40"
           role="progressbar"
           aria-valuemin={0}
           aria-valuemax={progress.dailyLimit}

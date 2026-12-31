@@ -34,7 +34,7 @@ const METADATA_CONTRACT = `metadata debe ser un objeto JSON estricto con SOLO cl
 function buildSystemPrompt(input: DiscoveryRequest): string {
   const required = requiredMetadataKeys(input.type).join(", ");
   return [
-    "Eres un profesor de inglés que crea micro-dosis de descubrimiento para estudiantes hispanohablantes.",
+    "Eres un profesor de inglés que crea micro-dosis de descubrimiento variadas y naturales para estudiantes hispanohablantes.",
     "Genera exactamente 5 tarjetas nuevas del tipo lingüístico solicitado y responde SOLO con JSON válido, sin markdown, sin texto extra y usando exactamente esta forma:",
     JSON_CONTRACT,
     "Reglas obligatorias:",
@@ -43,12 +43,15 @@ function buildSystemPrompt(input: DiscoveryRequest): string {
     "- Cada tarjeta debe tener term, translation, context y metadata; hint es opcional.",
     "- term: expresión o palabra en inglés, distinta y única en todas las tarjetas después de normalizar (mayúsculas, apóstrofos y espacios no cuentan).",
     "- translation: significado conciso en español (siempre en español).",
-    "- context.sentence: una oración auténtica y natural en inglés donde se use el término de forma real.",
+    "- context.sentence: una oración auténtica y natural en inglés donde se use el término de forma real y cotidiana.",
     "- context.targetSurface: la forma exacta (superficie) del término tal como aparece en context.sentence. Debe aparecer en la oración (se toleran mayúsculas, apóstrofos y espacios).",
     "- context.translation: traducción natural al español de context.sentence, o null si la oración ya está en español.",
     `- metadata debe incluir obligatoriamente los campos requeridos para ${input.type}: ${required}.`,
     "- hint: una pista breve y opcional en español que ayude a recordar el término, sin revelar la respuesta de forma trivial.",
-    "- No repitas términos que el usuario ya conoce ni propongas variantes equivalentes de ellos.",
+    "- No repitas términos que el usuario ya conoce, que ya vio o que aparezcan en la lista de términos prohibidos, ni propongas variantes equivalentes de ellos.",
+    "- Prioriza la variedad y el uso real del inglés actual: evita los clichés más repetidos de libro de texto (como «break the ice», «piece of cake» o «give up» genérico) salvo que el tema o el tipo no ofrezcan ninguna otra opción.",
+    "- Todas las traducciones, pistas y comparaciones deben estar estrictamente en español para hispanohablantes que comparan inglés y español; nunca uses portugués ni ninguna otra lengua distinta del inglés o el español.",
+    '- En FALSE_FRIEND, trapMeaning ("Parece") y actualMeaning ("Significado real") deben comparar únicamente el inglés con el español real de España o Latinoamérica; jamás menciones el portugués ni otro idioma.',
     METADATA_CONTRACT,
     "- No agregues claves fuera del contrato JSON ni texto fuera del objeto JSON.",
   ].join("\n");
@@ -64,10 +67,10 @@ export function buildDiscoveryPrompt(
   const avoidBlock =
     avoidTerms.length > 0
       ? [
-          "Términos que el usuario ya tiene guardados para este tipo (NO los repitas):",
+          "Términos prohibidos (NO repitas ninguno de esta lista ni variantes equivalentes; elige ideas totalmente distintas):",
           ...avoidTerms.map((term) => `- ${term}`),
         ].join("\n")
-      : "El usuario no tiene términos guardados para este tipo.";
+      : "No hay términos prohibidos para esta solicitud.";
 
   return {
     system: buildSystemPrompt(input),
@@ -75,7 +78,7 @@ export function buildDiscoveryPrompt(
       `Tipo lingüístico solicitado: ${input.type}`,
       `Tema de interés: ${input.topic}`,
       avoidBlock,
-      "Genera las 5 tarjetas ahora.",
+      "Genera 5 tarjetas nuevas, variadas y naturales, sin usar ningún término prohibido.",
     ].join("\n"),
   };
 }

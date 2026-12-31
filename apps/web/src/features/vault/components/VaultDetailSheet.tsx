@@ -2,6 +2,7 @@ import type { LearningItem } from "@english-learning/shared";
 import { Archive, Pencil, RotateCcw, Trash2, Volume2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { HighlightedText } from "@/components/shared/HighlightedText";
 import { LinguisticTypeBadge } from "@/components/shared/LinguisticTypeBadge";
 import { MetadataList } from "@/components/shared/MetadataList";
 import { Badge } from "@/components/ui/badge";
@@ -16,7 +17,7 @@ import {
 import { useSpeechAudio } from "@/hooks/useSpeechAudio";
 import type { ApiError } from "@/lib/api";
 import { cn } from "@/lib/utils";
-import { masteryBand, metadataEntries } from "../vault.helpers";
+import { masteryBand, summarizeMetadata } from "../vault.helpers";
 import { NextReviewLabel } from "./NextReviewLabel";
 
 export function VaultDetailSheet({
@@ -67,7 +68,14 @@ export function VaultDetailSheet({
 
   const band = item ? masteryBand(item.srs.masteryLevel) : "new";
   const archived = Boolean(item?.archivedAt);
-  const hasMetadata = item ? metadataEntries(item.metadata).length > 0 : false;
+  const metadataSummary = item
+    ? summarizeMetadata(item.type, item.metadata)
+    : null;
+  const hasMetadata =
+    metadataSummary !== null &&
+    (metadataSummary.highlights.length > 0 ||
+      metadataSummary.inline.length > 0 ||
+      metadataSummary.extras.length > 0);
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
@@ -113,7 +121,7 @@ export function VaultDetailSheet({
               </SheetDescription>
               <div className="flex flex-wrap items-center gap-1.5 pt-1">
                 <LinguisticTypeBadge type={item.type} />
-                <Badge variant="outline">{t(`vault.mastery.${band}`)}</Badge>
+                <Badge variant="secondary">{t(`vault.mastery.${band}`)}</Badge>
                 {archived && (
                   <Badge variant="secondary">{t("vault.archivedBadge")}</Badge>
                 )}
@@ -127,16 +135,16 @@ export function VaultDetailSheet({
               <p className="text-lg text-foreground">{item.translation}</p>
 
               {hasMetadata && (
-                <section className="space-y-2 border-t pt-4">
-                  <h3 className="text-base font-semibold">
+                <section className="space-y-3 border-t border-border/60 pt-4">
+                  <h3 className="text-sm font-medium text-muted-foreground">
                     {t("vault.sections.metadata")}
                   </h3>
-                  <MetadataList metadata={item.metadata} />
+                  <MetadataList type={item.type} metadata={item.metadata} />
                 </section>
               )}
 
-              <section className="space-y-2 border-t pt-4">
-                <h3 className="text-base font-semibold">
+              <section className="space-y-3 border-t border-border/60 pt-4">
+                <h3 className="text-sm font-medium text-muted-foreground">
                   {t("vault.contexts.title")}
                 </h3>
                 {item.contexts.length === 0 ? (
@@ -144,16 +152,19 @@ export function VaultDetailSheet({
                     {t("vault.contexts.empty")}
                   </p>
                 ) : (
-                  <ul className="space-y-2">
+                  <ul className="space-y-4">
                     {item.contexts.map((context) => (
                       <li
                         key={context.id}
-                        className="rounded-xl bg-muted/50 p-3"
+                        className="border-l-2 border-primary/40 py-0.5 pl-3.5"
                       >
                         <div className="flex items-start gap-2">
                           <div className="min-w-0 flex-1 space-y-1">
-                            <p className="text-base text-foreground">
-                              {context.sentence}
+                            <p className="text-base leading-relaxed text-foreground">
+                              <HighlightedText
+                                text={context.sentence}
+                                target={context.targetSurface}
+                              />
                             </p>
                             {context.translation && (
                               <p className="text-sm text-muted-foreground">
@@ -161,10 +172,6 @@ export function VaultDetailSheet({
                               </p>
                             )}
                             <p className="text-xs text-muted-foreground">
-                              {t("vault.contexts.targetSurface", {
-                                surface: context.targetSurface,
-                              })}
-                              {" · "}
                               {t(`vault.source.${context.source}`)}
                             </p>
                           </div>
@@ -172,7 +179,7 @@ export function VaultDetailSheet({
                             type="button"
                             variant="ghost"
                             size="icon"
-                            className="size-9 shrink-0 text-muted-foreground"
+                            className="-mt-1 -mr-1 size-9 shrink-0 text-muted-foreground"
                             aria-label={t("vault.contexts.listenAria", {
                               term: item.term,
                             })}
@@ -195,12 +202,12 @@ export function VaultDetailSheet({
                 )}
               </section>
 
-              <section className="space-y-2 border-t pt-4">
-                <h3 className="text-base font-semibold">
+              <section className="space-y-3 border-t border-border/60 pt-4">
+                <h3 className="text-sm font-medium text-muted-foreground">
                   {t("vault.srs.title")}
                 </h3>
-                <dl className="grid grid-cols-2 gap-2">
-                  <div className="rounded-md bg-muted/50 px-3 py-2">
+                <dl className="grid grid-cols-2 gap-x-4 gap-y-3">
+                  <div>
                     <dt className="text-xs text-muted-foreground">
                       {t("vault.srs.masteryLevel")}
                     </dt>
@@ -211,7 +218,7 @@ export function VaultDetailSheet({
                       })}
                     </dd>
                   </div>
-                  <div className="rounded-md bg-muted/50 px-3 py-2">
+                  <div>
                     <dt className="text-xs text-muted-foreground">
                       {t("vault.srs.intervalDays")}
                     </dt>
@@ -221,7 +228,7 @@ export function VaultDetailSheet({
                       })}
                     </dd>
                   </div>
-                  <div className="rounded-md bg-muted/50 px-3 py-2">
+                  <div>
                     <dt className="text-xs text-muted-foreground">
                       {t("vault.srs.easeFactor")}
                     </dt>
@@ -229,7 +236,7 @@ export function VaultDetailSheet({
                       {item.srs.easeFactor.toFixed(2)}
                     </dd>
                   </div>
-                  <div className="rounded-md bg-muted/50 px-3 py-2">
+                  <div>
                     <dt className="text-xs text-muted-foreground">
                       {t("vault.srs.timesReviewed")}
                     </dt>
@@ -237,7 +244,7 @@ export function VaultDetailSheet({
                       {item.srs.timesReviewed}
                     </dd>
                   </div>
-                  <div className="rounded-md bg-muted/50 px-3 py-2">
+                  <div>
                     <dt className="text-xs text-muted-foreground">
                       {t("vault.srs.lapseCount")}
                     </dt>
@@ -245,7 +252,7 @@ export function VaultDetailSheet({
                       {item.srs.lapseCount}
                     </dd>
                   </div>
-                  <div className="rounded-md bg-muted/50 px-3 py-2">
+                  <div>
                     <dt className="text-xs text-muted-foreground">
                       {t("vault.srs.lastReviewResult")}
                     </dt>
@@ -255,7 +262,7 @@ export function VaultDetailSheet({
                         : t("vault.srs.none")}
                     </dd>
                   </div>
-                  <div className="col-span-2 rounded-md bg-muted/50 px-3 py-2">
+                  <div className="col-span-2">
                     <dt className="text-xs text-muted-foreground">
                       {t("vault.srs.nextReview")}
                     </dt>
@@ -275,7 +282,7 @@ export function VaultDetailSheet({
                 </p>
               )}
 
-              <div className="flex flex-wrap gap-2 border-t pt-4">
+              <div className="flex flex-wrap gap-2 border-t border-border/60 pt-4">
                 <Button
                   type="button"
                   variant="outline"

@@ -30,16 +30,18 @@ export function MultipleChoice({
             disabled={disabled}
             onClick={() => onSelect(option.id)}
             className={cn(
-              "flex w-full items-start gap-3 rounded-xl border p-3 text-left text-base transition-colors disabled:opacity-60",
-              selected ? "border-primary bg-primary/10" : "hover:bg-muted/60",
+              "flex w-full items-start gap-3 rounded-xl p-3 text-left text-base transition-colors disabled:opacity-60",
+              selected
+                ? "bg-primary/10 ring-1 ring-primary/50"
+                : "bg-muted/50 hover:bg-muted",
             )}
           >
             <span
               className={cn(
-                "flex size-7 shrink-0 items-center justify-center rounded-full border text-sm font-semibold",
+                "flex size-7 shrink-0 items-center justify-center rounded-full text-sm font-semibold transition-colors",
                 selected
-                  ? "border-primary bg-primary text-primary-foreground"
-                  : "border-border",
+                  ? "bg-primary text-primary-foreground"
+                  : "bg-background/70 text-muted-foreground",
               )}
             >
               {option.id}

@@ -5,9 +5,16 @@ import type {
   UpdateLearningItemInput,
   VaultMastery,
 } from "@english-learning/shared";
-import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
+import {
+  ChevronLeft,
+  ChevronRight,
+  Compass,
+  Languages,
+  Plus,
+} from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -231,11 +238,53 @@ export default function WordsPage() {
       ) : isLoading ? (
         <p className="text-base text-muted-foreground">{t("vault.loading")}</p>
       ) : items.length === 0 ? (
-        <p className="text-base text-muted-foreground">
-          {status === "archived" ? t("vault.emptyArchived") : t("vault.empty")}
-        </p>
+        status === "archived" ? (
+          <section className="rounded-2xl border bg-card p-8 text-center">
+            <p className="text-base text-muted-foreground">
+              {t("vault.emptyArchived")}
+            </p>
+          </section>
+        ) : (
+          <section className="space-y-4 rounded-2xl border bg-card p-6 sm:p-8">
+            <div className="space-y-1">
+              <h3 className="text-lg font-semibold tracking-tight">
+                {t("vault.emptyTitle")}
+              </h3>
+              <p className="text-base text-muted-foreground">
+                {t("vault.empty")}
+              </p>
+            </div>
+            <div className="flex flex-col gap-2 sm:flex-row">
+              <Button asChild className="h-11 text-base sm:flex-1">
+                <Link to="/translate">
+                  <Languages className="size-4" />
+                  {t("vault.emptyAnalyze")}
+                </Link>
+              </Button>
+              <Button
+                asChild
+                variant="outline"
+                className="h-11 text-base sm:flex-1"
+              >
+                <Link to="/discover">
+                  <Compass className="size-4" />
+                  {t("vault.emptyDiscover")}
+                </Link>
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                className="h-11 text-base sm:flex-1"
+                onClick={openAdd}
+              >
+                <Plus className="size-4" />
+                {t("vault.addItem")}
+              </Button>
+            </div>
+          </section>
+        )
       ) : (
-        <div className="space-y-2">
+        <div className="divide-y divide-border overflow-hidden rounded-2xl border bg-card">
           {items.map((item) => (
             <VaultItemCard
               key={item.id}

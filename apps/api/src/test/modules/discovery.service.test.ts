@@ -45,6 +45,7 @@ vi.mock("../../db", () => ({
 import {
   discoverCards,
   listRecentTermsForType,
+  mergeExcludedTerms,
 } from "../../modules/discovery/discovery.service";
 
 const USER_ID = "11111111-1111-4111-8111-111111111111";
@@ -75,6 +76,22 @@ function phrasalDraft() {
         targetSurface: `give ${index + 1}`,
       },
       metadata: { baseVerb: "give" },
+    })),
+  };
+}
+
+function freshVocabDraft(prefix = "fresh") {
+  return {
+    cards: Array.from({ length: 5 }, (_, index) => ({
+      term: `${prefix} ${index + 1}`,
+      translation: `nuevo término ${index + 1}`,
+      context: {
+        sentence: `This is ${prefix} ${index + 1} in context.`,
+        translation: `Esto es nuevo término ${index + 1} en contexto.`,
+        targetSurface: `${prefix} ${index + 1}`,
+      },
+      metadata: { partOfSpeech: "noun" },
+      hint: `Pista nueva ${index + 1}`,
     })),
   };
 }
@@ -206,12 +223,16 @@ describe("discovery service", () => {
     expect(request).toMatchObject({
       model: MISTRAL_MODEL,
       responseFormat: { type: "json_object" },
+      temperature: 0.85,
     });
     const system = request.messages[0].content as string;
     const user = request.messages[1].content as string;
     expect(system).toContain("PHRASAL_VERB");
     expect(system).toContain("baseVerb");
     expect(system).toContain("exactamente 5 tarjetas");
+    expect(system).toContain("variedad");
+    expect(system).toContain("portugués");
+    expect(system).toContain("trapMeaning");
     expect(user).toContain("PHRASAL_VERB");
     expect(user).toContain("office life");
     expect(user).toContain("- give up");
@@ -258,6 +279,97 @@ describe("discovery service", () => {
     expect(user).toContain("look after");
     expect(user).not.toContain("OTHER_USER_TERM");
     expect(user).not.toContain("OTHER_TYPE_TERM");
+  });
+
+  it("merges saved and requested exclude terms case-insensitively with a cap", () => {
+    expect(
+      mergeExcludedTerms(
+        ["give up", "look after"],
+        [" GIVE UP ", "actual", "Actual", "  "],
+      ),
+    ).toEqual(["give up", "look after", "actual"]);
+
+    const saved = Array.from({ length: 30 }, (_, index) => `saved ${index}`);
+    const requested = Array.from(
+      { length: 100 },
+      (_, index) => `requested ${index}`,
+    );
+    const merged = mergeExcludedTerms(saved, requested);
+    expect(merged).toHaveLength(80);
+    expect(new Set(merged.map((term) => term.toLowerCase())).size).toBe(80);
+    expect(merged[0]).toBe("saved 0");
+    expect(merged.at(-1)).toBe("requested 49");
+  });
+
+  it("passes merged saved and requested exclude terms to the prompt", async () => {
+    mockMistralSuccess(freshVocabDraft(), 10);
+    installDb(["give up", "look after"]);
+
+    await discoverCards(USER_ID, {
+      type: "VOCAB",
+      topic: "food",
+      excludeTerms: ["Give Up", "actual", "ACTUAL"],
+    });
+
+    const user = hoisted.mistralComplete.mock.calls[0]?.[0].messages[1]
+      .content as string;
+    expect(user).toContain("- give up");
+    expect(user).toContain("- look after");
+    expect(user).toContain("- actual");
+    expect(user.match(/^- give up$/gm)).toHaveLength(1);
+    expect(user.match(/^- actual$/gm)).toHaveLength(1);
+  });
+
+  it("repairs once when a returned card repeats an excluded term", async () => {
+    mockMistralSuccess(validDraft, 30);
+    mockMistralSuccess(freshVocabDraft(), 20);
+    const proxy = installDb([]);
+
+    const result = await discoverCards(USER_ID, {
+      type: "VOCAB",
+      topic: "food",
+      excludeTerms: ["Term 1"],
+    });
+
+    expect(hoisted.mistralComplete).toHaveBeenCalledTimes(2);
+    expect(result.cards.map((card) => card.term)).toEqual([
+      "fresh 1",
+      "fresh 2",
+      "fresh 3",
+      "fresh 4",
+      "fresh 5",
+    ]);
+    const repairMessages = hoisted.mistralComplete.mock.calls[1]?.[0]
+      .messages as Array<{ role: string; content: string }>;
+    expect(repairMessages.at(-1)?.content).toContain(
+      "Excluded or already-seen term",
+    );
+    const writes = usageWrites(proxy.calls);
+    expect(writes).toHaveLength(1);
+    expect(writes[0]?.params).toEqual([USER_ID, "discover", MISTRAL_MODEL, 50]);
+  });
+
+  it("fails with 502 AI_FAILED when excluded terms persist after the repair", async () => {
+    mockMistralSuccess(validDraft, 10);
+    mockMistralSuccess(validDraft, 20);
+    const proxy = installDb([]);
+
+    await expect(
+      discoverCards(USER_ID, {
+        type: "VOCAB",
+        topic: "food",
+        excludeTerms: ["term 1"],
+      }),
+    ).rejects.toMatchObject({
+      status: 502,
+      code: "AI_FAILED",
+    });
+
+    expect(hoisted.mistralComplete).toHaveBeenCalledTimes(2);
+    expect(usageWrites(proxy.calls)).toHaveLength(0);
+    expect(contentWrites(proxy.calls)).toHaveLength(0);
+    const issues = serialized(hoisted.captureException.mock.calls[0]?.[1]);
+    expect(issues).toContain("Excluded or already-seen term");
   });
 
   it("repairs a duplicate normalized term once and returns valid cards", async () => {

@@ -76,6 +76,13 @@ describe("discovery routes", () => {
     { type: "VOCAB", topic: "" },
     { type: "VOCAB", topic: "   " },
     { type: "VOCAB", topic: "x".repeat(81) },
+    { type: "VOCAB", topic: "food", excludeTerms: ["   "] },
+    { type: "VOCAB", topic: "food", excludeTerms: ["x".repeat(121)] },
+    {
+      type: "VOCAB",
+      topic: "food",
+      excludeTerms: Array.from({ length: 101 }, (_, index) => `term ${index}`),
+    },
   ])(
     "rejects invalid discovery requests before calling the service",
     async (body) => {
@@ -105,6 +112,25 @@ describe("discovery routes", () => {
     expect(state.discoverCards).toHaveBeenCalledWith(state.userId, {
       type: "VOCAB",
       topic: "food",
+    });
+  });
+
+  it("forwards trimmed excludeTerms to the service", async () => {
+    state.discoverCards.mockResolvedValueOnce(validResponse);
+    const res = await createApp().request("/api/discovery/cards", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        type: "VOCAB",
+        topic: "food",
+        excludeTerms: ["  give up  ", "actual"],
+      }),
+    });
+    expect(res.status).toBe(200);
+    expect(state.discoverCards).toHaveBeenCalledWith(state.userId, {
+      type: "VOCAB",
+      topic: "food",
+      excludeTerms: ["give up", "actual"],
     });
   });
 

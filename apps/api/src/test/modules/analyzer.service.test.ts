@@ -182,6 +182,7 @@ describe("analyzer service", () => {
     expect(request).toMatchObject({
       model: MISTRAL_MODEL,
       responseFormat: { type: "json_object" },
+      temperature: 0.2,
     });
     expect(request.messages[0].role).toBe("system");
     expect(request.messages[0].content).toContain("detectedSource");

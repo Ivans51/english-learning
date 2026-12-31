@@ -10,6 +10,7 @@ import {
   metadataInputKind,
   metadataToDraft,
   missingRequiredMetadata,
+  summarizeMetadata,
 } from "./vault.helpers";
 
 describe("masteryBand", () => {
@@ -97,6 +98,65 @@ describe("metadataEntries", () => {
       { key: "separable", value: false },
       { key: "components", value: ["news", "paper"] },
     ]);
+  });
+});
+
+describe("summarizeMetadata", () => {
+  it("keeps only type-relevant fields and hides notes behind extras", () => {
+    const summary = summarizeMetadata("PHRASAL_VERB", {
+      partOfSpeech: "phrasal verb",
+      baseVerb: "give",
+      separable: true,
+      formalEquivalent: "surrender",
+      components: ["give", "up"],
+      formation: "verb + particle",
+      pronunciation: "/ɡɪv ʌp/",
+      notes: "Common in speech.",
+    });
+
+    expect(summary.highlights).toEqual([]);
+    expect(summary.inline).toEqual([
+      { key: "baseVerb", value: "give" },
+      { key: "separable", value: true },
+      { key: "formalEquivalent", value: "surrender" },
+      { key: "pronunciation", value: "/ɡɪv ʌp/" },
+    ]);
+    expect(summary.extras).toEqual([
+      { key: "notes", value: "Common in speech." },
+    ]);
+  });
+
+  it("promotes idiom layers and false-friend contrast to highlights", () => {
+    const idiom = summarizeMetadata("IDIOM", {
+      literalMeaning: "Break ice",
+      figurativeMeaning: "Start a conversation",
+      register: "informal",
+      notes: "Friendly.",
+    });
+    expect(idiom.highlights).toEqual([
+      { key: "literalMeaning", value: "Break ice" },
+      { key: "figurativeMeaning", value: "Start a conversation" },
+    ]);
+    expect(idiom.inline).toEqual([{ key: "register", value: "informal" }]);
+    expect(idiom.extras).toEqual([{ key: "notes", value: "Friendly." }]);
+
+    const falseFriend = summarizeMetadata("FALSE_FRIEND", {
+      trapMeaning: "embarrassed",
+      actualMeaning: "pregnant",
+    });
+    expect(falseFriend.highlights).toEqual([
+      { key: "trapMeaning", value: "embarrassed" },
+      { key: "actualMeaning", value: "pregnant" },
+    ]);
+  });
+
+  it("shows fullForm as the highlight for reductions and contractions", () => {
+    expect(
+      summarizeMetadata("REDUCTION", { fullForm: "going to" }).highlights,
+    ).toEqual([{ key: "fullForm", value: "going to" }]);
+    expect(
+      summarizeMetadata("CONTRACTION", { fullForm: "do not" }).highlights,
+    ).toEqual([{ key: "fullForm", value: "do not" }]);
   });
 });
 
