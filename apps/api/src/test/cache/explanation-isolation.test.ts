@@ -11,11 +11,11 @@ import {
   words,
 } from "../../db/schema";
 import type { CompleteJsonInput } from "../../lib/mistral";
+import { setStudyStatus } from "../../modules/study/study.service";
 import {
   getTopicBySlug,
   listTopics,
 } from "../../modules/topics/topics.service";
-import { setStudyStatus } from "../../modules/study/study.service";
 import { explainWord, listWords } from "../../modules/words/words.service";
 
 const wordContent = (definition: string) => ({

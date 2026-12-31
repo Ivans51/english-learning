@@ -21,9 +21,7 @@ function invalidResponseError(
   status: number,
   detail: string,
 ): ApiError {
-  const err = new Error(
-    `Invalid response from ${path}: ${detail}`,
-  ) as ApiError;
+  const err = new Error(`Invalid response from ${path}: ${detail}`) as ApiError;
   err.status = status;
   err.code = "INVALID_RESPONSE";
   return err;

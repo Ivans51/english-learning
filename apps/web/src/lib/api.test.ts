@@ -76,13 +76,15 @@ describe("apiJson", () => {
   it("preserves server errors as ApiError with status, code and message", async () => {
     vi.stubGlobal(
       "fetch",
-      vi.fn().mockResolvedValue(
-        jsonResponse(
-          { error: "You already have this word", code: "WORD_EXISTS" },
-          409,
-          "Conflict",
+      vi
+        .fn()
+        .mockResolvedValue(
+          jsonResponse(
+            { error: "You already have this word", code: "WORD_EXISTS" },
+            409,
+            "Conflict",
+          ),
         ),
-      ),
     );
 
     await expect(apiJson("/api/words", null, schema)).rejects.toMatchObject({

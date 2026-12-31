@@ -53,10 +53,7 @@ export async function deleteProvider(
   id: string,
   token: string | null,
 ): Promise<void> {
-  await apiJson(
-    `/api/providers/${id}`,
-    token,
-    deleteAiProviderResponseSchema,
-    { method: "DELETE" },
-  );
+  await apiJson(`/api/providers/${id}`, token, deleteAiProviderResponseSchema, {
+    method: "DELETE",
+  });
 }

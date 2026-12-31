@@ -1,13 +1,13 @@
 import {
   type CompleteWordResponse,
-  completeWordResponseSchema,
   type CreateWordInput,
+  completeWordResponseSchema,
   deleteWordResponseSchema,
   type UpdateWordInput,
-  wordSchema,
   type Word,
   type WordsQuery,
   type WordsResponse,
+  wordSchema,
   wordsResponseSchema,
 } from "@english-learning/shared";
 import { apiJson, apiJsonBody } from "@/lib/api";
@@ -25,11 +25,7 @@ export async function getWords(
   if (query.limit) params.set("limit", String(query.limit));
   const qs = params.toString();
 
-  return apiJson(
-    `/api/words${qs ? `?${qs}` : ""}`,
-    token,
-    wordsResponseSchema,
-  );
+  return apiJson(`/api/words${qs ? `?${qs}` : ""}`, token, wordsResponseSchema);
 }
 
 /** "Registrar palabras" — the word becomes owned by the student. */
@@ -56,13 +52,7 @@ export async function updateWord(
   input: UpdateWordInput,
   token: string | null,
 ): Promise<Word> {
-  return apiJsonBody(
-    `/api/words/${wordId}`,
-    token,
-    "PATCH",
-    input,
-    wordSchema,
-  );
+  return apiJsonBody(`/api/words/${wordId}`, token, "PATCH", input, wordSchema);
 }
 
 /** AI-complete a word's translation + phonetic (register dialog). */

@@ -2,7 +2,7 @@ import { ttsRequestSchema } from "@english-learning/shared";
 import { Hono } from "hono";
 import { generateSpeech } from "../../lib/cloudflare";
 import { jsonValidator } from "../../lib/validate";
-import { type AuthEnv } from "../../middlewares/auth.middleware";
+import type { AuthEnv } from "../../middlewares/auth.middleware";
 import { aiRateLimit } from "../../middlewares/rate-limit";
 
 export const routes = new Hono<AuthEnv>();

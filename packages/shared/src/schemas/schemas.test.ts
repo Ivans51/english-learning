@@ -592,9 +592,9 @@ describe("API response schemas", () => {
     expect(categoriesResponseSchema.safeParse([category]).success).toBe(true);
     expect(topicsResponseSchema.safeParse([topic]).success).toBe(true);
     expect(aiProvidersResponseSchema.safeParse([provider]).success).toBe(true);
-    expect(categoriesResponseSchema.safeParse([{ ...category, id: "x" }]).success).toBe(
-      false,
-    );
+    expect(
+      categoriesResponseSchema.safeParse([{ ...category, id: "x" }]).success,
+    ).toBe(false);
   });
 
   it("validates delete responses", () => {
@@ -610,8 +610,8 @@ describe("API response schemas", () => {
     expect(deleteAiProviderResponseSchema.safeParse({ ok: true }).success).toBe(
       true,
     );
-    expect(deleteAiProviderResponseSchema.safeParse({ ok: false }).success).toBe(
-      false,
-    );
+    expect(
+      deleteAiProviderResponseSchema.safeParse({ ok: false }).success,
+    ).toBe(false);
   });
 });

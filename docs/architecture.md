@@ -885,15 +885,15 @@ pnpm --filter @english-learning/web build
 
 ## 16. Known Limitations & Future Work
 
-| Area                     | Current State                                                                                                                                 | Planned                                         |
-| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
-| **Neon Object Storage**  | Intentional stub (URL construction only; owner decision M-3)                                                                                  | None — kept as documented stub                  |
-| **Study pack cache**     | In-memory per-process `packCache`; accepted for current topology (owner decision M-7); each instance regenerates independently                  | None — accepted; revisit only if topology changes |
-| **Tests**                | Vitest suites in `shared`/`api`; API clean-env auth tests need Clerk config; DB suites skip without `DATABASE_URL`; CI does not run tests yet | Stabilize env isolation and wire CI tests (R-9) |
-| **Spaced Repetition**    | Basic mastery score (0-100)                                                                                                                   | SM-2 or FSRS scheduler                          |
-| **Offline Support**      | None                                                                                                                                          | Service worker + IndexedDB                      |
-| **Mobile App**           | Web only                                                                                                                                      | React Native / Capacitor                        |
-| **Admin Panel**          | None                                                                                                                                          | Separate admin workspace                        |
+| Area                    | Current State                                                                                                                                 | Planned                                           |
+| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- |
+| **Neon Object Storage** | Intentional stub (URL construction only; owner decision M-3)                                                                                  | None — kept as documented stub                    |
+| **Study pack cache**    | In-memory per-process `packCache`; accepted for current topology (owner decision M-7); each instance regenerates independently                | None — accepted; revisit only if topology changes |
+| **Tests**               | Vitest suites in `shared`/`api`; API clean-env auth tests need Clerk config; DB suites skip without `DATABASE_URL`; CI does not run tests yet | Stabilize env isolation and wire CI tests (R-9)   |
+| **Spaced Repetition**   | Basic mastery score (0-100)                                                                                                                   | SM-2 or FSRS scheduler                            |
+| **Offline Support**     | None                                                                                                                                          | Service worker + IndexedDB                        |
+| **Mobile App**          | Web only                                                                                                                                      | React Native / Capacitor                          |
+| **Admin Panel**         | None                                                                                                                                          | Separate admin workspace                          |
 
 ---
 
@@ -927,19 +927,19 @@ pnpm --filter @english-learning/web build
 
 ## 18. Glossary
 
-| Term               | Meaning                                                        |
-| ------------------ | -------------------------------------------------------------- |
-| **BYOK**           | Bring Your Own Key — user provides their own AI provider       |
-| **CEFR**           | Common European Framework of Reference (A1–C2 levels)          |
-| **Clerk**          | Authentication-as-a-service provider                           |
-| **Drizzle**        | Type-safe SQL ORM for TypeScript                               |
-| **Hono**           | Lightweight, fast web framework for edge/serverless            |
-| **Mistral**        | Default AI model provider (`mistral-small-latest`)             |
-| **Neon**           | Serverless PostgreSQL + Object Storage                         |
-| **PER-XX**         | Product Engineering Request (design doc)                       |
-| **SSE**            | Server-Sent Events (streaming chat)                            |
-| **TanStack Query** | Server state management (caching, mutations)                   |
-| **Turborepo**      | Monorepo build orchestration                                   |
+| Term               | Meaning                                                  |
+| ------------------ | -------------------------------------------------------- |
+| **BYOK**           | Bring Your Own Key — user provides their own AI provider |
+| **CEFR**           | Common European Framework of Reference (A1–C2 levels)    |
+| **Clerk**          | Authentication-as-a-service provider                     |
+| **Drizzle**        | Type-safe SQL ORM for TypeScript                         |
+| **Hono**           | Lightweight, fast web framework for edge/serverless      |
+| **Mistral**        | Default AI model provider (`mistral-small-latest`)       |
+| **Neon**           | Serverless PostgreSQL + Object Storage                   |
+| **PER-XX**         | Product Engineering Request (design doc)                 |
+| **SSE**            | Server-Sent Events (streaming chat)                      |
+| **TanStack Query** | Server state management (caching, mutations)             |
+| **Turborepo**      | Monorepo build orchestration                             |
 
 ---
 

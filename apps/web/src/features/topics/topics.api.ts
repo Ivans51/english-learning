@@ -32,13 +32,7 @@ export async function generateTopic(
   input: GenerateTopicInput,
   token: string | null,
 ): Promise<Topic> {
-  return apiJsonBody(
-    "/api/topics/generate",
-    token,
-    "POST",
-    input,
-    topicSchema,
-  );
+  return apiJsonBody("/api/topics/generate", token, "POST", input, topicSchema);
 }
 
 /** DELETE /api/topics/:slug — owner-only; 404 for anything else. */
