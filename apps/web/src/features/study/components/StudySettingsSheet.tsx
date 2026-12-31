@@ -19,7 +19,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
-import { CategorySelect } from "@/features/words/components/CategorySelect";
+import { CategorySelect } from "@/features/categories/components/CategorySelect";
 import { DIFFICULTIES, LEVELS } from "../constants";
 
 interface StudySettingsSheetProps {

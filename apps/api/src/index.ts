@@ -9,7 +9,9 @@ import { HttpError } from "./lib/errors";
 import { captureException, initSentry } from "./lib/sentry";
 import { requireAuth } from "./middlewares/auth.middleware";
 import { rateLimit } from "./middlewares/rate-limit";
+import { routes as analyzerRoutes } from "./modules/analyzer/analyzer.routes";
 import { routes as healthRoutes } from "./modules/health/health.routes";
+import { routes as learningItemRoutes } from "./modules/learning-items/learning-items.routes";
 import { routes as mediaRoutes } from "./modules/media/media.routes";
 import { routes as practiceRoutes } from "./modules/practice/practice.routes";
 import { routes as providerRoutes } from "./modules/providers/providers.routes";
@@ -77,6 +79,8 @@ app.route("/api", mediaRoutes);
 app.route("/api", userRoutes);
 app.route("/api", practiceRoutes);
 app.route("/api", providerRoutes);
+app.route("/api", analyzerRoutes);
+app.route("/api", learningItemRoutes);
 
 export default app;
 export { app };

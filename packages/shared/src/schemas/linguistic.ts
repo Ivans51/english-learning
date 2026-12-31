@@ -49,7 +49,7 @@ export const linguisticMetadataSchema = z
 
 export type LinguisticMetadata = z.infer<typeof linguisticMetadataSchema>;
 
-type RequiredMetadataKey = keyof LinguisticMetadata;
+export type RequiredMetadataKey = keyof LinguisticMetadata;
 
 const REQUIRED_METADATA: Record<LinguisticType, RequiredMetadataKey[]> = {
   VOCAB: ["partOfSpeech"],
@@ -64,11 +64,18 @@ const REQUIRED_METADATA: Record<LinguisticType, RequiredMetadataKey[]> = {
   COMPOUND_OR_BLEND: ["components", "formation"],
 };
 
-function hasMetadataValue(value: unknown): boolean {
+export function hasMetadataValue(value: unknown): boolean {
   if (value === undefined || value === null) return false;
   if (typeof value === "string") return value.trim().length > 0;
   if (Array.isArray(value)) return value.length > 0;
   return true;
+}
+
+/** Required metadata keys for a linguistic type (order preserved). */
+export function requiredMetadataKeys(
+  type: LinguisticType,
+): RequiredMetadataKey[] {
+  return [...REQUIRED_METADATA[type]];
 }
 
 /**

@@ -5,10 +5,10 @@
   },
   "nav": {
     "navigation": "Navigation",
-    "words": "Words",
+    "words": "Vault",
     "study": "Study",
     "topics": "Topics",
-    "translate": "Translate",
+    "translate": "Analyzer",
     "chat": "Chat",
     "profile": "Profile",
     "logout": "Log out"
@@ -38,21 +38,44 @@
     "somethingWentWrong": "Something went wrong",
     "reload": "Reload"
   },
-  "logo": {
-    "ariaLabel": "{{name}} logo"
+  "linguistic": {
+    "types": {
+      "VOCAB": "Vocabulary",
+      "PHRASAL_VERB": "Phrasal verb",
+      "IDIOM": "Idiom",
+      "COLLOCATION": "Collocation",
+      "SLANG": "Slang",
+      "REDUCTION": "Reduction",
+      "CONTRACTION": "Contraction",
+      "FALSE_FRIEND": "False friend",
+      "TAG_QUESTION": "Tag question",
+      "COMPOUND_OR_BLEND": "Compound / blend"
+    }
   },
-  "aiError": {
-    "AI_NOT_CONFIGURED": {
-      "title": "AI is not configured",
-      "body": "The server has no MISTRAL_API_KEY, so explanations cannot be generated yet. Everything already saved still works."
+  "metadata": {
+    "fields": {
+      "register": "Register",
+      "partOfSpeech": "Part of speech",
+      "pronunciation": "Pronunciation",
+      "literalMeaning": "Literal meaning",
+      "figurativeMeaning": "Figurative meaning",
+      "fullForm": "Full form",
+      "baseVerb": "Base verb",
+      "formalEquivalent": "Formal equivalent",
+      "separable": "Separable",
+      "pattern": "Pattern",
+      "trapMeaning": "Trap meaning",
+      "actualMeaning": "Actual meaning",
+      "components": "Components",
+      "formation": "Formation",
+      "anchorAuxiliary": "Anchor auxiliary",
+      "polarity": "Polarity",
+      "notes": "Notes"
     },
-    "AI_FAILED": {
-      "title": "Could not generate the explanation",
-      "body": "The AI request failed and nothing was saved — you can try again."
-    },
-    "AI_UNKNOWN": {
-      "title": "Something went wrong",
-      "body": "The request could not be completed."
+    "values": {
+      "yes": "Yes",
+      "no": "No",
+      "unset": "Not set"
     }
   },
   "categories": {
@@ -61,102 +84,31 @@
     "phrasal-verbs": "Phrasal verbs",
     "animals": "Animals",
     "fruits-vegetables": "Fruits and vegetables",
-    "daily-expressions": "Daily expressions"
+    "daily-expressions": "Daily expressions",
+    "select": {
+      "aria": "Filter by category",
+      "all": "All categories",
+      "searchPlaceholder": "Search category…",
+      "searchAria": "Search category",
+      "empty": "No categories."
+    }
   },
-  "words": {
-    "title": "Words",
-    "subtitle": "Catalog words and the ones you registered.",
-    "count_one": "{{count}} word",
-    "count_other": "{{count}} words",
-    "countOf": "{{shown}} of {{total}} words",
-    "previous": "Previous",
-    "next": "Next",
-    "pageOf": "Page {{page}} of {{total}}",
-    "loadError": "Could not load the words.",
-    "loading": "Loading words…",
-    "empty": "No words match this filter — try another or register one.",
-    "addWord": "Add word",
-    "deleteAria": "Delete {{term}}",
-    "deleteTitle": "Delete word?",
-    "deleteDescription": "“{{term}}” will be removed from your list. This cannot be undone.",
-    "addMultiple": "Add multiple words",
-    "bulkTitle": "Add multiple words",
-    "bulkDescription": "Separate the words with commas or new lines. Each one is added to your personal list.",
-    "bulkLabel": "Words (separated by commas)",
-    "bulkPlaceholder": "give up, look after, run out",
-    "bulkCount_one": "{{count}} word detected",
-    "bulkCount_other": "{{count}} words detected",
-    "bulkAdd_one": "Add {{count}} word",
-    "bulkAdd_other": "Add {{count}} words",
-    "bulkAdded_one": "Added {{count}} word.",
-    "bulkAdded_other": "Added {{count}} words.",
-    "bulkSkipped_one": "Skipped {{count}} word already in your list.",
-    "bulkSkipped_other": "Skipped {{count}} words already in your list.",
-    "bulkFailed_one": "Could not add {{count}} word.",
-    "bulkFailed_other": "Could not add {{count}} words.",
-    "registerTitle": "Register a word",
-    "registerDescription": "It will be saved to your personal list, visible only to you.",
-    "termLabel": "Word or expression",
-    "completing": "Completing…",
-    "completeWithAI": "Complete with AI",
-    "seeDetails": "See details",
-    "translationLabel": "Translation",
-    "phoneticLabel": "Phonetic (optional)",
-    "categoryOptionLabel": "Category (optional)",
-    "noCategory": "No category",
-    "suggestedCategory": "Suggested new category: {{name}}",
-    "saveWord": "Save word",
-    "saveChanges": "Save changes",
-    "editTitle": "Edit word",
-    "editDescription": "Update the word's translation, phonetic or category.",
-    "wordDetails": "Word details",
-    "wordDetailsDescription": "AI-generated word explanation.",
-    "completeError": "Could not complete the word.",
-    "audioError": "Could not play the audio.",
-    "listenAria": "Listen to {{term}}",
-    "new": "New",
-    "mastered": "Mastered",
-    "learning": "Learning",
-    "statusError": "Could not change the status.",
-    "mine": "Mine",
-    "favorite": "Favorite",
-    "showTranslation": "Show translation",
-    "hideTranslation": "Hide translation",
-    "hideMastered": "Hide mastered",
-    "tapToReveal": "Tap to reveal",
-    "detailsAria": "Open details for {{term}}",
-    "noTranslation": "No translation yet",
-    "explaining": "Explaining…",
-    "explanation": "Explanation",
-    "moreActions": "More actions for {{term}}",
-    "practice": "Practice",
-    "study": "Study",
-    "examples": "Examples",
-    "usage": "Usage",
-    "commonMistakes": "Common mistakes",
-    "scope": {
-      "all": "All",
-      "official": "Catalog",
-      "mine": "My words"
+  "logo": {
+    "ariaLabel": "{{name}} logo"
+  },
+  "aiError": {
+    "AI_NOT_CONFIGURED": {
+      "title": "AI is not configured",
+      "body": "The server has no MISTRAL_API_KEY, so AI features cannot be used yet. Everything already saved still works."
     },
-    "scopeAria": "Scope",
-    "searchPlaceholder": "Search words or translations…",
-    "searchAria": "Search words",
-    "allCategories": "All",
-    "filterByCategory": "Filter by category",
-    "searchCategoryPlaceholder": "Search category…",
-    "searchCategoryAria": "Search category",
-    "noCategories": "No categories.",
-    "filters": "Filters",
-    "filtersDescription": "Narrow down the list of words.",
-    "filtersAria": "Filters ({{count}})",
-    "clearFilters": "Clear filters",
-    "addMenuTitle": "Add words",
-    "addMenuDescription": "Choose how you want to add them.",
-    "addSingleOption": "One word",
-    "addSingleOptionDescription": "Complete it with AI and save it.",
-    "addBulkOption": "Multiple words",
-    "addBulkOptionDescription": "Paste a list separated by commas or lines."
+    "AI_FAILED": {
+      "title": "Could not complete the AI request",
+      "body": "The AI request failed and nothing was saved — you can try again."
+    },
+    "AI_UNKNOWN": {
+      "title": "Something went wrong",
+      "body": "The request could not be completed."
+    }
   },
   "study": {
     "mastery": "Mastery",
@@ -365,35 +317,6 @@
       "random": "Random topic"
     }
   },
-  "translate": {
-    "title": "Translate",
-    "subtitle": "Type a word or sentence in English or Spanish and get the translation.",
-    "lang": {
-      "auto": "Detect language",
-      "en": "English",
-      "es": "Spanish"
-    },
-    "sourceAria": "Source language",
-    "targetAria": "Target language",
-    "swap": "Swap languages",
-    "inputPlaceholder": "Type text to translate…",
-    "inputAria": "Text to translate",
-    "clear": "Clear text",
-    "translateButton": "Translate",
-    "keyboardHint": "Ctrl + Enter to translate",
-    "translating": "Translating…",
-    "detectedFrom": "Detected source: {{lang}}",
-    "copy": "Copy translation",
-    "copied": "Copied",
-    "listenAria": "Listen to the translation",
-    "addToWords": "Add to my words",
-    "addTitle": "Add to my words",
-    "addDescription": "Saved to your personal word list, visible only to you.",
-    "saved": "Saved to your words.",
-    "tooLongToSave": "Too long to save as a word — translations up to 80 characters can be added.",
-    "suggestedCategory": "Suggested category {{name}} is not in your list yet — pick a category or leave no category.",
-    "alternatives": "Alternative translations"
-  },
   "profile": {
     "loadError": "Could not load your profile.",
     "loading": "Loading profile…",
@@ -439,5 +362,142 @@
     "loadingSignUp": "Loading sign up…",
     "noAccount": "Don't have an account? Sign up",
     "haveAccount": "Already have an account? Sign in"
+  },
+  "analyzer": {
+    "title": "Analyzer",
+    "subtitle": "Type a word, phrase, or sentence to get its translation and linguistic breakdown.",
+    "lang": {
+      "auto": "Auto",
+      "en": "English",
+      "es": "Spanish"
+    },
+    "sourceAria": "Source language",
+    "targetAria": "Target language",
+    "swap": "Swap languages",
+    "inputPlaceholder": "Type a word, phrase, or sentence…",
+    "inputAria": "Text to analyze",
+    "clear": "Clear text",
+    "keyboardHint": "Ctrl + Enter to analyze",
+    "analyzeButton": "Analyze",
+    "analyzing": "Analyzing…",
+    "analyzingHint": "Analyzing the text and finding expressions…",
+    "detectedFrom": "Detected source: {{lang}}",
+    "expressionsTitle": "Expressions",
+    "noExpressions": "No linguistic expressions were found for this text.",
+    "save": "Save",
+    "saved": "Saved",
+    "saving": "Saving…",
+    "saveError": "Could not save the expression.",
+    "listenContextAria": "Listen to context for {{term}}",
+    "audioError": "Could not play the audio.",
+    "errorTitle": "Could not analyze the text"
+  },
+  "vault": {
+    "title": "Vault",
+    "subtitle": "Your personal saved words, phrases, and expressions.",
+    "countOf": "{{shown}} of {{total}} items",
+    "addItem": "Add item",
+    "searchPlaceholder": "Search terms or translations…",
+    "searchAria": "Search vault",
+    "clearSearch": "Clear search",
+    "typeFilterAria": "Filter by type",
+    "masteryFilterAria": "Filter by mastery",
+    "allTypes": "All types",
+    "allMastery": "All mastery",
+    "status": {
+      "active": "Active",
+      "archived": "Archived"
+    },
+    "clearFilters": "Clear filters",
+    "actionError": "Action failed:",
+    "loadError": "Could not load your vault.",
+    "loading": "Loading vault…",
+    "empty": "Your vault is empty — analyze some text or add an item.",
+    "emptyArchived": "No archived items.",
+    "previous": "Previous",
+    "next": "Next",
+    "pageOf": "Page {{page}} of {{total}}",
+    "addTitle": "Add an item",
+    "addDescription": "Save a word or expression to your vault.",
+    "editTitle": "Edit item",
+    "editDescription": "Update the item's translation, type, or metadata.",
+    "form": {
+      "termLabel": "Term",
+      "translationLabel": "Translation",
+      "typeLabel": "Type",
+      "phoneticLabel": "Phonetic (optional)",
+      "metadataSection": "Metadata",
+      "contextSection": "Context (optional)",
+      "contextSentenceLabel": "Context sentence",
+      "contextTranslationLabel": "Context translation (optional)",
+      "contextTargetSurfaceLabel": "Target surface (optional)",
+      "contextTargetSurfaceHint": "The exact words from the sentence that represent this term. Defaults to the term.",
+      "componentsPlaceholder": "e.g. news, paper",
+      "componentsHint": "Separate components with commas (2–4).",
+      "requiredField": "This field is required.",
+      "invalid": "Please check the form fields.",
+      "saveItem": "Save item",
+      "saveChanges": "Save changes"
+    },
+    "mastery": {
+      "new": "New",
+      "learning": "Learning",
+      "review": "Review",
+      "mastered": "Mastered"
+    },
+    "nextReview": {
+      "due": "Due now",
+      "today": "Today",
+      "tomorrow": "Tomorrow",
+      "inDays": "In {{count}} days",
+      "inDays_one": "In {{count}} day",
+      "inDays_other": "In {{count}} days"
+    },
+    "detailsAria": "Open details for {{term}}",
+    "detailsDescription": "Details for {{term}}",
+    "listenAria": "Listen to {{term}}",
+    "archivedBadge": "Archived",
+    "source": {
+      "analyzer": "Analyzer",
+      "discovery": "Discovery",
+      "manual": "Manual"
+    },
+    "sections": {
+      "metadata": "Metadata"
+    },
+    "contexts": {
+      "title": "Contexts",
+      "empty": "No saved contexts.",
+      "targetSurface": "Target: {{surface}}",
+      "listenAria": "Listen to context for {{term}}"
+    },
+    "srs": {
+      "title": "SRS state",
+      "masteryLevel": "Mastery level",
+      "masteryValue": "{{band}} ({{level}}/5)",
+      "intervalDays": "Interval",
+      "intervalValue": "{{count}} days",
+      "intervalValue_one": "{{count}} day",
+      "intervalValue_other": "{{count}} days",
+      "easeFactor": "Ease factor",
+      "timesReviewed": "Times reviewed",
+      "lapseCount": "Lapses",
+      "lastReviewResult": "Last result",
+      "nextReview": "Next review",
+      "none": "None"
+    },
+    "rating": {
+      "again": "Again",
+      "hard": "Hard",
+      "good": "Good",
+      "easy": "Easy"
+    },
+    "actions": {
+      "archive": "Archive",
+      "restore": "Restore"
+    },
+    "audioError": "Could not play the audio.",
+    "deleteTitle": "Delete item?",
+    "deleteDescription": "“{{term}}” will be permanently removed from your vault. This cannot be undone."
   }
 }

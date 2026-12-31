@@ -16,6 +16,7 @@ import {
   normalizeShortAnswer,
   normalizeTerm,
   ratingSchema,
+  requiredMetadataKeys,
   STUDY_TYPE_FORMAT_MAP,
   saveLearningItemSchema,
   shortAnswerModelOutputSchema,
@@ -148,6 +149,17 @@ describe("linguistic helpers", () => {
     ).toEqual([]);
   });
 
+  it("exposes required metadata keys per type", () => {
+    expect(requiredMetadataKeys("VOCAB")).toEqual(["partOfSpeech"]);
+    expect(requiredMetadataKeys("IDIOM")).toEqual([
+      "literalMeaning",
+      "figurativeMeaning",
+    ]);
+    const copy = requiredMetadataKeys("PHRASAL_VERB");
+    copy.push("notes");
+    expect(requiredMetadataKeys("PHRASAL_VERB")).toEqual(["baseVerb"]);
+  });
+
   it("rejects metadata with unknown fields", () => {
     expect(
       linguisticMetadataSchema.safeParse({ partOfSpeech: "noun", extra: 1 })
@@ -198,6 +210,15 @@ describe("learning item schemas", () => {
     if (parsed.success) {
       expect(parsed.data.metadata).toEqual({ partOfSpeech: "verb" });
     }
+  });
+
+  it("allows updating term alone", () => {
+    const parsed = updateLearningItemSchema.safeParse({ term: "give in" });
+    expect(parsed.success).toBe(true);
+    if (parsed.success) expect(parsed.data).toEqual({ term: "give in" });
+    expect(updateLearningItemSchema.safeParse({ term: "   " }).success).toBe(
+      false,
+    );
   });
 
   it("rejects missing type-specific metadata", () => {
@@ -287,16 +308,22 @@ describe("analyzer schemas", () => {
     ).toBe(false);
   });
 
-  it("rejects duplicates after term normalization", () => {
-    expect(
-      analyzerModelOutputSchema.safeParse({
-        detectedSource: "es",
-        translations: ["hello"],
-        phonetic: null,
-        partOfSpeech: null,
-        expressions: [expression, { ...expression, term: "  Give UP " }],
-      }).success,
-    ).toBe(false);
+  it("rejects duplicates after term normalization without echoing the term", () => {
+    const result = analyzerModelOutputSchema.safeParse({
+      detectedSource: "es",
+      translations: ["hello"],
+      phonetic: null,
+      partOfSpeech: null,
+      expressions: [expression, { ...expression, term: "  Give UP " }],
+    });
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      const messages = result.error.issues.map((issue) => issue.message);
+      expect(messages).toContain(
+        "Duplicate expression term after normalization",
+      );
+      expect(messages.join(" ")).not.toContain("Give UP");
+    }
   });
 
   it("rejects missing metadata and too many expressions", () => {

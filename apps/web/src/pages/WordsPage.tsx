@@ -1,9 +1,13 @@
-import type { Word } from "@english-learning/shared";
+import type {
+  LearningItem,
+  LinguisticType,
+  SaveLearningItemInput,
+  UpdateLearningItemInput,
+  VaultMastery,
+} from "@english-learning/shared";
 import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useNavigate } from "react-router-dom";
-import { AiErrorNotice } from "@/components/shared/AiErrorNotice";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -13,230 +17,237 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { useCategories } from "@/features/categories/hooks/useCategories";
+import { ItemFormDialog } from "@/features/vault/components/ItemFormDialog";
+import { VaultDetailSheet } from "@/features/vault/components/VaultDetailSheet";
 import {
-  type AddWordMode,
-  AddWordSheet,
-} from "@/features/words/components/AddWordSheet";
-import { BulkAddWordsDialog } from "@/features/words/components/BulkAddWordsDialog";
-import { EditWordDialog } from "@/features/words/components/EditWordDialog";
-import { RegisterWordDialog } from "@/features/words/components/RegisterWordDialog";
-import { WordDetailSheet } from "@/features/words/components/WordDetailSheet";
-import { type Scope, WordFilter } from "@/features/words/components/WordFilter";
-import { WordList } from "@/features/words/components/WordList";
-import { useDeleteWord } from "@/features/words/hooks/useDeleteWord";
-import { useExplainWord } from "@/features/words/hooks/useExplainWord";
-import { useRegisterWord } from "@/features/words/hooks/useRegisterWord";
-import { useUpdateWord } from "@/features/words/hooks/useUpdateWord";
-import { useWords } from "@/features/words/hooks/useWords";
+  VaultFilters,
+  type VaultStatusFilter,
+} from "@/features/vault/components/VaultFilters";
+import { VaultItemCard } from "@/features/vault/components/VaultItemCard";
+import {
+  useArchiveLearningItem,
+  useDeleteLearningItem,
+  useSaveLearningItem,
+  useUpdateLearningItem,
+  useVault,
+} from "@/features/vault/hooks/useVault";
 import type { ApiError } from "@/lib/api";
+
+const PAGE_SIZE = 20;
 
 export default function WordsPage() {
   const { t } = useTranslation();
-  const navigate = useNavigate();
-  const [category, setCategory] = useState("");
   const [q, setQ] = useState("");
-  const [scope, setScope] = useState<Scope>("mine");
-  const [hideTranslation, setHideTranslation] = useState(true);
-  const [hideMastered, setHideMastered] = useState(true);
-  const [dialogOpen, setDialogOpen] = useState(false);
-  const [bulkDialogOpen, setBulkDialogOpen] = useState(false);
-  const [addMenuOpen, setAddMenuOpen] = useState(false);
-  const [selectedWord, setSelectedWord] = useState<Word | null>(null);
-  const [editTarget, setEditTarget] = useState<Word | null>(null);
-  const [deleteTarget, setDeleteTarget] = useState<Word | null>(null);
+  const [type, setType] = useState<LinguisticType | undefined>();
+  const [mastery, setMastery] = useState<VaultMastery | undefined>();
+  const [status, setStatus] = useState<VaultStatusFilter>("active");
   const [page, setPage] = useState(1);
 
-  const { data: categories = [] } = useCategories();
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [addOpen, setAddOpen] = useState(false);
+  const [editItem, setEditItem] = useState<LearningItem | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<LearningItem | null>(null);
+  const [noticeError, setNoticeError] = useState<string | null>(null);
+
   const {
-    words = [],
+    items,
     total,
+    page: currentPage,
     limit,
     isLoading,
     isFetching,
     error,
-  } = useWords({
-    category,
-    q,
-    scope,
-    hideMastered,
+  } = useVault({
+    q: q || undefined,
+    type,
+    mastery,
+    status,
     page,
+    limit: PAGE_SIZE,
   });
-  const registerMutation = useRegisterWord();
-  const deleteMutation = useDeleteWord();
-  const explainMutation = useExplainWord();
-  const updateMutation = useUpdateWord();
 
-  // Changing a filter returns to the first page. These setters must be stable
-  // (useCallback) because WordFilter's debounce effect depends on onSearch.
-  const changeCategory = useCallback((value: string) => {
-    setCategory(value);
-    setPage(1);
-  }, []);
-  const changeQuery = useCallback((value: string) => {
+  const addMutation = useSaveLearningItem();
+  const updateMutation = useUpdateLearningItem();
+  const archiveMutation = useArchiveLearningItem();
+  const deleteMutation = useDeleteLearningItem();
+
+  const changeQ = useCallback((value: string) => {
     setQ(value);
     setPage(1);
   }, []);
-  const changeScope = useCallback((value: Scope) => {
-    setScope(value);
+  const changeType = useCallback((value: LinguisticType | undefined) => {
+    setType(value);
     setPage(1);
   }, []);
-  const changeHideMastered = useCallback((value: boolean) => {
-    setHideMastered(value);
+  const changeMastery = useCallback((value: VaultMastery | undefined) => {
+    setMastery(value);
+    setPage(1);
+  }, []);
+  const changeStatus = useCallback((value: VaultStatusFilter) => {
+    setStatus(value);
     setPage(1);
   }, []);
 
-  // Close the action sheet before opening a dialog so the two overlays never
-  // fight over focus; the short delay lets the sheet finish its exit animation.
-  const chooseAddMode = (mode: AddWordMode) => {
-    setAddMenuOpen(false);
-    window.setTimeout(() => {
-      if (mode === "single") setDialogOpen(true);
-      else setBulkDialogOpen(true);
-    }, 220);
-  };
-
-  // `words` and `total` already come filtered and paginated from the server.
-  const displayCount = words.length;
   const totalPages = Math.max(1, Math.ceil(total / limit));
 
-  // Mastery changes can shrink the filtered result set under the current page
-  // (e.g. the last row of page 2 becomes mastered with `hideMastered` on).
-  // Clamp to the last available page once the new response has arrived, not
-  // while a fetch is in flight with stale page data.
   useEffect(() => {
     if (!isLoading && !isFetching && !error && page > totalPages) {
       setPage(totalPages);
     }
   }, [error, isFetching, isLoading, page, totalPages]);
 
-  // Keep the selected word available even when the filtered list drops its
-  // row, while still picking up refreshed word data from the list. The effect
-  // tracks the id (not the object) so a mutation response updates the open
-  // sheet without being overwritten by the stale list row.
-  const selectedWordId = selectedWord?.id ?? null;
+  const selectedItem =
+    selectedId !== null
+      ? (items.find((item) => item.id === selectedId) ?? null)
+      : null;
+
   useEffect(() => {
-    if (!selectedWordId) return;
-    const fresh = words.find((w) => w.id === selectedWordId);
-    if (fresh) setSelectedWord(fresh);
-  }, [selectedWordId, words]);
+    if (selectedId && !isLoading && !isFetching && !selectedItem) {
+      setSelectedId(null);
+    }
+  }, [isFetching, isLoading, selectedId, selectedItem]);
 
-  // Closing the sheet before opening a dialog avoids two overlays fighting
-  // over focus; the delay lets the sheet finish its exit animation.
-  const closeSheetThen = (action: () => void) => {
-    setSelectedWord(null);
-    window.setTimeout(action, 220);
+  const openAdd = () => {
+    addMutation.reset();
+    setNoticeError(null);
+    setAddOpen(true);
   };
 
-  const startPractice = (word: Word) => {
-    setSelectedWord(null);
-    navigate(`/study?wordId=${word.id}`);
+  const submitAdd = (input: SaveLearningItemInput) => {
+    addMutation.mutate(input, {
+      onSuccess: () => setAddOpen(false),
+    });
   };
 
-  // Applied to both the first explanation request and its retry so the open
-  // sheet receives the explanation even when the word is no longer in `words`.
-  const applyExplanation = (updated: Word) => {
-    setSelectedWord((current) =>
-      current?.id === updated.id
-        ? { ...current, aiExplanation: updated.aiExplanation }
-        : current,
+  const submitEdit = (input: UpdateLearningItemInput) => {
+    if (!editItem) return;
+    const itemId = editItem.id;
+    updateMutation.mutate(
+      { itemId, input },
+      {
+        onSuccess: () => setEditItem(null),
+        onError: (err) => {
+          if ((err as ApiError).status === 404) {
+            setEditItem(null);
+            setSelectedId(null);
+            setNoticeError((err as ApiError).message);
+          }
+        },
+      },
     );
   };
+
+  const toggleArchive = (item: LearningItem, archived: boolean) => {
+    setNoticeError(null);
+    archiveMutation.mutate(
+      { itemId: item.id, archived },
+      {
+        onSuccess: () => setSelectedId(null),
+        onError: (err) => {
+          if ((err as ApiError).status === 404) {
+            setSelectedId(null);
+            setNoticeError((err as ApiError).message);
+          }
+        },
+      },
+    );
+  };
+
+  const confirmDelete = () => {
+    if (!deleteTarget) return;
+    deleteMutation.mutate(deleteTarget.id, {
+      onSuccess: () => {
+        setDeleteTarget(null);
+        setSelectedId(null);
+      },
+      onError: (err) => {
+        if ((err as ApiError).status === 404) {
+          setDeleteTarget(null);
+          setSelectedId(null);
+          setNoticeError((err as ApiError).message);
+        }
+      },
+    });
+  };
+
+  const archiveError =
+    archiveMutation.error && archiveMutation.variables?.itemId === selectedId
+      ? (archiveMutation.error as ApiError).message
+      : null;
 
   return (
     <div className="space-y-4 pb-24 md:space-y-6 md:pb-0">
       <div className="flex items-end justify-between gap-3">
         <div className="min-w-0 space-y-1">
           <h2 className="text-3xl font-bold tracking-tight">
-            {t("words.title")}
+            {t("vault.title")}
           </h2>
           <p className="hidden text-base text-muted-foreground md:block">
-            {t("words.subtitle")}
+            {t("vault.subtitle")}
           </p>
-          <p className="hidden text-base font-medium text-muted-foreground md:block">
-            {t("words.countOf", { shown: displayCount, total })}
+          <p className="text-sm font-medium text-muted-foreground">
+            {t("vault.countOf", { shown: items.length, total })}
           </p>
         </div>
-
-        <div className="flex shrink-0 items-center gap-2">
-          <span className="rounded-full bg-muted px-3 py-1 text-sm font-medium text-muted-foreground tabular-nums md:hidden">
-            {t("words.count", { count: total })}
-          </span>
-          <div className="hidden items-center gap-2 md:flex">
-            <RegisterWordDialog
-              triggerClassName="h-10 text-base"
-              open={dialogOpen}
-              onOpenChange={setDialogOpen}
-              categories={categories}
-              onSubmit={(input) =>
-                registerMutation.mutate(input, {
-                  onSuccess: () => setDialogOpen(false),
-                })
-              }
-              isSubmitting={registerMutation.isPending}
-              error={
-                registerMutation.error
-                  ? (registerMutation.error as ApiError).message
-                  : null
-              }
-            />
-            <BulkAddWordsDialog
-              triggerClassName="h-10 text-base"
-              open={bulkDialogOpen}
-              onOpenChange={setBulkDialogOpen}
-            />
-          </div>
-        </div>
+        <Button
+          type="button"
+          className="h-11 shrink-0 px-4 text-base"
+          onClick={openAdd}
+        >
+          <Plus className="size-4" />
+          {t("vault.addItem")}
+        </Button>
       </div>
 
-      <WordFilter
-        categories={categories}
-        selected={category}
-        onSelect={changeCategory}
-        search={q}
-        onSearch={changeQuery}
-        scope={scope}
-        onScope={changeScope}
-        hideTranslation={hideTranslation}
-        onHideTranslation={setHideTranslation}
-        hideMastered={hideMastered}
-        onHideMastered={changeHideMastered}
+      <VaultFilters
+        q={q}
+        onQChange={changeQ}
+        type={type}
+        onTypeChange={changeType}
+        mastery={mastery}
+        onMasteryChange={changeMastery}
+        status={status}
+        onStatusChange={changeStatus}
       />
 
-      {explainMutation.error && (
-        <AiErrorNotice
-          error={explainMutation.error as ApiError}
-          onRetry={
-            explainMutation.variables
-              ? () =>
-                  explainMutation.mutate(explainMutation.variables, {
-                    onSuccess: applyExplanation,
-                  })
-              : undefined
-          }
-        />
+      {noticeError && (
+        <div
+          className="rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive"
+          role="alert"
+        >
+          {t("vault.actionError")} {noticeError}
+        </div>
       )}
 
       {error ? (
         <div className="space-y-1">
           <p className="text-base font-medium text-destructive">
-            {t("words.loadError")}
+            {t("vault.loadError")}
           </p>
           <p className="text-base text-muted-foreground">
             {(error as ApiError).message}
           </p>
         </div>
       ) : isLoading ? (
-        <p className="text-base text-muted-foreground">{t("words.loading")}</p>
-      ) : words.length === 0 ? (
-        <p className="text-base text-muted-foreground">{t("words.empty")}</p>
+        <p className="text-base text-muted-foreground">{t("vault.loading")}</p>
+      ) : items.length === 0 ? (
+        <p className="text-base text-muted-foreground">
+          {status === "archived" ? t("vault.emptyArchived") : t("vault.empty")}
+        </p>
       ) : (
-        <WordList
-          words={words}
-          hideTranslation={hideTranslation}
-          showMineBadge={scope === "all"}
-          onSelect={setSelectedWord}
-        />
+        <div className="space-y-2">
+          {items.map((item) => (
+            <VaultItemCard
+              key={item.id}
+              item={item}
+              onSelect={(next) => {
+                setNoticeError(null);
+                archiveMutation.reset();
+                setSelectedId(next.id);
+              }}
+            />
+          ))}
+        </div>
       )}
 
       {!isLoading && !error && totalPages > 1 && (
@@ -244,90 +255,95 @@ export default function WordsPage() {
           <Button
             variant="outline"
             className="h-11 flex-1 text-base sm:flex-none"
-            onClick={() => setPage((p) => Math.max(1, p - 1))}
-            disabled={page <= 1}
+            onClick={() => setPage((value) => Math.max(1, value - 1))}
+            disabled={currentPage <= 1}
           >
             <ChevronLeft />
-            {t("words.previous")}
+            {t("vault.previous")}
           </Button>
           <span className="shrink-0 text-base font-medium text-muted-foreground">
-            {t("words.pageOf", { page, total: totalPages })}
+            {t("vault.pageOf", { page: currentPage, total: totalPages })}
           </span>
           <Button
             variant="outline"
             className="h-11 flex-1 text-base sm:flex-none"
-            onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-            disabled={page >= totalPages}
+            onClick={() => setPage((value) => Math.min(totalPages, value + 1))}
+            disabled={currentPage >= totalPages}
           >
-            {t("words.next")}
+            {t("vault.next")}
             <ChevronRight />
           </Button>
         </div>
       )}
 
-      <WordDetailSheet
-        word={selectedWord}
-        open={selectedWord !== null}
-        onOpenChange={(open) => !open && setSelectedWord(null)}
-        onStatusChange={setSelectedWord}
-        isExplaining={
-          explainMutation.isPending &&
-          explainMutation.variables === selectedWordId
-        }
-        showMineBadge={scope === "all"}
-        explainError={
-          explainMutation.error
-            ? (explainMutation.error as ApiError).message
-            : null
-        }
-        onExplain={(wordId) =>
-          explainMutation.mutate(wordId, { onSuccess: applyExplanation })
-        }
-        onPractice={startPractice}
-        onEdit={(word) => {
-          updateMutation.reset();
-          closeSheetThen(() => setEditTarget(word));
+      <VaultDetailSheet
+        item={selectedItem}
+        open={selectedItem !== null}
+        onOpenChange={(open) => {
+          if (!open) setSelectedId(null);
         }}
-        onDelete={(word) => closeSheetThen(() => setDeleteTarget(word))}
+        onEdit={(item) => {
+          setSelectedId(null);
+          updateMutation.reset();
+          setEditItem(item);
+        }}
+        onArchiveToggle={toggleArchive}
+        onDelete={(item) => {
+          deleteMutation.reset();
+          setDeleteTarget(item);
+        }}
+        archivePending={archiveMutation.isPending}
+        archiveError={archiveError}
       />
 
-      <EditWordDialog
-        word={editTarget}
-        open={editTarget !== null}
-        onOpenChange={(open) => !open && setEditTarget(null)}
-        categories={categories}
-        onSubmit={(input) => {
-          if (!editTarget) return;
-          updateMutation.mutate(
-            { wordId: editTarget.id, input },
-            { onSuccess: () => setEditTarget(null) },
-          );
-        }}
-        isSubmitting={updateMutation.isPending}
+      <ItemFormDialog
+        mode="create"
+        open={addOpen}
+        onOpenChange={setAddOpen}
+        onSubmit={submitAdd}
+        isSubmitting={addMutation.isPending}
         error={
-          updateMutation.error
-            ? (updateMutation.error as ApiError).message
-            : null
+          addMutation.error ? (addMutation.error as ApiError).message : null
         }
       />
+
+      {editItem && (
+        <ItemFormDialog
+          mode="edit"
+          item={editItem}
+          open={editItem !== null}
+          onOpenChange={(open) => {
+            if (!open) setEditItem(null);
+          }}
+          onSubmit={submitEdit}
+          isSubmitting={updateMutation.isPending}
+          error={
+            updateMutation.error
+              ? (updateMutation.error as ApiError).message
+              : null
+          }
+        />
+      )}
 
       <Dialog
         open={deleteTarget !== null}
-        onOpenChange={(open) => !open && setDeleteTarget(null)}
+        onOpenChange={(open) => {
+          if (!open) setDeleteTarget(null);
+        }}
       >
         <DialogContent className="text-base sm:max-w-md">
           <DialogHeader>
             <DialogTitle className="text-xl">
-              {t("words.deleteTitle")}
+              {t("vault.deleteTitle")}
             </DialogTitle>
             <DialogDescription className="text-base">
-              {t("words.deleteDescription", {
+              {t("vault.deleteDescription", {
                 term: deleteTarget?.term ?? "",
               })}
             </DialogDescription>
           </DialogHeader>
           {deleteMutation.error && (
-            <p className="text-base text-destructive">
+            <p className="text-base text-destructive" role="alert">
               {(deleteMutation.error as ApiError).message}
             </p>
           )}
@@ -344,12 +360,7 @@ export default function WordsPage() {
               variant="destructive"
               className="h-11 text-base"
               disabled={deleteMutation.isPending}
-              onClick={() =>
-                deleteTarget &&
-                deleteMutation.mutate(deleteTarget.id, {
-                  onSuccess: () => setDeleteTarget(null),
-                })
-              }
+              onClick={confirmDelete}
             >
               {deleteMutation.isPending
                 ? t("common.deleting")
@@ -358,21 +369,6 @@ export default function WordsPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-
-      <Button
-        type="button"
-        className="fixed right-4 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-40 size-14 rounded-full shadow-lg md:hidden"
-        aria-label={t("words.addWord")}
-        onClick={() => setAddMenuOpen(true)}
-      >
-        <Plus className="size-7" />
-      </Button>
-
-      <AddWordSheet
-        open={addMenuOpen}
-        onOpenChange={setAddMenuOpen}
-        onSelect={chooseAddMode}
-      />
     </div>
   );
 }

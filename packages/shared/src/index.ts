@@ -51,8 +51,6 @@ export {
   topicSchema,
   topicsResponseSchema,
 } from "./schemas/topic";
-export type { TranslateRequest, TranslateResponse } from "./schemas/translate";
-export { translateResponseSchema } from "./schemas/translate";
 export type {
   CompleteWordResponse,
   CreateWordInput,

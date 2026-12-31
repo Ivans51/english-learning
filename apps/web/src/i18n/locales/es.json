@@ -5,10 +5,10 @@
   },
   "nav": {
     "navigation": "Navegación",
-    "words": "Palabras",
+    "words": "Baúl",
     "study": "Estudiar",
     "topics": "Temas",
-    "translate": "Traducir",
+    "translate": "Analizador",
     "chat": "Chat",
     "profile": "Perfil",
     "logout": "Cerrar sesión"
@@ -38,21 +38,44 @@
     "somethingWentWrong": "Algo salió mal",
     "reload": "Recargar"
   },
-  "logo": {
-    "ariaLabel": "Logo de {{name}}"
+  "linguistic": {
+    "types": {
+      "VOCAB": "Vocabulario",
+      "PHRASAL_VERB": "Verbo frasal",
+      "IDIOM": "Modismo",
+      "COLLOCATION": "Colocación",
+      "SLANG": "Jerga",
+      "REDUCTION": "Reducción",
+      "CONTRACTION": "Contracción",
+      "FALSE_FRIEND": "Falso amigo",
+      "TAG_QUESTION": "Pregunta de confirmación",
+      "COMPOUND_OR_BLEND": "Compuesto / mezcla"
+    }
   },
-  "aiError": {
-    "AI_NOT_CONFIGURED": {
-      "title": "La IA no está configurada",
-      "body": "El servidor no tiene MISTRAL_API_KEY, así que todavía no se pueden generar explicaciones. Todo lo que ya está guardado sigue funcionando."
+  "metadata": {
+    "fields": {
+      "register": "Registro",
+      "partOfSpeech": "Categoría gramatical",
+      "pronunciation": "Pronunciación",
+      "literalMeaning": "Significado literal",
+      "figurativeMeaning": "Significado figurado",
+      "fullForm": "Forma completa",
+      "baseVerb": "Verbo base",
+      "formalEquivalent": "Equivalente formal",
+      "separable": "Separable",
+      "pattern": "Patrón",
+      "trapMeaning": "Significado engañoso",
+      "actualMeaning": "Significado real",
+      "components": "Componentes",
+      "formation": "Formación",
+      "anchorAuxiliary": "Auxiliar de la pregunta",
+      "polarity": "Polaridad",
+      "notes": "Notas"
     },
-    "AI_FAILED": {
-      "title": "No se pudo generar la explicación",
-      "body": "La solicitud a la IA falló y no se guardó nada: puedes intentarlo de nuevo."
-    },
-    "AI_UNKNOWN": {
-      "title": "Algo salió mal",
-      "body": "No se pudo completar la solicitud."
+    "values": {
+      "yes": "Sí",
+      "no": "No",
+      "unset": "Sin definir"
     }
   },
   "categories": {
@@ -61,102 +84,31 @@
     "phrasal-verbs": "Phrasal verbs",
     "animals": "Animales",
     "fruits-vegetables": "Frutas y verduras",
-    "daily-expressions": "Expresiones diarias"
+    "daily-expressions": "Expresiones diarias",
+    "select": {
+      "aria": "Filtrar por categoría",
+      "all": "Todas las categorías",
+      "searchPlaceholder": "Buscar categoría…",
+      "searchAria": "Buscar categoría",
+      "empty": "No hay categorías."
+    }
   },
-  "words": {
-    "title": "Palabras",
-    "subtitle": "Las palabras del catálogo y las que registraste.",
-    "count_one": "{{count}} palabra",
-    "count_other": "{{count}} palabras",
-    "countOf": "{{shown}} de {{total}} palabras",
-    "previous": "Anterior",
-    "next": "Siguiente",
-    "pageOf": "Página {{page}} de {{total}}",
-    "loadError": "No se pudieron cargar las palabras.",
-    "loading": "Cargando palabras…",
-    "empty": "No hay palabras con este filtro — prueba otro o registra una.",
-    "addWord": "Agregar palabra",
-    "deleteAria": "Eliminar {{term}}",
-    "deleteTitle": "¿Eliminar palabra?",
-    "deleteDescription": "“{{term}}” se eliminará de tu lista. Esto no se puede deshacer.",
-    "addMultiple": "Agregar varias palabras",
-    "bulkTitle": "Agregar varias palabras",
-    "bulkDescription": "Separa las palabras con comas o saltos de línea. Cada una se agregará a tu lista personal.",
-    "bulkLabel": "Palabras (separadas por comas)",
-    "bulkPlaceholder": "give up, look after, run out",
-    "bulkCount_one": "{{count}} palabra detectada",
-    "bulkCount_other": "{{count}} palabras detectadas",
-    "bulkAdd_one": "Agregar {{count}} palabra",
-    "bulkAdd_other": "Agregar {{count}} palabras",
-    "bulkAdded_one": "Se agregó {{count}} palabra.",
-    "bulkAdded_other": "Se agregaron {{count}} palabras.",
-    "bulkSkipped_one": "Se omitió {{count}} palabra que ya está en tu lista.",
-    "bulkSkipped_other": "Se omitieron {{count}} palabras que ya están en tu lista.",
-    "bulkFailed_one": "No se pudo agregar {{count}} palabra.",
-    "bulkFailed_other": "No se pudieron agregar {{count}} palabras.",
-    "registerTitle": "Registrar una palabra",
-    "registerDescription": "Se guardará en tu lista personal, visible solo para ti.",
-    "termLabel": "Palabra o expresión",
-    "completing": "Completando…",
-    "completeWithAI": "Completar con IA",
-    "seeDetails": "Ver detalles",
-    "translationLabel": "Traducción",
-    "phoneticLabel": "Fonética (opcional)",
-    "categoryOptionLabel": "Categoría (opcional)",
-    "noCategory": "Sin categoría",
-    "suggestedCategory": "Categoría nueva sugerida: {{name}}",
-    "saveWord": "Guardar palabra",
-    "saveChanges": "Guardar cambios",
-    "editTitle": "Editar palabra",
-    "editDescription": "Actualiza la traducción, la fonética o la categoría.",
-    "wordDetails": "Detalles de la palabra",
-    "wordDetailsDescription": "Explicación de la palabra generada por IA.",
-    "completeError": "No se pudo completar la palabra.",
-    "audioError": "No se pudo reproducir el audio.",
-    "listenAria": "Escuchar {{term}}",
-    "new": "Nueva",
-    "mastered": "Dominada",
-    "learning": "Aprendiendo",
-    "statusError": "No se pudo cambiar el estado.",
-    "mine": "Mía",
-    "favorite": "Favorita",
-    "showTranslation": "Mostrar traducción",
-    "hideTranslation": "Ocultar traducción",
-    "hideMastered": "Ocultar dominadas",
-    "tapToReveal": "Toca para ver",
-    "detailsAria": "Ver detalles de {{term}}",
-    "noTranslation": "Sin traducción aún",
-    "explaining": "Explicando…",
-    "explanation": "Explicación",
-    "moreActions": "Más acciones para {{term}}",
-    "practice": "Practicar",
-    "study": "Estudiar",
-    "examples": "Ejemplos",
-    "usage": "Uso",
-    "commonMistakes": "Errores comunes",
-    "scope": {
-      "all": "Todas",
-      "official": "Catálogo",
-      "mine": "Mis palabras"
+  "logo": {
+    "ariaLabel": "Logo de {{name}}"
+  },
+  "aiError": {
+    "AI_NOT_CONFIGURED": {
+      "title": "La IA no está configurada",
+      "body": "El servidor no tiene MISTRAL_API_KEY, así que todavía no se pueden usar las funciones de IA. Todo lo que ya está guardado sigue funcionando."
     },
-    "scopeAria": "Ámbito",
-    "searchPlaceholder": "Buscar palabras o traducciones…",
-    "searchAria": "Buscar palabras",
-    "allCategories": "Todas",
-    "filterByCategory": "Filtrar por categoría",
-    "searchCategoryPlaceholder": "Buscar categoría…",
-    "searchCategoryAria": "Buscar categoría",
-    "noCategories": "No hay categorías.",
-    "filters": "Filtros",
-    "filtersDescription": "Afina la lista de palabras.",
-    "filtersAria": "Filtros ({{count}})",
-    "clearFilters": "Limpiar filtros",
-    "addMenuTitle": "Agregar palabras",
-    "addMenuDescription": "Elige cómo quieres agregarlas.",
-    "addSingleOption": "Una palabra",
-    "addSingleOptionDescription": "Complétala con IA y guárdala.",
-    "addBulkOption": "Varias palabras",
-    "addBulkOptionDescription": "Pega una lista separada por comas o líneas."
+    "AI_FAILED": {
+      "title": "No se pudo completar la solicitud de IA",
+      "body": "La solicitud a la IA falló y no se guardó nada: puedes intentarlo de nuevo."
+    },
+    "AI_UNKNOWN": {
+      "title": "Algo salió mal",
+      "body": "No se pudo completar la solicitud."
+    }
   },
   "study": {
     "mastery": "Dominio",
@@ -365,35 +317,6 @@
       "random": "Tema aleatorio"
     }
   },
-  "translate": {
-    "title": "Traducir",
-    "subtitle": "Escribe una palabra u oración en inglés o español y obtén la traducción.",
-    "lang": {
-      "auto": "Detectar idioma",
-      "en": "Inglés",
-      "es": "Español"
-    },
-    "sourceAria": "Idioma de origen",
-    "targetAria": "Idioma de destino",
-    "swap": "Intercambiar idiomas",
-    "inputPlaceholder": "Escribe el texto para traducir…",
-    "inputAria": "Texto para traducir",
-    "clear": "Borrar texto",
-    "translateButton": "Traducir",
-    "keyboardHint": "Ctrl + Enter para traducir",
-    "translating": "Traduciendo…",
-    "detectedFrom": "Origen detectado: {{lang}}",
-    "copy": "Copiar traducción",
-    "copied": "Copiado",
-    "listenAria": "Escuchar la traducción",
-    "addToWords": "Agregar a mis palabras",
-    "addTitle": "Agregar a mis palabras",
-    "addDescription": "Se guardará en tu lista personal de palabras, visible solo para ti.",
-    "saved": "Guardado en tus palabras.",
-    "tooLongToSave": "Muy largo para guardar como palabra: se pueden agregar textos de hasta 80 caracteres.",
-    "suggestedCategory": "La categoría sugerida {{name}} aún no está en tu lista: elige una categoría o déjala sin categoría.",
-    "alternatives": "Traducciones alternativas"
-  },
   "profile": {
     "loadError": "No se pudo cargar tu perfil.",
     "loading": "Cargando perfil…",
@@ -439,5 +362,142 @@
     "loadingSignUp": "Cargando registro…",
     "noAccount": "¿No tienes cuenta? Regístrate",
     "haveAccount": "¿Ya tienes cuenta? Inicia sesión"
+  },
+  "analyzer": {
+    "title": "Analizador",
+    "subtitle": "Escribe una palabra, frase u oración para obtener su traducción y desglose lingüístico.",
+    "lang": {
+      "auto": "Automático",
+      "en": "Inglés",
+      "es": "Español"
+    },
+    "sourceAria": "Idioma de origen",
+    "targetAria": "Idioma de destino",
+    "swap": "Intercambiar idiomas",
+    "inputPlaceholder": "Escribe una palabra, frase u oración…",
+    "inputAria": "Texto para analizar",
+    "clear": "Borrar texto",
+    "keyboardHint": "Ctrl + Enter para analizar",
+    "analyzeButton": "Analizar",
+    "analyzing": "Analizando…",
+    "analyzingHint": "Analizando el texto y buscando expresiones…",
+    "detectedFrom": "Origen detectado: {{lang}}",
+    "expressionsTitle": "Expresiones",
+    "noExpressions": "No se encontraron expresiones lingüísticas en este texto.",
+    "save": "Guardar",
+    "saved": "Guardado",
+    "saving": "Guardando…",
+    "saveError": "No se pudo guardar la expresión.",
+    "listenContextAria": "Escuchar contexto de {{term}}",
+    "audioError": "No se pudo reproducir el audio.",
+    "errorTitle": "No se pudo analizar el texto"
+  },
+  "vault": {
+    "title": "Baúl",
+    "subtitle": "Tus palabras, frases y expresiones guardadas.",
+    "countOf": "{{shown}} de {{total}} elementos",
+    "addItem": "Agregar elemento",
+    "searchPlaceholder": "Buscar términos o traducciones…",
+    "searchAria": "Buscar en el baúl",
+    "clearSearch": "Borrar búsqueda",
+    "typeFilterAria": "Filtrar por tipo",
+    "masteryFilterAria": "Filtrar por dominio",
+    "allTypes": "Todos los tipos",
+    "allMastery": "Todo dominio",
+    "status": {
+      "active": "Activos",
+      "archived": "Archivados"
+    },
+    "clearFilters": "Limpiar filtros",
+    "actionError": "La acción falló:",
+    "loadError": "No se pudo cargar tu baúl.",
+    "loading": "Cargando baúl…",
+    "empty": "Tu baúl está vacío: analiza algún texto o agrega un elemento.",
+    "emptyArchived": "No hay elementos archivados.",
+    "previous": "Anterior",
+    "next": "Siguiente",
+    "pageOf": "Página {{page}} de {{total}}",
+    "addTitle": "Agregar un elemento",
+    "addDescription": "Guarda una palabra o expresión en tu baúl.",
+    "editTitle": "Editar elemento",
+    "editDescription": "Actualiza la traducción, el tipo o los metadatos del elemento.",
+    "form": {
+      "termLabel": "Término",
+      "translationLabel": "Traducción",
+      "typeLabel": "Tipo",
+      "phoneticLabel": "Fonética (opcional)",
+      "metadataSection": "Metadatos",
+      "contextSection": "Contexto (opcional)",
+      "contextSentenceLabel": "Oración de contexto",
+      "contextTranslationLabel": "Traducción del contexto (opcional)",
+      "contextTargetSurfaceLabel": "Forma en el texto (opcional)",
+      "contextTargetSurfaceHint": "Las palabras exactas de la oración que representan este término. Por defecto, el término.",
+      "componentsPlaceholder": "p. ej. news, paper",
+      "componentsHint": "Separa los componentes con comas (2–4).",
+      "requiredField": "Este campo es obligatorio.",
+      "invalid": "Revisa los campos del formulario.",
+      "saveItem": "Guardar elemento",
+      "saveChanges": "Guardar cambios"
+    },
+    "mastery": {
+      "new": "Nuevo",
+      "learning": "Aprendiendo",
+      "review": "Repaso",
+      "mastered": "Dominado"
+    },
+    "nextReview": {
+      "due": "Toca repasar",
+      "today": "Hoy",
+      "tomorrow": "Mañana",
+      "inDays": "En {{count}} días",
+      "inDays_one": "En {{count}} día",
+      "inDays_other": "En {{count}} días"
+    },
+    "detailsAria": "Ver detalles de {{term}}",
+    "detailsDescription": "Detalles de {{term}}",
+    "listenAria": "Escuchar {{term}}",
+    "archivedBadge": "Archivado",
+    "source": {
+      "analyzer": "Analizador",
+      "discovery": "Descubrimiento",
+      "manual": "Manual"
+    },
+    "sections": {
+      "metadata": "Metadatos"
+    },
+    "contexts": {
+      "title": "Contextos",
+      "empty": "Sin contextos guardados.",
+      "targetSurface": "Forma: {{surface}}",
+      "listenAria": "Escuchar contexto de {{term}}"
+    },
+    "srs": {
+      "title": "Estado SRS",
+      "masteryLevel": "Nivel de dominio",
+      "masteryValue": "{{band}} ({{level}}/5)",
+      "intervalDays": "Intervalo",
+      "intervalValue": "{{count}} días",
+      "intervalValue_one": "{{count}} día",
+      "intervalValue_other": "{{count}} días",
+      "easeFactor": "Factor de facilidad",
+      "timesReviewed": "Veces repasado",
+      "lapseCount": "Olvidos",
+      "lastReviewResult": "Último resultado",
+      "nextReview": "Próximo repaso",
+      "none": "Ninguno"
+    },
+    "rating": {
+      "again": "Otra vez",
+      "hard": "Difícil",
+      "good": "Bien",
+      "easy": "Fácil"
+    },
+    "actions": {
+      "archive": "Archivar",
+      "restore": "Restaurar"
+    },
+    "audioError": "No se pudo reproducir el audio.",
+    "deleteTitle": "¿Eliminar elemento?",
+    "deleteDescription": "“{{term}}” se eliminará permanentemente de tu baúl. Esto no se puede deshacer."
   }
 }

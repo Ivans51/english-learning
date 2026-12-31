@@ -59,6 +59,7 @@ export type SaveLearningItemInput = z.infer<typeof saveLearningItemSchema>;
 /** Patch editable fields; cross-field metadata is checked when both appear. */
 export const updateLearningItemSchema = z
   .object({
+    term: z.string().trim().min(1).max(120).optional(),
     translation: z.string().trim().min(1).max(300).optional(),
     phonetic: z.string().trim().min(1).max(160).nullable().optional(),
     type: linguisticTypeSchema.optional(),

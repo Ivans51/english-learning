@@ -46,7 +46,7 @@ export const analyzerExpressionSchema = z
 
 export type AnalyzerExpression = z.infer<typeof analyzerExpressionSchema>;
 
-/** Model output for `POST /api/analyze` (no `category` field). */
+/** Model output and response body for `POST /api/translate`. */
 export const analyzerModelOutputSchema = z
   .object({
     detectedSource: z.enum(["en", "es"]),
@@ -62,7 +62,7 @@ export const analyzerModelOutputSchema = z
       if (seen.has(key)) {
         ctx.addIssue({
           code: "custom",
-          message: `Duplicate normalized expression term: ${expression.term}`,
+          message: "Duplicate expression term after normalization",
           path: ["expressions", index, "term"],
         });
       }
@@ -71,3 +71,8 @@ export const analyzerModelOutputSchema = z
   });
 
 export type AnalyzerModelOutput = z.infer<typeof analyzerModelOutputSchema>;
+
+/** Wire response for `POST /api/translate` (same shape as the model output). */
+export const analyzerResponseSchema = analyzerModelOutputSchema;
+
+export type AnalyzerResponse = AnalyzerModelOutput;
