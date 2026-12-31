@@ -20,13 +20,7 @@ import {
 } from "@english-learning/shared";
 import { and, eq, isNull, notInArray, or, type SQL, sql } from "drizzle-orm";
 import { getDb } from "../../db";
-import {
-  categories,
-  personalWordExplanations,
-  userWordExplanations,
-  userWordProgress,
-  words,
-} from "../../db/schema";
+import { categories, userWordProgress, words } from "../../db/schema";
 import { transcribeAudio } from "../../lib/cloudflare";
 import { HttpError } from "../../lib/errors";
 import { toLevel } from "../../lib/level";
@@ -40,9 +34,9 @@ import type { UserRow } from "../users/users.service";
 import {
   canSee,
   findWordWithCategory,
-  toPublicWord,
+  toPublicJoinedWord,
   toPublicWordForUser,
-  visibleWordExplanation,
+  visibleWordRows,
 } from "../words/words.service";
 
 /** Load a word the caller may see, or 404 (never confirms others' words). */
@@ -103,49 +97,12 @@ export async function listRandomStudyWords(
     conditions.push(notInArray(words.id, query.excludeIds));
   }
 
-  const rows = await db
-    .select({
-      word: words,
-      category: categories,
-      progress: userWordProgress,
-      personal: personalWordExplanations.content,
-      userExplanation: userWordExplanations.explanation,
-    })
-    .from(words)
-    .leftJoin(categories, eq(words.categoryId, categories.id))
-    .leftJoin(
-      userWordProgress,
-      and(
-        eq(userWordProgress.wordId, words.id),
-        eq(userWordProgress.userId, user.id),
-      ),
-    )
-    .leftJoin(
-      personalWordExplanations,
-      and(
-        eq(personalWordExplanations.wordId, words.id),
-        eq(personalWordExplanations.userId, user.id),
-      ),
-    )
-    .leftJoin(
-      userWordExplanations,
-      and(
-        eq(userWordExplanations.wordId, words.id),
-        eq(userWordExplanations.userId, user.id),
-      ),
-    )
+  const rows = await visibleWordRows(user.id)
     .where(and(...conditions))
     .orderBy(sql`RANDOM()`)
     .limit(query.limit);
 
-  return rows.map(({ word, category, progress, personal, userExplanation }) =>
-    toPublicWord(
-      word,
-      category,
-      progress ?? null,
-      visibleWordExplanation(word, personal, userExplanation),
-    ),
-  );
+  return rows.map(toPublicJoinedWord);
 }
 
 // Keep one in-memory pack per account and exercise, tagged with its provider.

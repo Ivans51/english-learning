@@ -65,6 +65,48 @@ export function visibleWordExplanation(
   );
 }
 
+type JoinedWordRow = {
+  word: WordRow;
+  category: CategoryRow | null;
+  progress: ProgressRow | null;
+  personal: WordExplanation | null;
+  userExplanation: WordExplanation | null;
+};
+
+/** Base query for visible words with category, progress and per-user explanation joins. */
+export const visibleWordRows = (userId: string) =>
+  getDb()
+    .select({
+      word: words,
+      category: categories,
+      progress: userWordProgress,
+      personal: personalWordExplanations.content,
+      userExplanation: userWordExplanations.explanation,
+    })
+    .from(words)
+    .leftJoin(categories, eq(words.categoryId, categories.id))
+    .leftJoin(
+      userWordProgress,
+      and(
+        eq(userWordProgress.wordId, words.id),
+        eq(userWordProgress.userId, userId),
+      ),
+    )
+    .leftJoin(
+      personalWordExplanations,
+      and(
+        eq(personalWordExplanations.wordId, words.id),
+        eq(personalWordExplanations.userId, userId),
+      ),
+    )
+    .leftJoin(
+      userWordExplanations,
+      and(
+        eq(userWordExplanations.wordId, words.id),
+        eq(userWordExplanations.userId, userId),
+      ),
+    );
+
 export function toPublicWord(
   row: WordRow,
   category: CategoryRow | null,
@@ -104,6 +146,15 @@ export function toPublicWord(
   };
 }
 
+export function toPublicJoinedWord(row: JoinedWordRow): Word {
+  return toPublicWord(
+    row.word,
+    row.category,
+    row.progress ?? null,
+    visibleWordExplanation(row.word, row.personal, row.userExplanation),
+  );
+}
+
 /**
  * Explanation visible to `user` for `row`: personal-provider output and the
  * per-student cache take precedence over trusted shared catalog content.
@@ -116,28 +167,10 @@ export async function toPublicWordForUser(
 ): Promise<Word> {
   let explanation: WordExplanation | null = null;
   if (row.userId === null) {
-    const [cached] = await getDb()
-      .select({
-        personal: personalWordExplanations.content,
-        perStudent: userWordExplanations.explanation,
-      })
-      .from(words)
-      .leftJoin(
-        personalWordExplanations,
-        and(
-          eq(personalWordExplanations.wordId, words.id),
-          eq(personalWordExplanations.userId, user.id),
-        ),
-      )
-      .leftJoin(
-        userWordExplanations,
-        and(
-          eq(userWordExplanations.wordId, words.id),
-          eq(userWordExplanations.userId, user.id),
-        ),
-      )
-      .where(eq(words.id, row.id));
-    explanation = cached?.personal ?? cached?.perStudent ?? null;
+    const [cached] = await visibleWordRows(user.id)
+      .where(eq(words.id, row.id))
+      .limit(1);
+    explanation = cached?.personal ?? cached?.userExplanation ?? null;
   }
   return toPublicWord(
     row,
@@ -200,37 +233,7 @@ export async function listWords(
     .from(words)
     .where(whereClause);
 
-  const rows = await db
-    .select({
-      word: words,
-      category: categories,
-      progress: userWordProgress,
-      personal: personalWordExplanations.content,
-      userExplanation: userWordExplanations.explanation,
-    })
-    .from(words)
-    .leftJoin(categories, eq(words.categoryId, categories.id))
-    .leftJoin(
-      userWordProgress,
-      and(
-        eq(userWordProgress.wordId, words.id),
-        eq(userWordProgress.userId, user.id),
-      ),
-    )
-    .leftJoin(
-      personalWordExplanations,
-      and(
-        eq(personalWordExplanations.wordId, words.id),
-        eq(personalWordExplanations.userId, user.id),
-      ),
-    )
-    .leftJoin(
-      userWordExplanations,
-      and(
-        eq(userWordExplanations.wordId, words.id),
-        eq(userWordExplanations.userId, user.id),
-      ),
-    )
+  const rows = await visibleWordRows(user.id)
     .where(whereClause)
     // Newest first. The term tiebreak keeps pagination stable when several
     // words share a created_at timestamp (e.g. bulk inserts).
@@ -238,15 +241,7 @@ export async function listWords(
     .limit(limit)
     .offset((page - 1) * limit);
 
-  const wordsList = rows.map(
-    ({ word, category, progress, personal, userExplanation }) =>
-      toPublicWord(
-        word,
-        category,
-        progress ?? null,
-        visibleWordExplanation(word, personal, userExplanation),
-      ),
-  );
+  const wordsList = rows.map(toPublicJoinedWord);
 
   return { words: wordsList, total, page, limit };
 }
