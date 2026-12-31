@@ -267,7 +267,17 @@ export default function WordsPage() {
             ? (explainMutation.error as ApiError).message
             : null
         }
-        onExplain={(wordId) => explainMutation.mutate(wordId)}
+        onExplain={(wordId) =>
+          explainMutation.mutate(wordId, {
+            onSuccess: (updated) => {
+              setSelectedWord((current) =>
+                current?.id === updated.id
+                  ? { ...current, aiExplanation: updated.aiExplanation }
+                  : current,
+              );
+            },
+          })
+        }
         onPractice={startPractice}
         onEdit={(word) => {
           updateMutation.reset();
