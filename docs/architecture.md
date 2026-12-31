@@ -437,8 +437,8 @@ keeps its blob response and `streamChat` keeps its incremental SSE reader.
 - Word list shows translation/mastery state; tapping a word opens
   `WordDetailSheet` with cached AI explanation (`POST /words/:id/explain`),
   edit/delete actions, and audio playback.
-- "Study" navigates to `/study?wordId=...`; word audio uses Cloudflare TTS with
-  browser `speechSynthesis` fallback.
+- "Study" navigates to `/study?wordId=...`; word audio uses Cloudflare TTS and
+  shows an error if playback fails.
 - Current UI `hideMastered` filter is applied client-side only (pending M-1
   contract/pagination decision).
 
