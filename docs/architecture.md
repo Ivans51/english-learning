@@ -440,8 +440,9 @@ keeps its blob response and `streamChat` keeps its incremental SSE reader.
   edit/delete actions, and audio playback.
 - "Study" navigates to `/study?wordId=...`; word audio uses Cloudflare TTS and
   shows an error if playback fails.
-- Current UI `hideMastered` filter is applied client-side only (pending M-1
-  contract/pagination decision).
+- `hideMastered` is a strict query-string boolean (`"true"`/`"false"`, absent =
+  `false`; anything else is 400) applied in SQL before count and pagination, so
+  the list, total and page count stay coherent.
 
 #### Study Page (`/study`)
 

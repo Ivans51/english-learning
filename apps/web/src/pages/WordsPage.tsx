@@ -49,7 +49,7 @@ export default function WordsPage() {
 
   const { data: categories = [] } = useCategories();
   const {
-    words: allWords = [],
+    words = [],
     total,
     limit,
     isLoading,
@@ -58,6 +58,7 @@ export default function WordsPage() {
     category,
     q,
     scope,
+    hideMastered,
     page,
   });
   const registerMutation = useRegisterWord();
@@ -79,6 +80,10 @@ export default function WordsPage() {
     setScope(value);
     setPage(1);
   }, []);
+  const changeHideMastered = useCallback((value: boolean) => {
+    setHideMastered(value);
+    setPage(1);
+  }, []);
 
   // Close the action sheet before opening a dialog so the two overlays never
   // fight over focus; the short delay lets the sheet finish its exit animation.
@@ -90,18 +95,14 @@ export default function WordsPage() {
     }, 220);
   };
 
-  // Client-side filter: hide mastered words when toggle is ON
-  const words = hideMastered
-    ? allWords.filter((w) => w.progress?.status !== "mastered")
-    : allWords;
-  // Use filtered count for display (matches what user sees)
+  // `words` and `total` already come filtered and paginated from the server.
   const displayCount = words.length;
   const totalPages = Math.max(1, Math.ceil(total / limit));
 
   // The open detail sheet follows the list data, so a refreshed word (new
   // explanation, updated translation) reaches it without extra state.
   const selectedWord = selectedWordId
-    ? (allWords.find((w) => w.id === selectedWordId) ?? null)
+    ? (words.find((w) => w.id === selectedWordId) ?? null)
     : null;
 
   // Closing the sheet before opening a dialog avoids two overlays fighting
@@ -173,7 +174,7 @@ export default function WordsPage() {
         hideTranslation={hideTranslation}
         onHideTranslation={setHideTranslation}
         hideMastered={hideMastered}
-        onHideMastered={setHideMastered}
+        onHideMastered={changeHideMastered}
       />
 
       {explainMutation.error && (

@@ -16,6 +16,7 @@ export async function getWords(
   if (query.category) params.set("category", query.category);
   if (query.q) params.set("q", query.q);
   if (query.scope) params.set("scope", query.scope);
+  if (query.hideMastered) params.set("hideMastered", "true");
   if (query.page) params.set("page", String(query.page));
   if (query.limit) params.set("limit", String(query.limit));
   const qs = params.toString();

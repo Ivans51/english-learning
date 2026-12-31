@@ -20,6 +20,7 @@ import {
   ilike,
   isNull,
   ne,
+  notExists,
   or,
   type SQL,
   sql,
@@ -222,6 +223,26 @@ export async function listWords(
     const pattern = `%${escapeLike(query.q)}%`;
     conditions.push(
       or(ilike(words.term, pattern), ilike(words.translation, pattern)),
+    );
+  }
+
+  // Applied in SQL before count + pagination so both stay coherent. The web
+  // list calls a word "mastered" when progress.status === "mastered"; a word
+  // without a progress row is not mastered.
+  if (query.hideMastered) {
+    conditions.push(
+      notExists(
+        db
+          .select({ id: userWordProgress.id })
+          .from(userWordProgress)
+          .where(
+            and(
+              eq(userWordProgress.wordId, words.id),
+              eq(userWordProgress.userId, user.id),
+              eq(userWordProgress.status, "mastered"),
+            ),
+          ),
+      ),
     );
   }
 

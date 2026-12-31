@@ -23,4 +23,18 @@ describe("word validation", () => {
       code: "VALIDATION_ERROR",
     });
   });
+
+  it.each(["1", "0", "yes", "TRUE", ""])(
+    "GET /api/words with hideMastered=%j returns 400",
+    async (value) => {
+      const res = await app.request(
+        `/words?hideMastered=${encodeURIComponent(value)}`,
+      );
+      expect(res.status).toBe(400);
+      expect(await res.json()).toEqual({
+        error: "Invalid request",
+        code: "VALIDATION_ERROR",
+      });
+    },
+  );
 });

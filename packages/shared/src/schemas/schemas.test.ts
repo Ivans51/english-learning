@@ -81,6 +81,22 @@ describe("wordsQuerySchema", () => {
     expect(wordsQuerySchema.safeParse({ category: "" }).success).toBe(false);
     expect(wordsQuerySchema.safeParse({ q: "" }).success).toBe(false);
   });
+  it("parses hideMastered as a strict true/false query string", () => {
+    expect(wordsQuerySchema.parse({ hideMastered: "true" }).hideMastered).toBe(
+      true,
+    );
+    expect(wordsQuerySchema.parse({ hideMastered: "false" }).hideMastered).toBe(
+      false,
+    );
+    expect(wordsQuerySchema.parse({}).hideMastered).toBe(false);
+  });
+  it("rejects any hideMastered value other than true/false", () => {
+    for (const value of ["1", "0", "yes", "TRUE", "", true, false]) {
+      expect(wordsQuerySchema.safeParse({ hideMastered: value }).success).toBe(
+        false,
+      );
+    }
+  });
 });
 
 describe("updateProfileSchema", () => {

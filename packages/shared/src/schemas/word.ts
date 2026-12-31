@@ -52,12 +52,22 @@ export const updateWordSchema = z.object({
   categoryId: z.string().uuid().nullable().optional(),
 });
 
+/**
+ * Strict query-string boolean: only `"true"` and `"false"` are valid, omission
+ * means `false`, and any other value fails validation (400 in the API). This
+ * avoids `z.coerce.boolean()` treating the string `"false"` as truthy.
+ */
+const strictQueryBoolean = z
+  .enum(["true", "false"])
+  .optional()
+  .transform((value) => value === "true");
+
 /** GET /api/words?category=phrasal-verbs&q=give&scope=all&page=1&limit=50&hideMastered=false */
 export const wordsQuerySchema = z.object({
   category: z.string().trim().min(1).max(80).optional(),
   q: z.string().trim().min(1).max(80).optional(),
   scope: z.enum(["all", "official", "mine"]).default("all"),
-  hideMastered: z.coerce.boolean().default(false),
+  hideMastered: strictQueryBoolean,
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(100).default(50),
 });
