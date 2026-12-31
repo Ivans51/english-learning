@@ -11,13 +11,13 @@ export function LanguageSwitcher() {
 
   return (
     <Button
-      variant="outline"
-      className="h-10 px-3 text-base"
+      variant="ghost"
+      className="h-9 gap-1.5 rounded-lg px-2.5 text-xs font-semibold tracking-wide text-muted-foreground hover:bg-accent/50 hover:text-foreground"
       onClick={() => void i18n.changeLanguage(next)}
       aria-label={t("language.switch")}
       title={t("language.switch")}
     >
-      <Languages className="size-5" />
+      <Languages className="size-4" />
       {current.toUpperCase()}
     </Button>
   );

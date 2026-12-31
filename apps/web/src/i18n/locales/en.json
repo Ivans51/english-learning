@@ -10,7 +10,10 @@
     "discover": "Discover",
     "translate": "Analyze",
     "profile": "Profile",
-    "logout": "Log out"
+    "logout": "Log out",
+    "account": "Account",
+    "accountMenu": "Account menu",
+    "dailyGoal": "{{reviewed}}/{{limit}} today"
   },
   "language": {
     "switch": "Switch language"

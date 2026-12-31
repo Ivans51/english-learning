@@ -10,7 +10,10 @@
     "discover": "Descubrir",
     "translate": "Analizar",
     "profile": "Perfil",
-    "logout": "Cerrar sesión"
+    "logout": "Cerrar sesión",
+    "account": "Cuenta",
+    "accountMenu": "Menú de cuenta",
+    "dailyGoal": "{{reviewed}}/{{limit}} hoy"
   },
   "language": {
     "switch": "Cambiar idioma"
