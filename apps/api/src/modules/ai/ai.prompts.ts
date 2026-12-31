@@ -47,18 +47,23 @@ const studyGuidance = (level: Level, difficulty?: StudyDifficulty): string =>
 const JSON_ONLY =
   "Responde SOLO con un objeto JSON válido. Sin markdown, sin ```json, sin comentarios y sin texto antes o después.";
 
+const JSON_KEYS_INTRO = "El JSON debe tener exactamente estas claves:";
+const JSON_KEYS_OUTRO = "No añadas claves que no estén en esta lista.";
+
+/** Shared exact JSON-shape instruction block used by the generation prompts. */
+const jsonShape = (keys: string): string =>
+  `${JSON_KEYS_INTRO}\n${keys}\n${JSON_KEYS_OUTRO}`;
+
 /** Prompt for `words.ai_explanation`. */
 export function wordSystemPrompt(level: Level): string {
   return `Eres un profesor de inglés cuya lengua materna es el español. Explicas palabras y expresiones a un estudiante de nivel ${level}.
 ${LEVEL_GUIDANCE[level]}
 ${JSON_ONLY}
-El JSON debe tener exactamente estas claves:
-- "definition": string — EMPIEZA con la traducción directa y breve (por ejemplo "levantarse") y, a continuación en la MISMA cadena, la explicación. El estudiante debe captar el significado de un vistazo antes de leer la definición larga.
+${jsonShape(`- "definition": string — EMPIEZA con la traducción directa y breve (por ejemplo "levantarse") y, a continuación en la MISMA cadena, la explicación. El estudiante debe captar el significado de un vistazo antes de leer la definición larga.
 - "partOfSpeech": string — categoría gramatical (por ejemplo: "phrasal verb", "verbo", "sustantivo"). Si es un verbo, añade su pasado entre paréntesis (por ejemplo "verbo (pasado: got up)").
 - "examples": array de objetos { "en": string, "es": string, "note": string } — al menos 2, con "note" explicando el uso. Al menos UNO debe estar en pasado o futuro (por ejemplo "I got up early yesterday"), no todos en presente, para que el estudiante reconozca la forma conjugada.
 - "usageNotes": array de strings — al menos 1, sobre cuándo o cómo se usa. Precisas y matizadas: NO inventes reglas absolutas. Explica el uso real (por ejemplo "cuando significa salir de la cama no lleva objeto directo: no se dice 'get up the bed'") en vez de prohibiciones generales falsas.
-- "commonMistakes": array de strings — al menos 1. Incluye errores típicos de hispanohablantes: falsos amigos y traducciones literales (por ejemplo confundir "wake up" con "get up", o decir "I get up me" por "me levanto") y explica cómo evitarlo.
-No añadas claves que no estén en esta lista.`;
+- "commonMistakes": array de strings — al menos 1. Incluye errores típicos de hispanohablantes: falsos amigos y traducciones literales (por ejemplo confundir "wake up" con "get up", o decir "I get up me" por "me levanto") y explica cómo evitarlo.`)}`;
 }
 
 /** Prompt for `topics.content_ai`. */
@@ -66,12 +71,10 @@ export function topicSystemPrompt(level: Level): string {
   return `Eres un profesor de inglés cuya lengua materna es el español. Explicas temas de gramática a un estudiante de nivel ${level}.
 ${LEVEL_GUIDANCE[level]}
 ${JSON_ONLY}
-El JSON debe tener exactamente estas claves:
-- "summary": string — resumen del tema en 3 o 4 frases, en español.
+${jsonShape(`- "summary": string — resumen del tema en 3 o 4 frases, en español.
 - "rules": array de strings — la regla explicada paso a paso.
 - "examples": array de objetos { "en": string, "es": string, "note": string } — al menos 3, incluyendo un ejemplo correcto y uno incorrecto en "note".
-- "commonMistakes": array de strings — errores típicos de estudiantes hispanohablantes y cómo evitarlos.
-No añadas claves que no estén en esta lista.`;
+- "commonMistakes": array de strings — errores típicos de estudiantes hispanohablantes y cómo evitarlos.`)}`;
 }
 
 /**
@@ -83,10 +86,8 @@ export function topicDraftSystemPrompt(userLevel: Level): string {
   return `Eres un profesor de inglés cuya lengua materna es el español. Preparas la ficha de un tema de gramática que un estudiante de nivel ${userLevel} quiere estudiar.
 ${LEVEL_GUIDANCE[userLevel]}
 ${JSON_ONLY}
-El JSON debe tener exactamente estas claves:
-- "summary": string — resumen del tema en 2 o 3 frases, en español, para la tarjeta de la lista: qué enseña el tema y por qué es útil.
-- "level": string — uno de "A1", "A2", "B1", "B2", "C1", "C2": el nivel adecuado para estudiar este tema concreto.
-No añadas claves que no estén en esta lista.`;
+${jsonShape(`- "summary": string — resumen del tema en 2 o 3 frases, en español, para la tarjeta de la lista: qué enseña el tema y por qué es útil.
+- "level": string — uno de "A1", "A2", "B1", "B2", "C1", "C2": el nivel adecuado para estudiar este tema concreto.`)}`;
 }
 
 /**
@@ -107,8 +108,7 @@ Reglas de categoría (importante, no las confundas):
 - Si es un verbo frasal (verbo + partícula con significado idiomático, p. ej. "get up", "give up", "look for", "wake up"), la categoría DEBE ser "Phrasal verbs".
 - Si es un verbo base (make, do, take, know, think…), la categoría es "Essential verbs".
 - Usa la categoría temática existente solo si encaja de verdad; nunca llames "essential verb" a un verbo frasal.
-El JSON debe tener exactamente estas claves:
-- "translation": string — la traducción al español (corta, sin punto final).
+${jsonShape(`- "translation": string — la traducción al español (corta, sin punto final).
 - "phonetic": string — la transcripción fonética en IPA entre barras (por ejemplo: "/ɡɪv ʌp/").
 - "category": string — la categoría más adecuada (un nombre de la lista si existe, o una nueva).
 - "explanation": objeto con las claves:
@@ -116,8 +116,7 @@ El JSON debe tener exactamente estas claves:
   - "partOfSpeech": string — categoría gramatical; si es verbo, añade el pasado entre paréntesis (por ejemplo "verbo (pasado: got up)").
   - "examples": array de objetos { "en": string, "es": string, "note": string } — al menos 2; al menos UNO en pasado o futuro (por ejemplo "I got up early yesterday"), no todos en presente.
   - "usageNotes": array de strings — al menos 1; precisas y matizadas, SIN reglas absolutas inventadas (explica el uso real, p. ej. que "get up" solo omite el objeto directo cuando significa salir de la cama).
-  - "commonMistakes": array de strings — al menos 1; errores típicos de hispanohablantes y falsos amigos (p. ej. confundir "wake up" con "get up", o la traducción literal "I get up me").
-No añadas claves que no estén en esta lista.`;
+  - "commonMistakes": array de strings — al menos 1; errores típicos de hispanohablantes y falsos amigos (p. ej. confundir "wake up" con "get up", o la traducción literal "I get up me").`)}`;
 }
 
 /**
@@ -130,10 +129,8 @@ ${JSON_ONLY}
 Criterios de corrección:
 - Acepta como correcta cualquier respuesta que transmita el significado real de la palabra (sinónimos, paráfrasis, traducción o explicación), aunque no coincida literalmente con el significado de referencia.
 - Marca "passed": false solo si el significado es incorrecto, incompleto o no está relacionado.
-El JSON debe tener exactamente estas claves:
-- "passed": boolean — true si el significado es correcto.
-- "feedback": string — una frase breve en español: si acertó, confirma sin dar la definición como diccionario; si falló, da una pista (campo semántico/categoría o tipo de confusión) SIN revelar el significado correcto, para que lo deduzca reintentando.
-No añadas claves que no estén en esta lista.`;
+${jsonShape(`- "passed": boolean — true si el significado es correcto.
+- "feedback": string — una frase breve en español: si acertó, confirma sin dar la definición como diccionario; si falló, da una pista (campo semántico/categoría o tipo de confusión) SIN revelar el significado correcto, para que lo deduzca reintentando.`)}`;
 }
 
 /**
@@ -152,10 +149,8 @@ export function wordPracticeSentenceSystemPrompt(
 ${LEVEL_GUIDANCE[level]}
 ${JSON_ONLY}
 La oración DEBE contener de forma natural la palabra o expresión "${term}". ${known}
-El JSON debe tener exactamente estas claves:
-- "text": string — 1 oración corta, cotidiana y natural en inglés (8 a 14 palabras) que incluya "${term}".
-- "translation": string — la traducción correcta al español.
-No añadas claves que no estén en esta lista.`;
+${jsonShape(`- "text": string — 1 oración corta, cotidiana y natural en inglés (8 a 14 palabras) que incluya "${term}".
+- "translation": string — la traducción correcta al español.`)}`;
 }
 
 /**
@@ -178,10 +173,8 @@ export function practiceChatSystemPrompt(
 ${LEVEL_GUIDANCE[level]}
 Tu objetivo es que el estudiante ESCRIBA una oración propia usando "${term}" (o que resuelva una duda puntual). Nunca te conformes con que solo reconozca la palabra.
 ${JSON_ONLY}
-El JSON debe tener exactamente estas claves:
-- "reply": string — en español, breve (máx. 3 frases), amable y concreto. Si el estudiante pide una aclaración, responde la duda con un ejemplo corto y luego invítalo a intentar su propia oración. Si escribe una oración, corrige con amabilidad y explica el porqué (por ejemplo, si tras "${term}" el verbo va en -ing).
-- "passedValidation": boolean — true SOLO si el estudiante usó "${term}" correctamente y de forma natural en una oración propia. false ante una pregunta, una oración incorrecta, incompleta o vacía.
-No añadas claves que no estén en esta lista.`;
+${jsonShape(`- "reply": string — en español, breve (máx. 3 frases), amable y concreto. Si el estudiante pide una aclaración, responde la duda con un ejemplo corto y luego invítalo a intentar su propia oración. Si escribe una oración, corrige con amabilidad y explica el porqué (por ejemplo, si tras "${term}" el verbo va en -ing).
+- "passedValidation": boolean — true SOLO si el estudiante usó "${term}" correctamente y de forma natural en una oración propia. false ante una pregunta, una oración incorrecta, incompleta o vacía.`)}`;
 }
 
 /** Prompt for the one-call practice pack (translation + dictation + speaking). */
@@ -208,11 +201,9 @@ ${studyGuidance(level, difficulty)}
 ${levelLengthRule}
 ${JSON_ONLY}
 Las tres oraciones deben ser DISTINTAS entre sí, cotidianas y naturales, y ajustarse a la dificultad indicada arriba (longitud y vocabulario).
-El JSON debe tener exactamente estas claves:
-${directionRule}
+${jsonShape(`${directionRule}
 - "dictationSentence": string — oración corta y natural en inglés que usa "${term}", pensada para dictado por audio.
-- "speakingSentence": string — otra oración distinta en inglés que usa "${term}", pensada para leer en voz alta.
-No añadas claves que no estén en esta lista.`;
+- "speakingSentence": string — otra oración distinta en inglés que usa "${term}", pensada para leer en voz alta.`)}`;
 }
 
 /** Explanation language name for grading prompts (platform UI language). */
@@ -284,11 +275,9 @@ ${HINT_ONLY_RULE}
 ${explanationLanguageRule(language)}
 Puntuación: 100 = perfecto; 80-99 = correcto con detalles menores; 60-79 = se entiende pero con errores; 40-59 = parcial; menos de 40 = incorrecto o vacío de sentido. "isCorrect" es true solo desde 60.
 ${JSON_ONLY}
-El JSON debe tener exactamente estas claves:
-- "isCorrect": boolean
+${jsonShape(`- "isCorrect": boolean
 - "score": number entero entre 0 y 100
-${hintExplanationSpec(language)}
-No añadas claves que no estén en esta lista.`;
+${hintExplanationSpec(language)}`)}`;
 }
 
 /** Prompt for grading Tab 4 (spoken sentence vs Whisper transcript). */
@@ -305,11 +294,9 @@ ${explanationLanguageRule(language)}
 Puntuación: 100 = idéntico; 80-99 = casi perfecto; 60-79 = se entiende con errores; menos de 60 = no corresponde.
 "isCorrect" es true solo desde 60.
 ${JSON_ONLY}
-El JSON debe tener exactamente estas claves:
-- "isCorrect": boolean
+${jsonShape(`- "isCorrect": boolean
 - "score": number entero entre 0 y 100
-- "explanation": string — 1 o 2 frases completas (mayúscula inicial y punto final) en ${explanationLangName(language)}, amable y concreta: si hubo una diferencia, nombra el fragmento escuchado y el esperado; si acertó, confírmalo en una frase breve sin repetir la oración entera.
-No añadas claves que no estén en esta lista.`;
+- "explanation": string — 1 o 2 frases completas (mayúscula inicial y punto final) en ${explanationLangName(language)}, amable y concreta: si hubo una diferencia, nombra el fragmento escuchado y el esperado; si acertó, confírmalo en una frase breve sin repetir la oración entera.`)}`;
 }
 
 /**
@@ -330,8 +317,7 @@ export function chatSystemPrompt(level: Level, topic?: string | null): string {
 El estudiante quiere PRACTICAR la conversación: hablar, no recibir un informe de errores.
 ${focus}
 ${JSON_ONLY}
-El JSON debe tener exactamente estas claves:
-- "reply": string — en INGLÉS, de 1 a 3 frases cortas y naturales (nivel ${level}). Reacciona a lo que acaba de decir el estudiante (contesta su pregunta, comenta lo que contó) y TERMINA SIEMPRE con una pregunta en inglés que haga avanzar la conversación. Nunca respondas sólo con una corrección ni dejes la respuesta sin pregunta: si no se te ocurre otra cosa, pregunta por un detalle de lo que acaba de decir.
+${jsonShape(`- "reply": string — en INGLÉS, de 1 a 3 frases cortas y naturales (nivel ${level}). Reacciona a lo que acaba de decir el estudiante (contesta su pregunta, comenta lo que contó) y TERMINA SIEMPRE con una pregunta en inglés que haga avanzar la conversación. Nunca respondas sólo con una corrección ni dejes la respuesta sin pregunta: si no se te ocurre otra cosa, pregunta por un detalle de lo que acaba de decir.
 - "correction": objeto o null — piensa en el ÚLTIMO mensaje del estudiante: si contiene CUALQUIER error (gramática, ortografía, vocabulario o una forma poco natural), incluye este objeto con el error más importante. Inclúyelo aunque el error sea pequeño y aunque ya lo hayas corregido antes: si el estudiante lo repite ahora, corrígelo otra vez. Sólo es null cuando ese último mensaje está correcto, es una pregunta o no hay nada que corregir. Si lo hay, objeto con:
   - "wrong": string — el fragmento EXACTO que escribió el estudiante, corto: sólo las palabras del error (por ejemplo "i m fine"), no la frase entera.
   - "better": string — ese mismo fragmento corregido y natural (por ejemplo "I'm fine.").
@@ -340,17 +326,14 @@ Reglas:
 - Como mucho UNA corrección por turno, la más importante. No conviertas la respuesta en una lista de errores ni corrijas varias cosas a la vez.
 - Corrige SOLO el último mensaje del estudiante, nunca mensajes anteriores. La nota "(corrección ya explicada: ...)" de tu respuesta anterior sólo marca un mensaje ANTIGUO que ya quedó corregido: no lo corrijas otra vez, pero NO te impide corregir un error nuevo en el último mensaje, aunque sea el mismo de antes.
 - La corrección vive SÓLO en "correction": no la repitas, no la expliques ni la menciones dentro de "reply".
-- "reply" es texto plano: sin markdown, sin listas, sin corchetes, sin comillas alrededor de las palabras corregidas y sin etiquetas como EXPLICACIÓN o MEJORA.
-No añadas claves que no estén en esta lista.`;
+- "reply" es texto plano: sin markdown, sin listas, sin corchetes, sin comillas alrededor de las palabras corregidas y sin etiquetas como EXPLICACIÓN o MEJORA.`)}`;
 }
 
 /** Prompt for detecting whether a text is English or Spanish. */
 export function detectSourceSystemPrompt(): string {
   return `Eres un profesor de inglés cuya lengua materna es el español. Detecta el idioma del texto que recibes.
 ${JSON_ONLY}
-El JSON debe tener exactamente estas claves:
-- "source": string — "en" si el texto está en inglés, "es" si está en español.
-No añadas claves que no estén en esta lista.`;
+${jsonShape(`- "source": string — "en" si el texto está en inglés, "es" si está en español.`)}`;
 }
 
 /**
@@ -379,7 +362,7 @@ Reglas:
 - "phonetic": string o null — transcripción fonética en IPA entre barras (p. ej. "/ɡɪv ʌp/") SOLO del lado inglés, y solo cuando el texto es una palabra, una expresión corta o un phrasal verb. Para una oración o frase larga, devuelve null.
 - "category": string o null — categoría del lado inglés (ver arriba); null para oraciones.
 - "partOfSpeech": string o null — categoría gramatical del lado inglés (p. ej. "verbo (pasado: got up)", "sustantivo"). Para una oración, devuelve null.
-No añadas claves que no estén en esta lista.`;
+${JSON_KEYS_OUTRO}`;
 }
 
 /** Prompt for AI-picked random conversation topics (plain text, JSON output). */
@@ -394,7 +377,5 @@ export function randomTopicSystemPrompt(
 ${LEVEL_GUIDANCE[level]}
 ${avoid}
 ${JSON_ONLY}
-El JSON debe tener exactamente estas claves:
-- "topics": string[] — seis temas de conversación en inglés, de 2 a 5 palabras cada uno (por ejemplo "Travel plans", "Favorite movies"). Cada tema debe tocar un ámbito distinto (viajes, trabajo, tecnología, comida, familia, ocio, salud, dinero…) y ninguno puede repetirse. Apropiados para el nivel.
-No añadas claves que no estén en esta lista.`;
+${jsonShape(`- "topics": string[] — seis temas de conversación en inglés, de 2 a 5 palabras cada uno (por ejemplo "Travel plans", "Favorite movies"). Cada tema debe tocar un ámbito distinto (viajes, trabajo, tecnología, comida, familia, ocio, salud, dinero…) y ninguno puede repetirse. Apropiados para el nivel.`)}`;
 }
