@@ -207,7 +207,9 @@ english-learning/
 │               └── ai/     # ai.service.ts, ai.prompts.ts, ai.schemas.ts, ai.usage.ts
 ├── packages/
 │   └── shared/             # Zod schemas + inferred types (both sides)
-├── docs/specs/
+├── docs/
+│   ├── architecture.md    # canonical architecture + Mermaid diagrams
+│   └── specs/             # PER-XX design docs
 ├── Makefile
 ├── turbo.json
 └── pnpm-workspace.yaml

@@ -8,33 +8,44 @@
 
 ## 1. High-Level Architecture
 
-```
-┌─────────────────────────────────────────────────────────────────────────────┐
-│                         ENGLISH LEARNING PLATFORM                           │
-├─────────────────────────────────────────────────────────────────────────────┤
-│                                                                             │
-│  ┌──────────────┐     HTTPS/JSON      ┌──────────────┐                     │
-│  │   Web App    │ ◄─────────────────► │   API App    │                     │
-│  │  (React 19)  │   /api/*            │   (Hono)     │                     │
-│  │  Port 5173   │                     │  Port 3000   │                     │
-│  └──────┬───────┘                     └──────┬───────┘                     │
-│         │                                    │                              │
-│         │ Clerk JWT                          │ Clerk JWT                    │
-│         ▼                                    ▼                              │
-│  ┌──────────────────────────────────────────────────────────┐               │
-│  │                    CLERK AUTH                            │               │
-│  │  (Identity, Sessions, JWTs, User Management)             │               │
-│  └──────────────────────────────────────────────────────────┘               │
-│                                    │                                       │
-│         ┌──────────────────────────┼──────────────────────────┐            │
-│         ▼                          ▼                          ▼            │
-│  ┌───────────────┐        ┌───────────────┐        ┌───────────────┐      │
-│  │ Neon PostgreSQL│        │Neon Obj Store │        │   AI Models   │      │
-│  │ (Drizzle ORM)  │        │  (Media URLs) │        │  (Mistral +   │      │
-│  │                │        │               │        │   User BYOK)  │      │
-│  └───────────────┘        └───────────────┘        └───────────────┘      │
-│                                                                             │
-└─────────────────────────────────────────────────────────────────────────────┘
+```mermaid
+flowchart LR
+  subgraph Client["Client"]
+    Web["Web app<br/>React 19 · Vite 8 · TanStack Query<br/>localhost:5173"]
+    WebAnalytics["Vercel Web Analytics"]
+    WebSentry["Sentry (web)"]
+  end
+
+  subgraph Vercel["Vercel"]
+    API["API service<br/>Hono · Vercel Serverless<br/>/api/*"]
+  end
+
+  subgraph Auth["Auth"]
+    Clerk["Clerk<br/>identity · sessions · JWTs"]
+  end
+
+  subgraph Data["Data"]
+    DB[("Neon PostgreSQL<br/>Drizzle ORM + migrations")]
+    Storage["Neon Object Storage<br/>intentional URL stub (M-3)"]
+  end
+
+  subgraph External["AI / Media services"]
+    Mistral["Mistral AI<br/>default server AI"]
+    BYOK["User AI providers<br/>OpenAI-compatible (BYOK)"]
+    Cloudflare["Cloudflare Workers AI<br/>TTS + Whisper STT"]
+  end
+
+  Web -->|"HTTPS /api/*"| API
+  Web -->|"sign-in + JWT"| Clerk
+  Web -.-> WebAnalytics
+  Web -.-> WebSentry
+  API -->|"verify JWT"| Clerk
+  API -->|"Drizzle / SQL"| DB
+  API -.->|"returns constructed URL only"| Storage
+  API --> Mistral
+  API -->|"when active provider set"| BYOK
+  API -->|"TTS + STT"| Cloudflare
+  API -.->|"5xx + unexpected errors"| WebSentry
 ```
 
 ### 1.1 Repository Structure (Turborepo Monorepo)
@@ -65,8 +76,8 @@ english-learning/
 │   └── shared/                 # Zod v4 schemas + inferred TypeScript types
 │       └── src/schemas/        # ai, category, chat, level, practice, provider, study, topic, user, word
 ├── docs/
-│   ├── specs/                  # PER-XX design docs
-│   └── diagrams/               # Architecture & ERD diagrams (HTML)
+│   ├── architecture.md         # Canonical architecture + Mermaid architecture/ERD diagrams
+│   └── specs/                  # PER-XX design docs
 ├── turbo.json                  # Turborepo pipeline
 ├── pnpm-workspace.yaml         # Workspace config
 ├── biome.json                  # Lint/format (single config)
@@ -113,7 +124,129 @@ english-learning/
 
 Schema source: `apps/api/src/db/schema.ts`; migrations in `apps/api/drizzle/`.
 
-### 3.1 Tables
+The Mermaid diagram below is the canonical ERD; the table list then summarizes
+each table's purpose. Standalone HTML diagrams were removed (owner decision
+M-6).
+
+### 3.1 ERD
+
+```mermaid
+erDiagram
+  users ||--o{ words : owns
+  users ||--o{ user_word_progress : tracks
+  users ||--o{ user_word_explanations : requests
+  users ||--o{ personal_word_explanations : owns
+  users ||--o{ topics : creates
+  users ||--o{ personal_topic_explanations : owns
+  users ||--o{ ai_providers : configures
+  users ||--o{ ai_usage_logs : generates
+
+  categories ||--o{ words : classifies
+  words ||--o{ user_word_progress : progress
+  words ||--o{ user_word_explanations : explained
+  words ||--o{ personal_word_explanations : cached
+  topics ||--o{ personal_topic_explanations : cached
+
+  users {
+    uuid id PK
+    text clerk_id UK
+    text display_name
+    text english_level
+    text native_language
+    int daily_goal_words
+    int streak
+    timestamp created_at
+    timestamp updated_at
+  }
+
+  categories {
+    uuid id PK
+    text slug UK
+    text name
+    text description
+    text icon
+    int sort_order
+  }
+
+  words {
+    uuid id PK
+    uuid user_id FK "NULL = official catalog"
+    uuid category_id FK
+    text term
+    text translation
+    text phonetic
+    text audio_url
+    text level
+    int sort_order
+    jsonb ai_explanation
+    jsonb shared_explanation
+    timestamp created_at
+  }
+
+  user_word_progress {
+    uuid id PK
+    uuid user_id FK
+    uuid word_id FK
+    text status "new | learning | mastered"
+    int times_reviewed
+    bool is_favorite
+    timestamp last_reviewed_at
+    int mastery_score
+    jsonb checks_passed
+  }
+
+  user_word_explanations {
+    uuid user_id PK,FK
+    uuid word_id PK,FK
+    jsonb explanation
+  }
+
+  personal_word_explanations {
+    uuid word_id PK,FK
+    uuid user_id PK,FK
+    jsonb content
+  }
+
+  topics {
+    uuid id PK
+    text slug UK
+    text title
+    text level
+    text summary
+    jsonb content_ai "legacy, not served"
+    jsonb shared_explanation
+    uuid created_by_user_id FK "NULL = official"
+  }
+
+  personal_topic_explanations {
+    uuid topic_id PK,FK
+    uuid user_id PK,FK
+    jsonb content
+  }
+
+  ai_providers {
+    uuid id PK
+    uuid user_id FK
+    text name
+    text base_url
+    text api_key "AES-256-GCM encrypted"
+    text model
+    bool is_active
+    timestamp created_at
+    timestamp updated_at
+  }
+
+  ai_usage_logs {
+    uuid id PK
+    uuid user_id FK
+    text action
+    text model
+    int tokens_used
+    timestamp created_at
+  }
+```
+
+### 3.2 Tables
 
 | Table                         | Purpose / key fields                                                                                                                                         |
 | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -128,7 +261,7 @@ Schema source: `apps/api/src/db/schema.ts`; migrations in `apps/api/drizzle/`.
 | `ai_providers`                | User OpenAI-compatible endpoints: `base_url`, encrypted `api_key`, `model`, `is_active`                                                                      |
 | `ai_usage_logs`               | Observability-only usage rows: `user_id`, `action`, `model`, `tokens_used`                                                                                   |
 
-### 3.2 Key Design Decisions
+### 3.3 Key Design Decisions
 
 | Decision                                | Rationale                                                                                                           |
 | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |

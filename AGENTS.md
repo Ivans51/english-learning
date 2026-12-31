@@ -34,6 +34,7 @@
 - `packages/shared` is source-only: `main`/`types` point at `src/index.ts` and there is no build step. Edit it and consumers resolve the new source directly.
 - `apps/api` build is `tsc` only with `noEmit: true`; it does not produce `dist/`. Dev runs via `tsx watch src/dev.ts`. Production is Vercel-only via root `vercel.json`; there is no standalone `start` script.
 - Web build is `tsc --noEmit && vite build`; output `apps/web/dist`.
+- `docs/architecture.md` is the canonical architecture reference; its Mermaid architecture and ERD diagrams replace the removed standalone HTML diagrams (owner decision M-6).
 
 ## Environment
 
