@@ -215,10 +215,15 @@ english-learning/
 
 ## Deployment
 
+Deployment is Vercel-only via the root `vercel.json` (web static service + API
+serverless service). `apps/api` has no standalone `start` script: its `build`
+is `tsc --noEmit` only and Vercel bundles the Hono app directly.
+
 - Web: Vercel static build (`pnpm --filter @english-learning/web build`), output `apps/web/dist`.
-- API: Vercel serverless (Hono), build via `apps/api`. Keep Vercel's System
+- API: Vercel serverless (Hono), root `apps/api`. Keep Vercel's System
   Environment Variables exposed so the limiter can recognize deployed Vercel
   Functions and use their `X-Vercel-Forwarded-For` address.
-- The direct Node server uses the socket peer's address. If started behind
-  another proxy, callers share the proxy's IP bucket. Without a trusted address,
-  requests share an unknown-address bucket.
+- Local development uses `tsx watch src/dev.ts` (the Node dev server uses the
+  socket peer's address). If run behind another proxy, callers share the
+  proxy's IP bucket; without a trusted address, requests share an
+  unknown-address bucket.

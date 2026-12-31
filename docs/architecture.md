@@ -702,10 +702,12 @@ pnpm --filter @english-learning/web build
 
 ### 14.2 API → Vercel (Serverless)
 
-```bash
-# Hono + @hono/node-server adapter
-# Build: tsc (noEmit) → Vercel handles bundling
-```
+- Deployed only as a Vercel serverless service from `apps/api` (root
+  `vercel.json`, `framework: "hono"`).
+- `pnpm --filter @english-learning/api build` runs `tsc` with `noEmit: true`
+  (type-check only); Vercel bundles the Hono entrypoint. There is no `dist/`
+  output and no standalone `start` script.
+- Local development uses `tsx watch src/dev.ts` (`@hono/node-server`).
 
 **Env:** All API variables from §12.1
 
