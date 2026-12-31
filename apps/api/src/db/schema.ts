@@ -108,7 +108,7 @@ export const learningItems = pgTable(
     ),
     check(
       "learning_items_ease_factor_check",
-      sql`${table.easeFactor} between 1.3 and 3.0`,
+      sql`${table.easeFactor} between 1.3::real and 3.0::real`,
     ),
     check(
       "learning_items_mastery_level_check",

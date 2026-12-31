@@ -75,7 +75,7 @@ CREATE TABLE "learning_items" (
 	CONSTRAINT "learning_items_type_check" CHECK ("learning_items"."type" in ('VOCAB', 'PHRASAL_VERB', 'IDIOM', 'COLLOCATION', 'SLANG', 'REDUCTION', 'CONTRACTION', 'FALSE_FRIEND', 'TAG_QUESTION', 'COMPOUND_OR_BLEND')),
 	CONSTRAINT "learning_items_source_check" CHECK ("learning_items"."source" in ('analyzer', 'discovery', 'manual')),
 	CONSTRAINT "learning_items_interval_days_check" CHECK ("learning_items"."interval_days" >= 0),
-	CONSTRAINT "learning_items_ease_factor_check" CHECK ("learning_items"."ease_factor" between 1.3 and 3.0),
+	CONSTRAINT "learning_items_ease_factor_check" CHECK ("learning_items"."ease_factor" between 1.3::real and 3.0::real),
 	CONSTRAINT "learning_items_mastery_level_check" CHECK ("learning_items"."mastery_level" between 0 and 5),
 	CONSTRAINT "learning_items_lapse_count_check" CHECK ("learning_items"."lapse_count" >= 0),
 	CONSTRAINT "learning_items_last_review_result_check" CHECK ("learning_items"."last_review_result" in ('again', 'hard', 'good', 'easy')),

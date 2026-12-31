@@ -755,7 +755,7 @@
         },
         "learning_items_ease_factor_check": {
           "name": "learning_items_ease_factor_check",
-          "value": "\"learning_items\".\"ease_factor\" between 1.3 and 3.0"
+          "value": "\"learning_items\".\"ease_factor\" between 1.3::real and 3.0::real"
         },
         "learning_items_mastery_level_check": {
           "name": "learning_items_mastery_level_check",
