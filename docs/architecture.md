@@ -8,33 +8,44 @@
 
 ## 1. High-Level Architecture
 
-```
-┌─────────────────────────────────────────────────────────────────────────────┐
-│                         ENGLISH LEARNING PLATFORM                           │
-├─────────────────────────────────────────────────────────────────────────────┤
-│                                                                             │
-│  ┌──────────────┐     HTTPS/JSON      ┌──────────────┐                     │
-│  │   Web App    │ ◄─────────────────► │   API App    │                     │
-│  │  (React 19)  │   /api/*            │   (Hono)     │                     │
-│  │  Port 5173   │                     │  Port 3000   │                     │
-│  └──────┬───────┘                     └──────┬───────┘                     │
-│         │                                    │                              │
-│         │ Clerk JWT                          │ Clerk JWT                    │
-│         ▼                                    ▼                              │
-│  ┌──────────────────────────────────────────────────────────┐               │
-│  │                    CLERK AUTH                            │               │
-│  │  (Identity, Sessions, JWTs, User Management)             │               │
-│  └──────────────────────────────────────────────────────────┘               │
-│                                    │                                       │
-│         ┌──────────────────────────┼──────────────────────────┐            │
-│         ▼                          ▼                          ▼            │
-│  ┌───────────────┐        ┌───────────────┐        ┌───────────────┐      │
-│  │ Neon PostgreSQL│        │Neon Obj Store │        │   AI Models   │      │
-│  │ (Drizzle ORM)  │        │  (Media URLs) │        │  (Mistral +   │      │
-│  │                │        │               │        │   User BYOK)  │      │
-│  └───────────────┘        └───────────────┘        └───────────────┘      │
-│                                                                             │
-└─────────────────────────────────────────────────────────────────────────────┘
+```mermaid
+flowchart LR
+  subgraph Client["Client"]
+    Web["Web app<br/>React 19 · Vite 8 · TanStack Query<br/>localhost:5173"]
+    WebAnalytics["Vercel Web Analytics"]
+    WebSentry["Sentry (web)"]
+  end
+
+  subgraph Vercel["Vercel"]
+    API["API service<br/>Hono · Vercel Serverless<br/>/api/*"]
+  end
+
+  subgraph Auth["Auth"]
+    Clerk["Clerk<br/>identity · sessions · JWTs"]
+  end
+
+  subgraph Data["Data"]
+    DB[("Neon PostgreSQL<br/>Drizzle ORM + migrations")]
+    Storage["Neon Object Storage<br/>intentional URL stub (M-3)"]
+  end
+
+  subgraph External["AI / Media services"]
+    Mistral["Mistral AI<br/>default server AI"]
+    BYOK["User AI providers<br/>OpenAI-compatible (BYOK)"]
+    Cloudflare["Cloudflare Workers AI<br/>TTS + Whisper STT"]
+  end
+
+  Web -->|"HTTPS /api/*"| API
+  Web -->|"sign-in + JWT"| Clerk
+  Web -.-> WebAnalytics
+  Web -.-> WebSentry
+  API -->|"verify JWT"| Clerk
+  API -->|"Drizzle / SQL"| DB
+  API -.->|"returns constructed URL only"| Storage
+  API --> Mistral
+  API -->|"when active provider set"| BYOK
+  API -->|"TTS + STT"| Cloudflare
+  API -.->|"5xx + unexpected errors"| WebSentry
 ```
 
 ### 1.1 Repository Structure (Turborepo Monorepo)
@@ -65,8 +76,8 @@ english-learning/
 │   └── shared/                 # Zod v4 schemas + inferred TypeScript types
 │       └── src/schemas/        # ai, category, chat, level, practice, provider, study, topic, user, word
 ├── docs/
-│   ├── specs/                  # PER-XX design docs
-│   └── diagrams/               # Architecture & ERD diagrams (HTML)
+│   ├── architecture.md         # Canonical architecture + Mermaid architecture/ERD diagrams
+│   └── specs/                  # PER-XX design docs
 ├── turbo.json                  # Turborepo pipeline
 ├── pnpm-workspace.yaml         # Workspace config
 ├── biome.json                  # Lint/format (single config)
@@ -102,7 +113,7 @@ english-learning/
 | **AI (BYOK)**           | OpenAI-compatible                   | —                | User-provided endpoints (OpenAI, Groq, Ollama, etc.) |
 | **Encryption**          | Web Crypto API (AES-256-GCM)        | —                | Provider API keys at rest                            |
 | **TTS/STT**             | Cloudflare Workers AI               | —                | Deepgram Aura 2 (TTS) + Whisper (STT)                |
-| **Tests**               | Vitest                              | 4.1.0            | API route/cache/unit + shared Zod tests              |
+| **Tests**               | Vitest                              | 4.1.0            | Web helper + API route/cache/unit + shared Zod tests |
 | **Observability**       | Sentry                              | 11.21.0          | Error tracking (free tier)                           |
 | **Analytics**           | Vercel Web Analytics                | 2.0.1            | Page views (free Hobby)                              |
 | **i18n**                | i18next + react-i18next             | 27.2.11 / 18.0.3 | Spanish/English translations                         |
@@ -113,7 +124,129 @@ english-learning/
 
 Schema source: `apps/api/src/db/schema.ts`; migrations in `apps/api/drizzle/`.
 
-### 3.1 Tables
+The Mermaid diagram below is the canonical ERD; the table list then summarizes
+each table's purpose. Standalone HTML diagrams were removed (owner decision
+M-6).
+
+### 3.1 ERD
+
+```mermaid
+erDiagram
+  users ||--o{ words : owns
+  users ||--o{ user_word_progress : tracks
+  users ||--o{ user_word_explanations : requests
+  users ||--o{ personal_word_explanations : owns
+  users ||--o{ topics : creates
+  users ||--o{ personal_topic_explanations : owns
+  users ||--o{ ai_providers : configures
+  users ||--o{ ai_usage_logs : generates
+
+  categories ||--o{ words : classifies
+  words ||--o{ user_word_progress : progress
+  words ||--o{ user_word_explanations : explained
+  words ||--o{ personal_word_explanations : cached
+  topics ||--o{ personal_topic_explanations : cached
+
+  users {
+    uuid id PK
+    text clerk_id UK
+    text display_name
+    text english_level
+    text native_language
+    int daily_goal_words
+    int streak
+    timestamp created_at
+    timestamp updated_at
+  }
+
+  categories {
+    uuid id PK
+    text slug UK
+    text name
+    text description
+    text icon
+    int sort_order
+  }
+
+  words {
+    uuid id PK
+    uuid user_id FK "NULL = official catalog"
+    uuid category_id FK
+    text term
+    text translation
+    text phonetic
+    text audio_url
+    text level
+    int sort_order
+    jsonb ai_explanation
+    jsonb shared_explanation
+    timestamp created_at
+  }
+
+  user_word_progress {
+    uuid id PK
+    uuid user_id FK
+    uuid word_id FK
+    text status "new | learning | mastered"
+    int times_reviewed
+    bool is_favorite
+    timestamp last_reviewed_at
+    int mastery_score
+    jsonb checks_passed
+  }
+
+  user_word_explanations {
+    uuid user_id PK,FK
+    uuid word_id PK,FK
+    jsonb explanation
+  }
+
+  personal_word_explanations {
+    uuid word_id PK,FK
+    uuid user_id PK,FK
+    jsonb content
+  }
+
+  topics {
+    uuid id PK
+    text slug UK
+    text title
+    text level
+    text summary
+    jsonb content_ai "legacy, not served"
+    jsonb shared_explanation
+    uuid created_by_user_id FK "NULL = official"
+  }
+
+  personal_topic_explanations {
+    uuid topic_id PK,FK
+    uuid user_id PK,FK
+    jsonb content
+  }
+
+  ai_providers {
+    uuid id PK
+    uuid user_id FK
+    text name
+    text base_url
+    text api_key "AES-256-GCM encrypted"
+    text model
+    bool is_active
+    timestamp created_at
+    timestamp updated_at
+  }
+
+  ai_usage_logs {
+    uuid id PK
+    uuid user_id FK
+    text action
+    text model
+    int tokens_used
+    timestamp created_at
+  }
+```
+
+### 3.2 Tables
 
 | Table                         | Purpose / key fields                                                                                                                                         |
 | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -128,7 +261,7 @@ Schema source: `apps/api/src/db/schema.ts`; migrations in `apps/api/drizzle/`.
 | `ai_providers`                | User OpenAI-compatible endpoints: `base_url`, encrypted `api_key`, `model`, `is_active`                                                                      |
 | `ai_usage_logs`               | Observability-only usage rows: `user_id`, `action`, `model`, `tokens_used`                                                                                   |
 
-### 3.2 Key Design Decisions
+### 3.3 Key Design Decisions
 
 | Decision                                | Rationale                                                                                                           |
 | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
@@ -204,10 +337,6 @@ a Clerk session (`requireAuth` + `withUser`).
 | DELETE | `/api/words/:id`                     | General     | Delete an owned personal word                                                           |
 | POST   | `/api/words/complete`                | AI (10/min) | AI-complete word (translation, phonetic, category)                                      |
 | POST   | `/api/words/:id/explain`             | AI (10/min) | Cache-first per-user AI explanation                                                     |
-| POST   | `/api/words/:id/check`               | General     | Legacy Phase A: record local check result                                               |
-| POST   | `/api/words/:id/progress`            | General     | Legacy Phase A: replace check set                                                       |
-| POST   | `/api/words/:id/practice-sentence`   | AI (10/min) | Legacy Phase B: random sentence with word                                               |
-| POST   | `/api/words/:id/practice-chat`       | AI (10/min) | Legacy Phase B: validate a sentence / answer a doubt                                    |
 | GET    | `/api/topics`                        | General     | Topic titles + per-user visible content, no generation                                  |
 | POST   | `/api/topics/generate`               | AI (10/min) | Create a personal topic draft (title from user)                                         |
 | GET    | `/api/topics/:slug`                  | AI (10/min) | Topic + cached explanation (generates on first miss)                                    |
@@ -220,9 +349,6 @@ a Clerk session (`requireAuth` + `withUser`).
 | POST   | `/api/study/:wordId/status`          | General     | Manual mastered/new toggle                                                              |
 | POST   | `/api/study/:wordId/complete`        | General     | Complete session (average >= 60 enforced server-side)                                   |
 | POST   | `/api/practice/tts`                  | AI (10/min) | Text → audio (Cloudflare Deepgram Aura 2)                                               |
-| POST   | `/api/practice/check-writing`        | General     | Legacy Phase A: local sentence comparison (no AI)                                       |
-| POST   | `/api/practice/check-meaning`        | AI (10/min) | Legacy Phase A: AI-graded meaning answer                                                |
-| POST   | `/api/practice/check-speech`         | AI (10/min) | Legacy Phase A: Whisper transcript + local comparison                                   |
 | POST   | `/api/chat`                          | AI (10/min) | Tutor chat; one JSON model turn serialized as SSE (`delta`/`correction`/`done`/`error`) |
 | POST   | `/api/chat/random-topic`             | AI (10/min) | AI-picked conversation starter                                                          |
 | POST   | `/api/media`                         | General     | Storage stub: validate file and return constructed `{ key, url }`                       |
@@ -232,12 +358,8 @@ a Clerk session (`requireAuth` + `withUser`).
 | POST   | `/api/providers/:id/activate`        | General     | Set active provider                                                                     |
 | DELETE | `/api/providers/:id`                 | General     | Remove provider                                                                         |
 
-Legacy Phase A/B endpoints (`POST /api/words/:id/check`,
-`POST /api/words/:id/progress`, `POST /api/words/:id/practice-sentence`,
-`POST /api/words/:id/practice-chat`, `POST /api/practice/check-writing`,
-`POST /api/practice/check-meaning`, `POST /api/practice/check-speech`) remain
-mounted with their current service implementations. They have no consumers in
-the live web UI; removal/compatibility is pending an owner decision.
+The legacy Phase A/B endpoints were removed; `/api/practice/tts` is the only
+remaining route under `/api/practice`.
 
 ### 4.3 Error Contract
 
@@ -303,10 +425,7 @@ the live web UI; removal/compatibility is pending an owner decision.
 | Topic Draft       | `POST /topics/generate`               | ❌ (creates topic row)                                                                          | Mistral / User | ✅            |
 | Topic Explanation | `GET /topics/:slug`                   | Shared `topics.shared_explanation` or `personal_topic_explanations`                             | Mistral / User | ✅            |
 | Word Completion   | `POST /words/complete`                | ❌ (dialog helper)                                                                              | Mistral / User | ✅            |
-| Practice Chat     | `POST /words/:id/practice-chat`       | ❌ (legacy, ephemeral)                                                                          | Mistral / User | ✅            |
-| Practice Sentence | `POST /words/:id/practice-sentence`   | ❌ (legacy, fresh each time)                                                                    | Mistral / User | ✅            |
-| Meaning Check     | `POST /practice/check-meaning`        | ❌ (legacy)                                                                                     | Mistral / User | ✅            |
-| Study Pack        | `POST /study/:wordId/pack`            | In-memory per-process `packCache` (tagged by provider revision)                                 | Mistral / User | ✅            |
+| Study Pack        | `POST /study/:wordId/pack`            | In-memory per-process `packCache` (M-7; per instance, tagged by provider revision)              | Mistral / User | ✅            |
 | Study Evaluation  | `POST /study/:wordId/evaluate`        | ❌                                                                                              | Mistral / User | ✅            |
 | Speech Evaluation | `POST /study/:wordId/evaluate-speech` | ❌ (Whisper transcript + AI grade)                                                              | Mistral / User | ✅            |
 | Translate         | `POST /translate`                     | ❌ (auto-detect adds one model call)                                                            | Mistral / User | ✅            |
@@ -320,6 +439,16 @@ error is logged; it is reported to Sentry only when `SENTRY_DSN` is configured.
 
 **Cache-first rule:** Check Neon first → generate only on miss → persist → serve.
 **Failed generations are never cached** (prevents poisoning).
+
+**Study pack cache (accepted decision M-7):** `packCache` in
+`apps/api/src/modules/study/study.service.ts` is an in-memory, per-process
+`Map`. This is accepted for the current Vercel serverless topology: entries are
+not shared across instances, so multiple instances regenerate the same study
+pack independently when each handles a cold request. The cache is keyed by
+user, word, direction, level and difficulty, and each entry is tagged with a
+provider revision (an HMAC of the active provider configuration, without
+retaining the API key). `refresh=1` bypasses and replaces the entry. The cache
+implementation is intentionally unchanged.
 
 ### 5.3 User-Provided Providers (BYOK)
 
@@ -440,8 +569,9 @@ keeps its blob response and `streamChat` keeps its incremental SSE reader.
   edit/delete actions, and audio playback.
 - "Study" navigates to `/study?wordId=...`; word audio uses Cloudflare TTS and
   shows an error if playback fails.
-- Current UI `hideMastered` filter is applied client-side only (pending M-1
-  contract/pagination decision).
+- `hideMastered` is a strict query-string boolean (`"true"`/`"false"`, absent =
+  `false`; anything else is 400) applied in SQL before count and pagination, so
+  the list, total and page count stay coherent.
 
 #### Study Page (`/study`)
 
@@ -542,8 +672,8 @@ Client stores URL in word.audio_url (or other fields)
 
 ### 9.2 Current Limitations
 
-- **Stub implementation:** `uploadMedia` checks credentials and returns a constructed URL; it does not upload bytes (the `deleteMedia` helper was removed as unused in the cleanup).
-- **No real S3 upload** — Neon Object Storage integration pending owner decision (M-3); `POST /api/media` returns 503 `NO_STORAGE` when storage credentials are absent.
+- **Intentional stub (owner decision M-3):** `uploadMedia` checks credentials and returns a constructed URL; it does not upload bytes, and no real upload is planned for now (the `deleteMedia` helper was removed as unused in the cleanup).
+- `POST /api/media` returns 503 `NO_STORAGE` when storage credentials are absent.
 - **URL format:** `${NEON_OBJECT_STORAGE_ENDPOINT ?? "https://<bucket>.objects.neon.storage"}/<url-encoded key>`.
 
 ---
@@ -658,7 +788,7 @@ pnpm --filter @english-learning/api dev
 
 # Quality
 pnpm check            # Biome + tsc (all workspaces) — RUN BEFORE PUSH
-pnpm test             # Vitest (shared + api); see AGENTS.md for clean-env caveat
+pnpm test             # Vitest (web + shared + api); see AGENTS.md for clean-env caveat
 pnpm lint             # Biome lint
 pnpm format           # Biome format (write)
 pnpm format:check     # Biome format (check only)
@@ -715,10 +845,12 @@ pnpm --filter @english-learning/web build
 
 ### 14.2 API → Vercel (Serverless)
 
-```bash
-# Hono + @hono/node-server adapter
-# Build: tsc (noEmit) → Vercel handles bundling
-```
+- Deployed only as a Vercel serverless service from `apps/api` (root
+  `vercel.json`, `framework: "hono"`).
+- `pnpm --filter @english-learning/api build` runs `tsc` with `noEmit: true`
+  (type-check only); Vercel bundles the Hono entrypoint. There is no `dist/`
+  output and no standalone `start` script.
+- Local development uses `tsx watch src/dev.ts` (`@hono/node-server`).
 
 **Env:** All API variables from §12.1
 
@@ -729,8 +861,8 @@ pnpm --filter @english-learning/web build
 
 ### 14.4 Object Storage
 
-- **Neon Object Storage** (configure bucket + credentials)
-- Current stub implementation — replace with real upload when ready
+- **Neon Object Storage** (configure bucket + credentials if URL construction is needed)
+- Intentional stub (owner decision M-3): no bytes are uploaded; `/api/media` only validates and returns a constructed URL
 
 ---
 
@@ -753,15 +885,15 @@ pnpm --filter @english-learning/web build
 
 ## 16. Known Limitations & Future Work
 
-| Area                     | Current State                                                                                                                                 | Planned                                         |
-| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
-| **Neon Object Storage**  | Stub (URL construction only)                                                                                                                  | Real S3-compatible upload/delete (M-3)          |
-| **Legacy Phase A/B API** | Endpoints still mounted, no live web UI consumers                                                                                             | Removal/compatibility decision (M-2)            |
-| **Tests**                | Vitest suites in `shared`/`api`; API clean-env auth tests need Clerk config; DB suites skip without `DATABASE_URL`; CI does not run tests yet | Stabilize env isolation and wire CI tests (R-9) |
-| **Spaced Repetition**    | Basic mastery score (0-100)                                                                                                                   | SM-2 or FSRS scheduler                          |
-| **Offline Support**      | None                                                                                                                                          | Service worker + IndexedDB                      |
-| **Mobile App**           | Web only                                                                                                                                      | React Native / Capacitor                        |
-| **Admin Panel**          | None                                                                                                                                          | Separate admin workspace                        |
+| Area                    | Current State                                                                                                                                       | Planned                                           |
+| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- |
+| **Neon Object Storage** | Intentional stub (URL construction only; owner decision M-3)                                                                                        | None — kept as documented stub                    |
+| **Study pack cache**    | In-memory per-process `packCache`; accepted for current topology (owner decision M-7); each instance regenerates independently                      | None — accepted; revisit only if topology changes |
+| **Tests**               | Vitest suites in `web`/`shared`/`api`; API clean-env auth tests need Clerk config; DB suites skip without `DATABASE_URL`; CI does not run tests yet | Stabilize env isolation and wire CI tests (R-9)   |
+| **Spaced Repetition**   | Basic mastery score (0-100)                                                                                                                         | SM-2 or FSRS scheduler                            |
+| **Offline Support**     | None                                                                                                                                                | Service worker + IndexedDB                        |
+| **Mobile App**          | Web only                                                                                                                                            | React Native / Capacitor                          |
+| **Admin Panel**         | None                                                                                                                                                | Separate admin workspace                          |
 
 ---
 
@@ -777,12 +909,11 @@ pnpm --filter @english-learning/web build
 | `apps/api/src/lib/mistral.ts`                           | Dual-backend AI adapter (Mistral + OpenAI-compat)     |
 | `apps/api/src/lib/encryption.ts`                        | AES-256-GCM for provider keys                         |
 | `apps/api/src/lib/storage.ts`                           | Neon Object Storage adapter                           |
-| `apps/api/src/modules/words/words.service.ts`           | Word CRUD, explanations, progress, practice           |
+| `apps/api/src/modules/words/words.service.ts`           | Word CRUD, server-side filtering, explanations        |
 | `apps/api/src/modules/ai/ai.service.ts`                 | All AI generations                                    |
 | `apps/api/src/modules/ai/ai.usage.ts`                   | Shared generation+usage-logging wrappers              |
 | `apps/api/src/modules/ai/ai.prompts.ts`                 | System prompts (Spanish teacher personas)             |
 | `apps/api/src/modules/ai/ai.schemas.ts`                 | Zod schemas for AI JSON responses                     |
-| `apps/api/src/modules/practice/practice.service.ts`     | Local sentence comparison (legacy Phase A checks)     |
 | `apps/web/src/hooks/useSpeechAudio.ts`                  | Shared TTS audio playback hook                        |
 | `apps/web/src/features/study/hooks/useStudyRecorder.ts` | MediaRecorder microphone capture hook                 |
 | `apps/web/src/App.tsx`                                  | Routing + auth guard                                  |
@@ -796,21 +927,19 @@ pnpm --filter @english-learning/web build
 
 ## 18. Glossary
 
-| Term               | Meaning                                                        |
-| ------------------ | -------------------------------------------------------------- |
-| **BYOK**           | Bring Your Own Key — user provides their own AI provider       |
-| **CEFR**           | Common European Framework of Reference (A1–C2 levels)          |
-| **Clerk**          | Authentication-as-a-service provider                           |
-| **Drizzle**        | Type-safe SQL ORM for TypeScript                               |
-| **Hono**           | Lightweight, fast web framework for edge/serverless            |
-| **Mistral**        | Default AI model provider (`mistral-small-latest`)             |
-| **Neon**           | Serverless PostgreSQL + Object Storage                         |
-| **PER-XX**         | Product Engineering Request (design doc)                       |
-| **Phase A**        | Four free local checks (listening, meaning, writing, speaking) |
-| **Phase B**        | AI-powered practice chat with Mistral validation               |
-| **SSE**            | Server-Sent Events (streaming chat)                            |
-| **TanStack Query** | Server state management (caching, mutations)                   |
-| **Turborepo**      | Monorepo build orchestration                                   |
+| Term               | Meaning                                                  |
+| ------------------ | -------------------------------------------------------- |
+| **BYOK**           | Bring Your Own Key — user provides their own AI provider |
+| **CEFR**           | Common European Framework of Reference (A1–C2 levels)    |
+| **Clerk**          | Authentication-as-a-service provider                     |
+| **Drizzle**        | Type-safe SQL ORM for TypeScript                         |
+| **Hono**           | Lightweight, fast web framework for edge/serverless      |
+| **Mistral**        | Default AI model provider (`mistral-small-latest`)       |
+| **Neon**           | Serverless PostgreSQL + Object Storage                   |
+| **PER-XX**         | Product Engineering Request (design doc)                 |
+| **SSE**            | Server-Sent Events (streaming chat)                      |
+| **TanStack Query** | Server state management (caching, mutations)             |
+| **Turborepo**      | Monorepo build orchestration                             |
 
 ---
 

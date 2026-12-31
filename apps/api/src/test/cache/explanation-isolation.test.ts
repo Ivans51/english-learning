@@ -11,16 +11,12 @@ import {
   words,
 } from "../../db/schema";
 import type { CompleteJsonInput } from "../../lib/mistral";
+import { setStudyStatus } from "../../modules/study/study.service";
 import {
   getTopicBySlug,
   listTopics,
 } from "../../modules/topics/topics.service";
-import {
-  explainWord,
-  listWords,
-  recordCheck,
-  setProgress,
-} from "../../modules/words/words.service";
+import { explainWord, listWords } from "../../modules/words/words.service";
 
 const wordContent = (definition: string) => ({
   definition,
@@ -122,16 +118,15 @@ describeDb("explanation cache isolation", () => {
 
       expect(
         (
-          await recordCheck(owner, officialWord.id, {
-            check: "meaning",
-            passed: true,
+          await setStudyStatus(owner, officialWord.id, {
+            status: "mastered",
           })
         ).aiExplanation?.definition,
       ).toBe("Personal explanation");
       expect(
         (
-          await setProgress(other, officialWord.id, {
-            checks: ["meaning"],
+          await setStudyStatus(other, officialWord.id, {
+            status: "learning",
           })
         ).aiExplanation?.definition,
       ).toBe("Server explanation");

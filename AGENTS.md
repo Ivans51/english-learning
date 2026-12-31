@@ -17,7 +17,7 @@
 
 ### Tests
 
-- Run all tests: `pnpm test` (Turbo / Vitest in `apps/api` and `packages/shared`).
+- Run all tests: `pnpm test` (Turbo / Vitest in `apps/web`, `apps/api` and `packages/shared`).
 - Clean-environment caveat: the API auth route tests expect `401 UNAUTHORIZED`, but without `CLERK_SECRET_KEY` configured the API answers `503 NO_CLERK`, so those two tests fail in a clean checkout. DB-backed API suites skip when `DATABASE_URL` is unset. CI (`.github/workflows/check.yml`) currently runs only `pnpm check` and `pnpm build`.
 
 ### Before committing / pushing
@@ -30,10 +30,12 @@
 
 - Monorepo: `apps/web` (React 19 + Vite 8 + Tailwind CSS v4 + shadcn/ui), `apps/api` (Hono), `packages/shared` (Zod schemas + inferred types).
 - API route modules mounted under `/api`: `health`, `media`, `users`, `categories`, `chat`, `words`, `topics`, `practice`, `providers`, `translate`, `study`.
-- Legacy Phase A/B endpoints in `words.routes.ts` and `practice.routes.ts` remain mounted; do not remove them without an owner decision. Media upload (`apps/api/src/lib/storage.ts`) is a stub that constructs URLs without uploading bytes.
+- The `practice` module exposes only `POST /api/practice/tts`; legacy Phase A/B word and practice endpoints and their unused services/prompts/schemas were removed. Media upload (`apps/api/src/lib/storage.ts`) is an intentional stub (owner decision M-3) that constructs URLs without uploading bytes.
 - `packages/shared` is source-only: `main`/`types` point at `src/index.ts` and there is no build step. Edit it and consumers resolve the new source directly.
-- `apps/api` build is `tsc` only with `noEmit: true`; it does not produce `dist/`. Dev runs via `tsx watch src/dev.ts`. `start: node dist/index.js` is not usable as-is.
+- `apps/api` build is `tsc` only with `noEmit: true`; it does not produce `dist/`. Dev runs via `tsx watch src/dev.ts`. Production is Vercel-only via root `vercel.json`; there is no standalone `start` script.
 - Web build is `tsc --noEmit && vite build`; output `apps/web/dist`.
+- `docs/architecture.md` is the canonical architecture reference; its Mermaid architecture and ERD diagrams replace the removed standalone HTML diagrams (owner decision M-6).
+- The study pack cache (`packCache` in `apps/api/src/modules/study/study.service.ts`) is an accepted in-memory per-process cache (owner decision M-7). It is not shared across instances; each instance regenerates packs independently. Do not treat this as a bug or change the cache code without a new owner decision.
 
 ## Environment
 

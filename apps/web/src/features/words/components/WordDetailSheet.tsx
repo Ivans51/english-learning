@@ -32,6 +32,7 @@ export function WordDetailSheet({
   showMineBadge = false,
   explainError,
   onOpenChange,
+  onStatusChange,
   onExplain,
   onPractice,
   onEdit,
@@ -43,6 +44,7 @@ export function WordDetailSheet({
   showMineBadge?: boolean;
   explainError?: string | null;
   onOpenChange: (open: boolean) => void;
+  onStatusChange?: (word: Word) => void;
   onExplain?: (wordId: string) => void;
   onPractice?: (word: Word) => void;
   onEdit?: (word: Word) => void;
@@ -198,14 +200,17 @@ export function WordDetailSheet({
                         : t("study.training.markMastered")
                     }
                     onCheckedChange={(checked) =>
-                      statusMutation.mutate({
-                        wordId: word.id,
-                        status: checked
-                          ? "mastered"
-                          : hasStudy
-                            ? "learning"
-                            : "new",
-                      })
+                      statusMutation.mutate(
+                        {
+                          wordId: word.id,
+                          status: checked
+                            ? "mastered"
+                            : hasStudy
+                              ? "learning"
+                              : "new",
+                        },
+                        { onSuccess: onStatusChange },
+                      )
                     }
                   />
                 </div>

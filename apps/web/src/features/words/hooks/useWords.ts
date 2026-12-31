@@ -18,6 +18,7 @@ export interface UseWordsResult {
   page: number;
   limit: number;
   isLoading: boolean;
+  isFetching: boolean;
   error: Error | null;
 }
 
@@ -25,7 +26,7 @@ export interface UseWordsResult {
 export function useWords(filters: WordFilters = {}): UseWordsResult {
   const { getToken, isSignedIn, userId } = useAuth();
 
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, isFetching, error } = useQuery({
     queryKey: [
       "words",
       userId,
@@ -46,6 +47,7 @@ export function useWords(filters: WordFilters = {}): UseWordsResult {
     page: data?.page ?? 1,
     limit: data?.limit ?? 50,
     isLoading,
+    isFetching,
     error: error as Error | null,
   };
 }

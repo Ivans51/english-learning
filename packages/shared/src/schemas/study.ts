@@ -20,44 +20,6 @@ export const checkTypeSchema = z.enum([
 
 export type CheckType = z.infer<typeof checkTypeSchema>;
 
-/** Set the persisted check set for one word — used when a study session completes. */
-export const progressSetSchema = z.object({
-  checks: z.array(checkTypeSchema),
-});
-
-export type ProgressSetInput = z.infer<typeof progressSetSchema>;
-
-/** POST /api/words/:id/check — a locally-graded challenge result. */
-export const progressCheckSchema = z.object({
-  check: checkTypeSchema,
-  passed: z.boolean(),
-});
-
-export type ProgressCheckInput = z.infer<typeof progressCheckSchema>;
-
-/** One chat turn in the practice conversation. */
-export const chatMessageSchema = z.object({
-  role: z.enum(["user", "assistant"]),
-  content: z.string().trim().min(1).max(2000),
-});
-
-export type ChatMessage = z.infer<typeof chatMessageSchema>;
-
-/** POST /api/words/:id/practice-chat — the server trims to the last N turns. */
-export const practiceChatRequestSchema = z.object({
-  messages: z.array(chatMessageSchema).min(1).max(50),
-});
-
-export type PracticeChatRequest = z.infer<typeof practiceChatRequestSchema>;
-
-/** What Mistral must return each turn (JSON mode + Zod validated). */
-export const practiceChatResponseSchema = z.object({
-  reply: z.string(),
-  passedValidation: z.boolean(),
-});
-
-export type PracticeChatResponse = z.infer<typeof practiceChatResponseSchema>;
-
 // ─── Training view (`/study`, replaces StudySheet) ───────────────────────────
 // One Mistral "pack" per word seeds translation + dictation + speaking; the
 // four tabs are graded by Mistral into the same shape so the UI is uniform.

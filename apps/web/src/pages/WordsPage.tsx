@@ -1,6 +1,6 @@
 import type { Word } from "@english-learning/shared";
 import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 import { AiErrorNotice } from "@/components/shared/AiErrorNotice";
@@ -42,22 +42,24 @@ export default function WordsPage() {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [bulkDialogOpen, setBulkDialogOpen] = useState(false);
   const [addMenuOpen, setAddMenuOpen] = useState(false);
-  const [selectedWordId, setSelectedWordId] = useState<string | null>(null);
+  const [selectedWord, setSelectedWord] = useState<Word | null>(null);
   const [editTarget, setEditTarget] = useState<Word | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Word | null>(null);
   const [page, setPage] = useState(1);
 
   const { data: categories = [] } = useCategories();
   const {
-    words: allWords = [],
+    words = [],
     total,
     limit,
     isLoading,
+    isFetching,
     error,
   } = useWords({
     category,
     q,
     scope,
+    hideMastered,
     page,
   });
   const registerMutation = useRegisterWord();
@@ -79,6 +81,10 @@ export default function WordsPage() {
     setScope(value);
     setPage(1);
   }, []);
+  const changeHideMastered = useCallback((value: boolean) => {
+    setHideMastered(value);
+    setPage(1);
+  }, []);
 
   // Close the action sheet before opening a dialog so the two overlays never
   // fight over focus; the short delay lets the sheet finish its exit animation.
@@ -90,30 +96,51 @@ export default function WordsPage() {
     }, 220);
   };
 
-  // Client-side filter: hide mastered words when toggle is ON
-  const words = hideMastered
-    ? allWords.filter((w) => w.progress?.status !== "mastered")
-    : allWords;
-  // Use filtered count for display (matches what user sees)
+  // `words` and `total` already come filtered and paginated from the server.
   const displayCount = words.length;
   const totalPages = Math.max(1, Math.ceil(total / limit));
 
-  // The open detail sheet follows the list data, so a refreshed word (new
-  // explanation, updated translation) reaches it without extra state.
-  const selectedWord = selectedWordId
-    ? (allWords.find((w) => w.id === selectedWordId) ?? null)
-    : null;
+  // Mastery changes can shrink the filtered result set under the current page
+  // (e.g. the last row of page 2 becomes mastered with `hideMastered` on).
+  // Clamp to the last available page once the new response has arrived, not
+  // while a fetch is in flight with stale page data.
+  useEffect(() => {
+    if (!isLoading && !isFetching && !error && page > totalPages) {
+      setPage(totalPages);
+    }
+  }, [error, isFetching, isLoading, page, totalPages]);
+
+  // Keep the selected word available even when the filtered list drops its
+  // row, while still picking up refreshed word data from the list. The effect
+  // tracks the id (not the object) so a mutation response updates the open
+  // sheet without being overwritten by the stale list row.
+  const selectedWordId = selectedWord?.id ?? null;
+  useEffect(() => {
+    if (!selectedWordId) return;
+    const fresh = words.find((w) => w.id === selectedWordId);
+    if (fresh) setSelectedWord(fresh);
+  }, [selectedWordId, words]);
 
   // Closing the sheet before opening a dialog avoids two overlays fighting
   // over focus; the delay lets the sheet finish its exit animation.
   const closeSheetThen = (action: () => void) => {
-    setSelectedWordId(null);
+    setSelectedWord(null);
     window.setTimeout(action, 220);
   };
 
   const startPractice = (word: Word) => {
-    setSelectedWordId(null);
+    setSelectedWord(null);
     navigate(`/study?wordId=${word.id}`);
+  };
+
+  // Applied to both the first explanation request and its retry so the open
+  // sheet receives the explanation even when the word is no longer in `words`.
+  const applyExplanation = (updated: Word) => {
+    setSelectedWord((current) =>
+      current?.id === updated.id
+        ? { ...current, aiExplanation: updated.aiExplanation }
+        : current,
+    );
   };
 
   return (
@@ -173,7 +200,7 @@ export default function WordsPage() {
         hideTranslation={hideTranslation}
         onHideTranslation={setHideTranslation}
         hideMastered={hideMastered}
-        onHideMastered={setHideMastered}
+        onHideMastered={changeHideMastered}
       />
 
       {explainMutation.error && (
@@ -181,7 +208,10 @@ export default function WordsPage() {
           error={explainMutation.error as ApiError}
           onRetry={
             explainMutation.variables
-              ? () => explainMutation.mutate(explainMutation.variables)
+              ? () =>
+                  explainMutation.mutate(explainMutation.variables, {
+                    onSuccess: applyExplanation,
+                  })
               : undefined
           }
         />
@@ -205,7 +235,7 @@ export default function WordsPage() {
           words={words}
           hideTranslation={hideTranslation}
           showMineBadge={scope === "all"}
-          onSelect={(word) => setSelectedWordId(word.id)}
+          onSelect={setSelectedWord}
         />
       )}
 
@@ -238,7 +268,8 @@ export default function WordsPage() {
       <WordDetailSheet
         word={selectedWord}
         open={selectedWord !== null}
-        onOpenChange={(open) => !open && setSelectedWordId(null)}
+        onOpenChange={(open) => !open && setSelectedWord(null)}
+        onStatusChange={setSelectedWord}
         isExplaining={
           explainMutation.isPending &&
           explainMutation.variables === selectedWordId
@@ -249,7 +280,9 @@ export default function WordsPage() {
             ? (explainMutation.error as ApiError).message
             : null
         }
-        onExplain={(wordId) => explainMutation.mutate(wordId)}
+        onExplain={(wordId) =>
+          explainMutation.mutate(wordId, { onSuccess: applyExplanation })
+        }
         onPractice={startPractice}
         onEdit={(word) => {
           updateMutation.reset();

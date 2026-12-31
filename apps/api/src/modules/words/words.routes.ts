@@ -1,9 +1,6 @@
 import {
   completeWordRequestSchema,
   createWordSchema,
-  practiceChatRequestSchema,
-  progressCheckSchema,
-  progressSetSchema,
   updateWordSchema,
   wordsQuerySchema,
   wordsResponseSchema,
@@ -19,11 +16,7 @@ import {
   deleteWord,
   explainWord,
   listWords,
-  practiceSentenceForWord,
-  practiceWordChat,
-  recordCheck,
   registerWord,
-  setProgress,
   updateWord,
 } from "./words.service";
 
@@ -101,73 +94,3 @@ routes.post("/words/:id/explain", aiRateLimit(), withUser, async (c) => {
   c.header("Cache-Control", "no-store");
   return c.json(await explainWord(c.var.user, id));
 });
-
-/**
- * POST /api/words/:id/check — record a locally-graded challenge result
- * (Phase A). Free: no Mistral call, so no AI rate limit.
- */
-routes.post(
-  "/words/:id/check",
-  jsonValidator(progressCheckSchema),
-  withUser,
-  async (c) => {
-    const id = c.req.param("id");
-    if (!wordIdSchema.safeParse(id).success) {
-      return c.json({ error: "Not found", code: "NOT_FOUND" }, 404);
-    }
-    return c.json(await recordCheck(c.var.user, id, c.req.valid("json")));
-  },
-);
-
-/**
- * POST /api/words/:id/progress — replace the persisted check set.
- * Used when a study session completes, so the card reflects the latest attempt.
- */
-routes.post(
-  "/words/:id/progress",
-  jsonValidator(progressSetSchema),
-  withUser,
-  async (c) => {
-    const id = c.req.param("id");
-    if (!wordIdSchema.safeParse(id).success) {
-      return c.json({ error: "Not found", code: "NOT_FOUND" }, 404);
-    }
-    return c.json(await setProgress(c.var.user, id, c.req.valid("json")));
-  },
-);
-
-/**
- * POST /api/words/:id/practice-sentence — a random example sentence that uses
- * the word (Mistral). Seeds the study panel's writing exercise.
- */
-routes.post(
-  "/words/:id/practice-sentence",
-  aiRateLimit(),
-  withUser,
-  async (c) => {
-    const id = c.req.param("id");
-    if (!wordIdSchema.safeParse(id).success) {
-      return c.json({ error: "Not found", code: "NOT_FOUND" }, 404);
-    }
-    return c.json(await practiceSentenceForWord(c.var.user, id));
-  },
-);
-
-/**
- * POST /api/words/:id/practice-chat — Phase B. Mistral validates a sentence or
- * answers a doubt; a pass credits the "context" check. Guarded by the AI rate
- * limit and a separate daily chat quota.
- */
-routes.post(
-  "/words/:id/practice-chat",
-  aiRateLimit(),
-  jsonValidator(practiceChatRequestSchema),
-  withUser,
-  async (c) => {
-    const id = c.req.param("id");
-    if (!wordIdSchema.safeParse(id).success) {
-      return c.json({ error: "Not found", code: "NOT_FOUND" }, 404);
-    }
-    return c.json(await practiceWordChat(c.var.user, id, c.req.valid("json")));
-  },
-);

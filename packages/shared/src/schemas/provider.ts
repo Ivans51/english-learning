@@ -64,6 +64,18 @@ export const updateAiProviderSchema = z
     { message: "At least one field is required" },
   );
 
+/** GET /api/providers */
+export const aiProvidersResponseSchema = z.array(aiProviderSchema);
+
+/** DELETE /api/providers/:id */
+export const deleteAiProviderResponseSchema = z.object({
+  ok: z.literal(true),
+});
+
 export type AiProvider = z.infer<typeof aiProviderSchema>;
+export type AiProvidersResponse = z.infer<typeof aiProvidersResponseSchema>;
+export type DeleteAiProviderResponse = z.infer<
+  typeof deleteAiProviderResponseSchema
+>;
 export type CreateAiProviderInput = z.infer<typeof createAiProviderSchema>;
 export type UpdateAiProviderInput = z.infer<typeof updateAiProviderSchema>;

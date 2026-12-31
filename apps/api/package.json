@@ -6,7 +6,6 @@
   "scripts": {
     "dev": "tsx watch src/dev.ts",
     "build": "tsc",
-    "start": "node dist/index.js",
     "typecheck": "tsc --noEmit",
     "lint": "biome lint .",
     "format": "biome format --write .",

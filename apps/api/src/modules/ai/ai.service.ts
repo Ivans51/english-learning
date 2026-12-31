@@ -1,13 +1,10 @@
 import type {
   AiEvaluation,
   ChatStreamEvent,
-  CheckMeaningResponse,
   CompleteWordResponse,
   EvaluateExerciseInput,
   ExplanationLanguage,
   Level,
-  PracticeChatResponse,
-  PracticeSentence,
   RandomTopicResponse,
   StudyDifficulty,
   StudyPack,
@@ -30,23 +27,17 @@ import {
   detectSourceSystemPrompt,
   evaluateExerciseSystemPrompt,
   evaluateSpeechSystemPrompt,
-  meaningCheckSystemPrompt,
-  practiceChatSystemPrompt,
   randomTopicSystemPrompt,
   studyPackSystemPrompt,
   topicDraftSystemPrompt,
   topicSystemPrompt,
   translateSystemPrompt,
-  wordPracticeSentenceSystemPrompt,
   wordSystemPrompt,
 } from "./ai.prompts";
 import {
   chatReplySchema,
-  checkMeaningResponseSchema,
   completeWordResponseSchema,
   detectSourceResponseSchema,
-  practiceChatResponseSchema,
-  practiceSentenceSchema,
   randomTopicBatchSchema,
   topicContentSchema,
   topicDraftSchema,
@@ -122,36 +113,6 @@ export async function generateTopicDraft(input: {
 }
 
 /**
- * Per-word practice chat (PER-107). Sends the system prompt plus only the last
- * `AI_CHAT_HISTORY` turns, caps the reply at `AI_CHAT_MAX_TOKENS`, and returns
- * `{ reply, passedValidation }` for the UI to render and to mark mastery.
- */
-export async function practiceChat(input: {
-  userId: string;
-  level: Level;
-  term: string;
-  translation?: string | null;
-  history: ChatMessage[];
-}): Promise<PracticeChatResponse> {
-  const windowed = input.history.slice(-env.AI_CHAT_HISTORY);
-
-  const { data } = await generateForUser(input.userId, "chat", (provider) =>
-    completeChatJson({
-      system: practiceChatSystemPrompt(
-        input.level,
-        input.term,
-        input.translation,
-      ),
-      messages: windowed,
-      schema: practiceChatResponseSchema,
-      maxTokens: env.AI_CHAT_MAX_TOKENS,
-      provider: provider ?? undefined,
-    }),
-  );
-  return data;
-}
-
-/**
  * AI-complete a word's translation + phonetic for the register dialog.
  */
 export async function completeWord(input: {
@@ -178,53 +139,6 @@ export async function completeWord(input: {
       }
       return result;
     },
-  );
-  return data;
-}
-
-/**
- * AI-grade a typed "what does this word mean?" answer (Phase A — meaning check).
- */
-export async function validateMeaning(input: {
-  userId: string;
-  level: Level;
-  term: string;
-  expected: string;
-  actual: string;
-}): Promise<CheckMeaningResponse> {
-  const { data } = await generateForUser(input.userId, "practice", (provider) =>
-    completeJson({
-      system: meaningCheckSystemPrompt(input.level),
-      user: `Palabra: "${input.term}"\nSignificado de referencia: "${input.expected}"\nRespuesta del estudiante: "${input.actual}"`,
-      schema: checkMeaningResponseSchema,
-      provider: provider ?? undefined,
-    }),
-  );
-  return data;
-}
-
-/**
- * Random example sentence that uses a specific word/expression (Mistral).
- * Used by the study panel to seed the practice exercise with the target word.
- */
-export async function generateWordPracticeSentence(input: {
-  userId: string;
-  level: Level;
-  term: string;
-  translation?: string | null;
-}): Promise<PracticeSentence> {
-  const { data } = await generateForUser(input.userId, "practice", (provider) =>
-    completeJson({
-      system: wordPracticeSentenceSystemPrompt(
-        input.level,
-        input.term,
-        input.translation,
-      ),
-      user: `Genera una oración de ejemplo NUEVA y DISTINTA cada vez que contenga "${input.term}" (varía el escenario, el vocabulario y el inicio; no repitas oraciones anteriores). Variación: ${Date.now()}`,
-      schema: practiceSentenceSchema,
-      temperature: 1.1,
-      provider: provider ?? undefined,
-    }),
   );
   return data;
 }

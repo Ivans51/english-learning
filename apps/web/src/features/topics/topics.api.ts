@@ -1,9 +1,15 @@
-import type { GenerateTopicInput, Topic } from "@english-learning/shared";
+import {
+  deleteTopicResponseSchema,
+  type GenerateTopicInput,
+  type Topic,
+  topicSchema,
+  topicsResponseSchema,
+} from "@english-learning/shared";
 import { apiJson, apiJsonBody } from "@/lib/api";
 
 /** Titles only — no explanation is generated for the list. */
 export async function getTopics(token: string | null): Promise<Topic[]> {
-  return apiJson<Topic[]>("/api/topics", token);
+  return apiJson("/api/topics", token, topicsResponseSchema);
 }
 
 /**
@@ -14,7 +20,7 @@ export async function getTopic(
   slug: string,
   token: string | null,
 ): Promise<Topic> {
-  return apiJson<Topic>(`/api/topics/${encodeURIComponent(slug)}`, token);
+  return apiJson(`/api/topics/${encodeURIComponent(slug)}`, token, topicSchema);
 }
 
 /**
@@ -26,7 +32,7 @@ export async function generateTopic(
   input: GenerateTopicInput,
   token: string | null,
 ): Promise<Topic> {
-  return apiJsonBody<Topic>("/api/topics/generate", token, "POST", input);
+  return apiJsonBody("/api/topics/generate", token, "POST", input, topicSchema);
 }
 
 /** DELETE /api/topics/:slug — owner-only; 404 for anything else. */
@@ -34,9 +40,10 @@ export async function deleteTopic(
   slug: string,
   token: string | null,
 ): Promise<{ success: boolean }> {
-  return apiJson<{ success: boolean }>(
+  return apiJson(
     `/api/topics/${encodeURIComponent(slug)}`,
     token,
+    deleteTopicResponseSchema,
     { method: "DELETE" },
   );
 }

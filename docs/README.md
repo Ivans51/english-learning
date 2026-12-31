@@ -11,9 +11,12 @@ setup, scripts and the API endpoint reference.
 
 ## Architecture docs
 
-- `docs/architecture.md` — architecture, data model, endpoints, AI, frontend
+- `docs/architecture.md` — canonical architecture and data model (Mermaid
+  architecture + ERD diagrams), endpoints, AI, frontend
 - `docs/TECH_STACK.md` — dependency versions
-- `docs/diagrams/` and `docs/*-diagram.html` — HTML diagram artifacts
+
+The standalone HTML diagram files were removed; Mermaid blocks in
+`docs/architecture.md` are the single source of truth for diagrams.
 
 ## Specs
 
@@ -24,6 +27,6 @@ removal of the daily AI quota.
 
 ## Tests
 
-Run `pnpm test` from the repository root (Vitest suites in `apps/api` and
-`packages/shared`). The API auth route tests expect Clerk to be configured;
+Run `pnpm test` from the repository root (Vitest suites in `apps/web`,
+`apps/api` and `packages/shared`). The API auth route tests expect Clerk to be configured;
 DB-backed API suites skip when `DATABASE_URL` is unset.

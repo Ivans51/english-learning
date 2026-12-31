@@ -11,4 +11,8 @@ export const categorySchema = z.object({
   wordCount: z.number().int().optional(),
 });
 
+/** GET /api/categories */
+export const categoriesResponseSchema = z.array(categorySchema);
+
 export type Category = z.infer<typeof categorySchema>;
+export type CategoriesResponse = z.infer<typeof categoriesResponseSchema>;

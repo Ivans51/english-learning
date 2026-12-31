@@ -2,10 +2,15 @@ import { describe, expect, it } from "vitest";
 import {
   aiEvaluationSchema,
   aiExampleSchema,
+  aiProvidersResponseSchema,
+  categoriesResponseSchema,
   categorySchema,
   chatReplySchema,
   completeStudySchema,
   createWordSchema,
+  deleteAiProviderResponseSchema,
+  deleteTopicResponseSchema,
+  deleteWordResponseSchema,
   evaluateExerciseSchema,
   generateTopicSchema,
   levelSchema,
@@ -14,13 +19,16 @@ import {
   studyDifficultySchema,
   studyPackSchema,
   studyRandomQuerySchema,
+  studyRandomResponseSchema,
   topicContentSchema,
   topicDraftSchema,
   topicSchema,
+  topicsResponseSchema,
   updateProfileSchema,
   userSchema,
   wordExplanationSchema,
   wordsQuerySchema,
+  wordsResponseSchema,
 } from "..";
 
 const UUID = "123e4567-e89b-12d3-a456-426614174000";
@@ -80,6 +88,22 @@ describe("wordsQuerySchema", () => {
   it("rejects empty strings", () => {
     expect(wordsQuerySchema.safeParse({ category: "" }).success).toBe(false);
     expect(wordsQuerySchema.safeParse({ q: "" }).success).toBe(false);
+  });
+  it("parses hideMastered as a strict true/false query string", () => {
+    expect(wordsQuerySchema.parse({ hideMastered: "true" }).hideMastered).toBe(
+      true,
+    );
+    expect(wordsQuerySchema.parse({ hideMastered: "false" }).hideMastered).toBe(
+      false,
+    );
+    expect(wordsQuerySchema.parse({}).hideMastered).toBe(false);
+  });
+  it("rejects any hideMastered value other than true/false", () => {
+    for (const value of ["1", "0", "yes", "TRUE", "", true, false]) {
+      expect(wordsQuerySchema.safeParse({ hideMastered: value }).success).toBe(
+        false,
+      );
+    }
   });
 });
 
@@ -497,5 +521,97 @@ describe("chatReplySchema", () => {
   it("still requires a reply", () => {
     expect(chatReplySchema.safeParse({ correction: null }).success).toBe(false);
     expect(chatReplySchema.safeParse({ reply: "  " }).success).toBe(false);
+  });
+});
+
+describe("API response schemas", () => {
+  const word = {
+    id: UUID,
+    term: "give up",
+    translation: "rendirse",
+    phonetic: null,
+    audioUrl: null,
+    categoryId: null,
+    category: null,
+    userId: null,
+    level: "A2",
+    sortOrder: 0,
+    progress: null,
+    aiExplanation: null,
+    createdAt: "2026-01-01T00:00:00.000Z",
+  };
+  const category = {
+    id: UUID,
+    slug: "business",
+    name: "Negocios",
+    description: null,
+    icon: null,
+    sortOrder: 0,
+    wordCount: 2,
+  };
+  const provider = {
+    id: UUID,
+    name: "Local",
+    baseUrl: "https://example.com/v1",
+    model: "model",
+    isActive: true,
+    hasApiKey: true,
+    createdAt: "2026-01-01T00:00:00.000Z",
+    updatedAt: "2026-01-01T00:00:00.000Z",
+  };
+  const topic = {
+    id: UUID,
+    slug: "has-vs-have",
+    title: "Has vs Have",
+    level: "A1",
+    summary: null,
+    contentAi: null,
+    createdByUserId: null,
+    canDelete: false,
+  };
+
+  it("validates words and study random responses", () => {
+    expect(
+      wordsResponseSchema.safeParse({
+        words: [word],
+        total: 1,
+        page: 1,
+        limit: 50,
+      }).success,
+    ).toBe(true);
+    expect(studyRandomResponseSchema.safeParse({ words: [word] }).success).toBe(
+      true,
+    );
+    expect(
+      studyRandomResponseSchema.safeParse({ words: [{ ...word, id: "x" }] })
+        .success,
+    ).toBe(false);
+  });
+
+  it("validates category, topic and provider responses", () => {
+    expect(categoriesResponseSchema.safeParse([category]).success).toBe(true);
+    expect(topicsResponseSchema.safeParse([topic]).success).toBe(true);
+    expect(aiProvidersResponseSchema.safeParse([provider]).success).toBe(true);
+    expect(
+      categoriesResponseSchema.safeParse([{ ...category, id: "x" }]).success,
+    ).toBe(false);
+  });
+
+  it("validates delete responses", () => {
+    expect(deleteWordResponseSchema.safeParse({ success: true }).success).toBe(
+      true,
+    );
+    expect(deleteWordResponseSchema.safeParse({ success: "yes" }).success).toBe(
+      false,
+    );
+    expect(deleteTopicResponseSchema.safeParse({ success: true }).success).toBe(
+      true,
+    );
+    expect(deleteAiProviderResponseSchema.safeParse({ ok: true }).success).toBe(
+      true,
+    );
+    expect(
+      deleteAiProviderResponseSchema.safeParse({ ok: false }).success,
+    ).toBe(false);
   });
 });

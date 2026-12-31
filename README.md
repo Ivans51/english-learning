@@ -92,9 +92,9 @@ app boots with zero config.
 Users can bring their own OpenAI-compatible model. On the **Profile** (settings)
 page, the **AI providers** panel lets a user add one or more providers — name,
 base URL, API key and model — and pick which one is **active**. The active
-provider is used for every AI generation (word/topic explanations, practice
-chat); with none configured, the server falls back to its
-own `MISTRAL_API_KEY`.
+provider is used for every AI generation (word/topic explanations, word
+completion, translation, study exercises and tutor chat); with none configured,
+the server falls back to its own `MISTRAL_API_KEY`.
 
 - Keys are stored server-side in Neon, **encrypted at rest** with AES-256-GCM
   (`AI_PROVIDER_ENCRYPTION_KEY`), and **never** returned to the client (the API
@@ -145,54 +145,48 @@ skip when `DATABASE_URL` is unset.
 
 All paths are relative to `/api`. Everything except `/health` requires a Clerk JWT.
 
-| Method | Path                             | Body                                    | Description                                                                                                                              |
-| ------ | -------------------------------- | --------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| GET    | `/health`                        | –                                       | Health check, returns `{ status, db }`                                                                                                   |
-| GET    | `/profile`                       | –                                       | Profile: `clerkUserId`, `streak`, level, daily goal                                                                                      |
-| PATCH  | `/profile`                       | `updateProfileSchema`                   | Update display name, English level, daily goal                                                                                           |
-| GET    | `/categories`                    | –                                       | Word categories with word counts                                                                                                         |
-| GET    | `/words`                         | –                                       | Visible words (global + own), filtered/ordered/paginated server-side via optional `category`, `q`, `scope`, `page`, `limit` query params |
-| POST   | `/words`                         | `createWordSchema`                      | Register a personal word                                                                                                                 |
-| PATCH  | `/words/:id`                     | `updateWordSchema`                      | Edit an owned personal word                                                                                                              |
-| DELETE | `/words/:id`                     | –                                       | Delete an owned personal word                                                                                                            |
-| POST   | `/words/complete`                | `completeWordRequestSchema`             | AI-complete translation/phonetic for a new word (rate-limited)                                                                           |
-| POST   | `/words/:id/explain`             | –                                       | AI explanation, cache-first per user (Neon before model)                                                                                 |
-| POST   | `/words/:id/check`               | `progressCheckSchema`                   | Legacy Phase A: record a local challenge result                                                                                          |
-| POST   | `/words/:id/progress`            | `progressSetSchema`                     | Legacy Phase A: replace persisted check set                                                                                              |
-| POST   | `/words/:id/practice-sentence`   | –                                       | Legacy Phase B: random example sentence (AI)                                                                                             |
-| POST   | `/words/:id/practice-chat`       | `practiceChatRequestSchema`             | Legacy Phase B: validate a student sentence (AI)                                                                                         |
-| GET    | `/topics`                        | –                                       | Topic titles only — no explanation generated                                                                                             |
-| POST   | `/topics/generate`               | `generateTopicSchema`                   | Create a personal topic draft with AI (explanation generated lazily)                                                                     |
-| GET    | `/topics/:slug`                  | –                                       | Topic + explanation, generated and cached per user on first call                                                                         |
-| DELETE | `/topics/:slug`                  | –                                       | Delete an owned personal topic                                                                                                           |
-| POST   | `/translate`                     | `translateRequestSchema`                | AI translation between English and Spanish (auto-detect supported)                                                                       |
-| GET    | `/study/random`                  | –                                       | Random visible words for a study session (`category`, `level`, `excludeIds`, `limit`)                                                    |
-| POST   | `/study/:wordId/pack`            | –                                       | AI study pack for the word (in-memory cache per process)                                                                                 |
-| POST   | `/study/:wordId/evaluate`        | `evaluateExerciseSchema`                | AI evaluation for definition/translation/dictation tabs                                                                                  |
-| POST   | `/study/:wordId/evaluate-speech` | multipart: `audio` + `expectedSentence` | Whisper transcription + AI evaluation for speaking                                                                                       |
-| POST   | `/study/:wordId/status`          | `setStudyStatusSchema`                  | Manual mastered ⇄ new toggle                                                                                                             |
-| POST   | `/study/:wordId/complete`        | `completeStudySchema`                   | Complete a study session (average >= 60 enforced server-side)                                                                            |
-| POST   | `/practice/tts`                  | `ttsRequestSchema`                      | Text → audio bytes (Cloudflare Deepgram Aura 2)                                                                                          |
-| POST   | `/practice/check-writing`        | `checkWritingRequestSchema`             | Legacy Phase A: local sentence comparison (no AI)                                                                                        |
-| POST   | `/practice/check-meaning`        | `checkMeaningRequestSchema`             | Legacy Phase A: AI-graded meaning answer                                                                                                 |
-| POST   | `/practice/check-speech`         | multipart: `audio` + `expectedText`     | Legacy Phase A: Whisper transcript + local comparison                                                                                    |
-| POST   | `/chat`                          | `chatRequestSchema`                     | Free-form tutor chat (SSE events: `delta`/`correction`/`done`/`error`)                                                                   |
-| POST   | `/chat/random-topic`             | `randomTopicRequestSchema`              | AI-picked conversation starter                                                                                                           |
-| POST   | `/media`                         | multipart: `file` (+ optional `key`)    | Storage stub: validate and return `{ key, url }` (no bytes uploaded)                                                                     |
-| GET    | `/providers`                     | –                                       | List the user's AI providers (API key never returned)                                                                                    |
-| POST   | `/providers`                     | `createAiProviderSchema`                | Add an OpenAI-compatible provider (first becomes active)                                                                                 |
-| PATCH  | `/providers/:id`                 | `updateAiProviderSchema`                | Update name, base URL, API key or model                                                                                                  |
-| POST   | `/providers/:id/activate`        | –                                       | Make this the active provider for AI calls                                                                                               |
-| DELETE | `/providers/:id`                 | –                                       | Remove a provider                                                                                                                        |
+| Method | Path                             | Body                                    | Description                                                                                                                                              |
+| ------ | -------------------------------- | --------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| GET    | `/health`                        | –                                       | Health check, returns `{ status, db }`                                                                                                                   |
+| GET    | `/profile`                       | –                                       | Profile: `clerkUserId`, `streak`, level, daily goal                                                                                                      |
+| PATCH  | `/profile`                       | `updateProfileSchema`                   | Update display name, English level, daily goal                                                                                                           |
+| GET    | `/categories`                    | –                                       | Word categories with word counts                                                                                                                         |
+| GET    | `/words`                         | –                                       | Visible words (global + own), filtered/ordered/paginated server-side via optional `category`, `q`, `scope`, `hideMastered`, `page`, `limit` query params |
+| POST   | `/words`                         | `createWordSchema`                      | Register a personal word                                                                                                                                 |
+| PATCH  | `/words/:id`                     | `updateWordSchema`                      | Edit an owned personal word                                                                                                                              |
+| DELETE | `/words/:id`                     | –                                       | Delete an owned personal word                                                                                                                            |
+| POST   | `/words/complete`                | `completeWordRequestSchema`             | AI-complete translation/phonetic for a new word (rate-limited)                                                                                           |
+| POST   | `/words/:id/explain`             | –                                       | AI explanation, cache-first per user (Neon before model)                                                                                                 |
+| GET    | `/topics`                        | –                                       | Topic titles only — no explanation generated                                                                                                             |
+| POST   | `/topics/generate`               | `generateTopicSchema`                   | Create a personal topic draft with AI (explanation generated lazily)                                                                                     |
+| GET    | `/topics/:slug`                  | –                                       | Topic + explanation, generated and cached per user on first call                                                                                         |
+| DELETE | `/topics/:slug`                  | –                                       | Delete an owned personal topic                                                                                                                           |
+| POST   | `/translate`                     | `translateRequestSchema`                | AI translation between English and Spanish (auto-detect supported)                                                                                       |
+| GET    | `/study/random`                  | –                                       | Random visible words for a study session (`category`, `level`, `excludeIds`, `limit`)                                                                    |
+| POST   | `/study/:wordId/pack`            | –                                       | AI study pack for the word (in-memory cache per process)                                                                                                 |
+| POST   | `/study/:wordId/evaluate`        | `evaluateExerciseSchema`                | AI evaluation for definition/translation/dictation tabs                                                                                                  |
+| POST   | `/study/:wordId/evaluate-speech` | multipart: `audio` + `expectedSentence` | Whisper transcription + AI evaluation for speaking                                                                                                       |
+| POST   | `/study/:wordId/status`          | `setStudyStatusSchema`                  | Manual mastered ⇄ new toggle                                                                                                                             |
+| POST   | `/study/:wordId/complete`        | `completeStudySchema`                   | Complete a study session (average >= 60 enforced server-side)                                                                                            |
+| POST   | `/practice/tts`                  | `ttsRequestSchema`                      | Text → audio bytes (Cloudflare Deepgram Aura 2)                                                                                                          |
+| POST   | `/chat`                          | `chatRequestSchema`                     | Free-form tutor chat (SSE events: `delta`/`correction`/`done`/`error`)                                                                                   |
+| POST   | `/chat/random-topic`             | `randomTopicRequestSchema`              | AI-picked conversation starter                                                                                                                           |
+| POST   | `/media`                         | multipart: `file` (+ optional `key`)    | Storage stub: validate and return `{ key, url }` (no bytes uploaded)                                                                                     |
+| GET    | `/providers`                     | –                                       | List the user's AI providers (API key never returned)                                                                                                    |
+| POST   | `/providers`                     | `createAiProviderSchema`                | Add an OpenAI-compatible provider (first becomes active)                                                                                                 |
+| PATCH  | `/providers/:id`                 | `updateAiProviderSchema`                | Update name, base URL, API key or model                                                                                                                  |
+| POST   | `/providers/:id/activate`        | –                                       | Make this the active provider for AI calls                                                                                                               |
+| DELETE | `/providers/:id`                 | –                                       | Remove a provider                                                                                                                                        |
 
 Errors always come back as `{ error, code }`. AI failures are `AI_NOT_CONFIGURED` (503, no key) or `AI_FAILED` (502); a failed generation is never cached.
 
-Legacy Phase A/B word and practice endpoints remain mounted and keep their
-existing behavior; no removal/compatibility decision has been made.
+The only route under `/practice` is `/practice/tts`; the legacy Phase A/B
+word and practice endpoints were removed.
 
 Only media URLs are stored in Postgres (e.g. `words.audio_url`). The current
-`/media` implementation is a stub: it validates configuration/type/size and
-returns a constructed URL, but does not upload bytes to object storage.
+`/media` implementation is intentionally a stub (owner decision M-3): it
+validates configuration/type/size and returns a constructed URL, but does not
+upload bytes to object storage.
 
 ## Project layout
 
@@ -213,7 +207,9 @@ english-learning/
 │               └── ai/     # ai.service.ts, ai.prompts.ts, ai.schemas.ts, ai.usage.ts
 ├── packages/
 │   └── shared/             # Zod schemas + inferred types (both sides)
-├── docs/specs/
+├── docs/
+│   ├── architecture.md    # canonical architecture + Mermaid diagrams
+│   └── specs/             # PER-XX design docs
 ├── Makefile
 ├── turbo.json
 └── pnpm-workspace.yaml
@@ -221,10 +217,17 @@ english-learning/
 
 ## Deployment
 
+Deployment is Vercel-only via the root `vercel.json` (web static service + API
+serverless service). The study pack cache is in-memory per process and accepted
+for this topology (owner decision M-7): each instance regenerates packs
+independently. `apps/api` has no standalone `start` script: its `build`
+is `tsc --noEmit` only and Vercel bundles the Hono app directly.
+
 - Web: Vercel static build (`pnpm --filter @english-learning/web build`), output `apps/web/dist`.
-- API: Vercel serverless (Hono), build via `apps/api`. Keep Vercel's System
+- API: Vercel serverless (Hono), root `apps/api`. Keep Vercel's System
   Environment Variables exposed so the limiter can recognize deployed Vercel
   Functions and use their `X-Vercel-Forwarded-For` address.
-- The direct Node server uses the socket peer's address. If started behind
-  another proxy, callers share the proxy's IP bucket. Without a trusted address,
-  requests share an unknown-address bucket.
+- Local development uses `tsx watch src/dev.ts` (the Node dev server uses the
+  socket peer's address). If run behind another proxy, callers share the
+  proxy's IP bucket; without a trusted address, requests share an
+  unknown-address bucket.
