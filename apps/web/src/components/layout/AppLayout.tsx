@@ -24,20 +24,10 @@ import {
   useSidebar,
 } from "@/components/ui/sidebar";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { ChatProvider } from "@/features/chat/ChatProvider";
-import { ChatFab } from "@/features/chat/components/ChatFab";
 import { cn } from "@/lib/utils";
 
 /** App shell: sidebar on desktop, bottom navigation on phones. */
 export function AppLayout() {
-  return (
-    <ChatProvider>
-      <AppShell />
-    </ChatProvider>
-  );
-}
-
-function AppShell() {
   const { t } = useTranslation();
   const { signOut } = useClerk();
   const queryClient = useQueryClient();
@@ -51,8 +41,8 @@ function AppShell() {
   const isActive = (to: string) =>
     to === "/" ? location.pathname === "/" : location.pathname.startsWith(to);
 
-  // Training is a focused, full-screen experience on phones: hide the global
-  // header, bottom navigation and chat button on that route below md.
+  // Study is a focused, full-screen experience on phones: hide the global
+  // header and bottom navigation on that route below md.
   const isStudy = location.pathname.startsWith("/study");
 
   return (
@@ -101,9 +91,6 @@ function AppShell() {
         </SidebarInset>
 
         {!isStudy && <BottomNav />}
-        <div className={cn(isStudy && "hidden md:block")}>
-          <ChatFab />
-        </div>
       </SidebarProvider>
     </TooltipProvider>
   );

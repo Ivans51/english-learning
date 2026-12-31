@@ -1,6 +1,6 @@
 import {
   ArrowRightLeft,
-  FileText,
+  Compass,
   GraduationCap,
   Languages,
   User,
@@ -9,15 +9,12 @@ import { useTranslation } from "react-i18next";
 import { NavLink, useLocation } from "react-router-dom";
 import { cn } from "@/lib/utils";
 
-/**
- * Bottom-bar destinations. Chat is deliberately absent: it opens the global
- * chat modal from a floating button (`ChatFab`) instead of a page.
- */
+/** Bottom-bar destinations, mirrored in the desktop sidebar. */
 export const NAV_ITEMS = [
   { to: "/translate", labelKey: "nav.translate", icon: ArrowRightLeft },
   { to: "/words", labelKey: "nav.words", icon: Languages },
   { to: "/study", labelKey: "nav.study", icon: GraduationCap },
-  { to: "/topics", labelKey: "nav.topics", icon: FileText },
+  { to: "/discover", labelKey: "nav.discover", icon: Compass },
   { to: "/profile", labelKey: "nav.profile", icon: User },
 ] as const;
 

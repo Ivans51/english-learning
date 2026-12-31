@@ -1,617 +1,734 @@
 import { describe, expect, it } from "vitest";
 import {
-  aiEvaluationSchema,
-  aiExampleSchema,
-  aiProvidersResponseSchema,
-  categoriesResponseSchema,
-  categorySchema,
-  chatReplySchema,
-  completeStudySchema,
-  createWordSchema,
-  deleteAiProviderResponseSchema,
-  deleteTopicResponseSchema,
-  deleteWordResponseSchema,
-  evaluateExerciseSchema,
-  generateTopicSchema,
+  analyzerModelOutputSchema,
+  analyzerRequestSchema,
+  createAiProviderSchema,
+  discoveryModelDraftSchema,
+  discoveryModelDraftSchemaFor,
+  discoveryRequestSchema,
+  discoveryResponseSchema,
+  isLinguisticMetadataComplete,
+  learningItemSchema,
   levelSchema,
-  setStudyStatusSchema,
-  studyAverage,
-  studyDifficultySchema,
-  studyPackSchema,
-  studyRandomQuerySchema,
-  studyRandomResponseSchema,
-  topicContentSchema,
-  topicDraftSchema,
-  topicSchema,
-  topicsResponseSchema,
+  linguisticMetadataSchema,
+  linguisticTypeSchema,
+  normalizeSentence,
+  normalizeShortAnswer,
+  normalizeTerm,
+  ratingSchema,
+  requiredMetadataKeys,
+  STUDY_TYPE_FORMAT_MAP,
+  saveLearningItemSchema,
+  shortAnswerModelOutputSchema,
+  studyAnswerRequestSchema,
+  studyAnswerResponseSchema,
+  studyExerciseAnswerKeySchema,
+  studyExerciseModelOutputSchema,
+  studyExerciseModelOutputSchemaFor,
+  studyExercisePromptSchema,
+  studyExercisePublicSchema,
+  studyExerciseResultSchema,
+  studyQueueItemSchema,
+  studyQueueResponseSchema,
+  updateLearningItemSchema,
   updateProfileSchema,
   userSchema,
-  wordExplanationSchema,
-  wordsQuerySchema,
-  wordsResponseSchema,
+  validateLinguisticMetadata,
+  vaultQuerySchema,
 } from "..";
 
 const UUID = "123e4567-e89b-12d3-a456-426614174000";
+const NOW = "2026-12-31T12:00:00.000Z";
 
-describe("levelSchema", () => {
-  it("accepts valid levels", () => {
-    expect(levelSchema.safeParse("A1").success).toBe(true);
-    expect(levelSchema.safeParse("C2").success).toBe(true);
+const validSrs = {
+  masteryLevel: 2,
+  intervalDays: 8,
+  easeFactor: 2.5,
+  nextReviewAt: NOW,
+  lapseCount: 0,
+  timesReviewed: 3,
+  lastReviewResult: "good" as const,
+};
+
+const validContext = {
+  sentence: "The team had to give up on the launch.",
+  translation: "El equipo tuvo que abandonar el lanzamiento.",
+  targetSurface: "give up",
+};
+
+const validItem = {
+  id: UUID,
+  term: "give up",
+  normalizedTerm: "give up",
+  translation: "rendirse",
+  phonetic: "/ɡɪv ʌp/",
+  type: "PHRASAL_VERB" as const,
+  metadata: { baseVerb: "give", separable: true },
+  source: "manual" as const,
+  srs: validSrs,
+  contexts: [
+    {
+      id: UUID,
+      userId: UUID,
+      itemId: UUID,
+      ...validContext,
+      source: "manual" as const,
+      createdAt: NOW,
+    },
+  ],
+  archivedAt: null,
+  createdAt: NOW,
+  updatedAt: NOW,
+};
+
+describe("level and provider infra schemas", () => {
+  it("keeps CEFR levels", () => {
+    expect(levelSchema.safeParse("B2").success).toBe(true);
+    expect(levelSchema.safeParse("b2").success).toBe(false);
   });
-  it("rejects invalid levels", () => {
-    expect(levelSchema.safeParse("a1").success).toBe(false);
-    expect(levelSchema.safeParse("").success).toBe(false);
-    expect(levelSchema.safeParse(null).success).toBe(false);
+
+  it("keeps provider creation validation", () => {
+    expect(
+      createAiProviderSchema.safeParse({
+        name: "My provider",
+        baseUrl: "https://api.example.com/v1",
+        apiKey: "secret",
+        model: "model",
+      }).success,
+    ).toBe(true);
   });
 });
 
-describe("createWordSchema", () => {
-  it("accepts a minimal word", () => {
-    expect(createWordSchema.safeParse({ term: "give up" }).success).toBe(true);
+describe("linguistic helpers", () => {
+  it("keeps the exact ten-type enum", () => {
+    expect(linguisticTypeSchema.options).toEqual([
+      "VOCAB",
+      "PHRASAL_VERB",
+      "IDIOM",
+      "COLLOCATION",
+      "SLANG",
+      "REDUCTION",
+      "CONTRACTION",
+      "FALSE_FRIEND",
+      "TAG_QUESTION",
+      "COMPOUND_OR_BLEND",
+    ]);
   });
-  it("accepts optional fields", () => {
-    const r = createWordSchema.safeParse({
+
+  it("normalizes NFKC, apostrophes, case and whitespace", () => {
+    expect(normalizeTerm("  Give   UP  ")).toBe("give up");
+    expect(normalizeTerm("can’t")).toBe("can't");
+    expect(normalizeSentence("  I\u00A0can’t   go! ")).toBe("i can't go!");
+  });
+
+  it("strips trailing sentence punctuation for short answers", () => {
+    expect(normalizeShortAnswer("  Give up! ")).toBe("give up");
+    expect(normalizeShortAnswer("give up...")).toBe("give up");
+  });
+
+  it("enforces type-specific required metadata", () => {
+    expect(
+      isLinguisticMetadataComplete("VOCAB", { partOfSpeech: "noun" }),
+    ).toBe(true);
+    expect(isLinguisticMetadataComplete("VOCAB", {})).toBe(false);
+    expect(
+      validateLinguisticMetadata("IDIOM", {
+        literalMeaning: "literal",
+        figurativeMeaning: "figurative",
+      }),
+    ).toEqual([]);
+    expect(
+      validateLinguisticMetadata("COMPOUND_OR_BLEND", {
+        components: ["break", "fast"],
+      }),
+    ).toEqual(["metadata.formation is required for COMPOUND_OR_BLEND"]);
+    expect(
+      validateLinguisticMetadata("TAG_QUESTION", {
+        anchorAuxiliary: "is",
+        polarity: "negative",
+      }),
+    ).toEqual([]);
+  });
+
+  it("exposes required metadata keys per type", () => {
+    expect(requiredMetadataKeys("VOCAB")).toEqual(["partOfSpeech"]);
+    expect(requiredMetadataKeys("IDIOM")).toEqual([
+      "literalMeaning",
+      "figurativeMeaning",
+    ]);
+    const copy = requiredMetadataKeys("PHRASAL_VERB");
+    copy.push("notes");
+    expect(requiredMetadataKeys("PHRASAL_VERB")).toEqual(["baseVerb"]);
+  });
+
+  it("rejects metadata with unknown fields", () => {
+    expect(
+      linguisticMetadataSchema.safeParse({ partOfSpeech: "noun", extra: 1 })
+        .success,
+    ).toBe(false);
+  });
+});
+
+describe("srs schemas", () => {
+  it("accepts ratings and valid SRS state", () => {
+    expect(ratingSchema.options).toEqual(["again", "hard", "good", "easy"]);
+    expect(learningItemSchema.safeParse(validItem).success).toBe(true);
+  });
+
+  it("rejects out-of-range SRS values", () => {
+    expect(
+      learningItemSchema.safeParse({
+        ...validItem,
+        srs: { ...validSrs, easeFactor: 3.1 },
+      }).success,
+    ).toBe(false);
+    expect(
+      learningItemSchema.safeParse({
+        ...validItem,
+        srs: { ...validSrs, masteryLevel: 6 },
+      }).success,
+    ).toBe(false);
+    expect(
+      learningItemSchema.safeParse({
+        ...validItem,
+        srs: { ...validSrs, nextReviewAt: "not-a-date" },
+      }).success,
+    ).toBe(false);
+  });
+});
+
+describe("learning item schemas", () => {
+  it("saves a valid item and defaults metadata", () => {
+    const parsed = saveLearningItemSchema.safeParse({
       term: "give up",
       translation: "rendirse",
-      phonetic: "/gɪv ʌp/",
-      categoryId: UUID,
+      type: "VOCAB",
+      source: "manual",
+      metadata: { partOfSpeech: "verb" },
+      context: validContext,
     });
-    expect(r.success).toBe(true);
-  });
-  it("rejects missing or empty term", () => {
-    expect(createWordSchema.safeParse({}).success).toBe(false);
-    expect(createWordSchema.safeParse({ term: "" }).success).toBe(false);
-  });
-  it("rejects too-long term", () => {
-    expect(createWordSchema.safeParse({ term: "x".repeat(81) }).success).toBe(
-      false,
-    );
-  });
-  it("rejects invalid categoryId and too-long translation", () => {
-    expect(
-      createWordSchema.safeParse({ term: "x", categoryId: "not-uuid" }).success,
-    ).toBe(false);
-    expect(
-      createWordSchema.safeParse({ term: "x", translation: "y".repeat(201) })
-        .success,
-    ).toBe(false);
-  });
-});
-
-describe("wordsQuerySchema", () => {
-  it("accepts empty and valid filters", () => {
-    expect(wordsQuerySchema.safeParse({}).success).toBe(true);
-    expect(
-      wordsQuerySchema.safeParse({ category: "business", q: "give" }).success,
-    ).toBe(true);
-  });
-  it("rejects empty strings", () => {
-    expect(wordsQuerySchema.safeParse({ category: "" }).success).toBe(false);
-    expect(wordsQuerySchema.safeParse({ q: "" }).success).toBe(false);
-  });
-  it("parses hideMastered as a strict true/false query string", () => {
-    expect(wordsQuerySchema.parse({ hideMastered: "true" }).hideMastered).toBe(
-      true,
-    );
-    expect(wordsQuerySchema.parse({ hideMastered: "false" }).hideMastered).toBe(
-      false,
-    );
-    expect(wordsQuerySchema.parse({}).hideMastered).toBe(false);
-  });
-  it("rejects any hideMastered value other than true/false", () => {
-    for (const value of ["1", "0", "yes", "TRUE", "", true, false]) {
-      expect(wordsQuerySchema.safeParse({ hideMastered: value }).success).toBe(
-        false,
-      );
+    expect(parsed.success).toBe(true);
+    if (parsed.success) {
+      expect(parsed.data.metadata).toEqual({ partOfSpeech: "verb" });
     }
   });
-});
 
-describe("updateProfileSchema", () => {
-  it("accepts a single field", () => {
-    expect(updateProfileSchema.safeParse({ englishLevel: "B2" }).success).toBe(
-      true,
-    );
-    expect(updateProfileSchema.safeParse({ dailyGoalWords: 25 }).success).toBe(
-      true,
+  it("allows updating term alone", () => {
+    const parsed = updateLearningItemSchema.safeParse({ term: "give in" });
+    expect(parsed.success).toBe(true);
+    if (parsed.success) expect(parsed.data).toEqual({ term: "give in" });
+    expect(updateLearningItemSchema.safeParse({ term: "   " }).success).toBe(
+      false,
     );
   });
-  it("accepts multiple fields", () => {
+
+  it("rejects missing type-specific metadata", () => {
     expect(
-      updateProfileSchema.safeParse({
-        displayName: "Ana",
-        englishLevel: "B2",
-        dailyGoalWords: 25,
+      saveLearningItemSchema.safeParse({
+        term: "give up",
+        translation: "rendirse",
+        type: "PHRASAL_VERB",
+        source: "manual",
+      }).success,
+    ).toBe(false);
+  });
+
+  it("validates update metadata when type and metadata are both present", () => {
+    expect(
+      updateLearningItemSchema.safeParse({
+        type: "IDIOM",
+        metadata: { literalMeaning: "literal" },
+      }).success,
+    ).toBe(false);
+    expect(
+      updateLearningItemSchema.safeParse({
+        type: "IDIOM",
+        metadata: {
+          literalMeaning: "literal",
+          figurativeMeaning: "figurative",
+        },
+      }).success,
+    ).toBe(true);
+    expect(updateLearningItemSchema.safeParse({}).success).toBe(false);
+  });
+
+  it("coerces vault query defaults and bounds", () => {
+    const parsed = vaultQuerySchema.parse({});
+    expect(parsed).toEqual({
+      status: "active",
+      page: 1,
+      limit: 50,
+    });
+    expect(vaultQuerySchema.safeParse({ mastery: "review" }).success).toBe(
+      true,
+    );
+    expect(vaultQuerySchema.safeParse({ limit: 101 }).success).toBe(false);
+  });
+});
+
+describe("analyzer schemas", () => {
+  const expression = {
+    term: "give up",
+    type: "PHRASAL_VERB" as const,
+    translation: "rendirse",
+    context: validContext,
+    metadata: { baseVerb: "give" },
+  };
+
+  it("accepts the request and a valid model output", () => {
+    expect(analyzerRequestSchema.parse({ text: "hola" })).toEqual({
+      text: "hola",
+      source: "auto",
+      target: "es",
+    });
+    expect(
+      analyzerModelOutputSchema.safeParse({
+        detectedSource: "es",
+        translations: ["hello"],
+        phonetic: null,
+        partOfSpeech: null,
+        expressions: [expression],
       }).success,
     ).toBe(true);
   });
-  it("requires at least one field", () => {
-    expect(updateProfileSchema.safeParse({}).success).toBe(false);
+
+  it("rejects targetSurface missing from sentence", () => {
+    expect(
+      analyzerModelOutputSchema.safeParse({
+        detectedSource: "es",
+        translations: ["hello"],
+        phonetic: null,
+        partOfSpeech: null,
+        expressions: [
+          {
+            ...expression,
+            context: { ...validContext, targetSurface: "look after" },
+          },
+        ],
+      }).success,
+    ).toBe(false);
   });
-  it("rejects out-of-range values", () => {
-    expect(updateProfileSchema.safeParse({ dailyGoalWords: 0 }).success).toBe(
-      false,
-    );
-    expect(updateProfileSchema.safeParse({ dailyGoalWords: 201 }).success).toBe(
-      false,
-    );
-    expect(updateProfileSchema.safeParse({ displayName: "" }).success).toBe(
-      false,
-    );
+
+  it("rejects duplicates after term normalization without echoing the term", () => {
+    const result = analyzerModelOutputSchema.safeParse({
+      detectedSource: "es",
+      translations: ["hello"],
+      phonetic: null,
+      partOfSpeech: null,
+      expressions: [expression, { ...expression, term: "  Give UP " }],
+    });
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      const messages = result.error.issues.map((issue) => issue.message);
+      expect(messages).toContain(
+        "Duplicate expression term after normalization",
+      );
+      expect(messages.join(" ")).not.toContain("Give UP");
+    }
+  });
+
+  it("rejects missing metadata and too many expressions", () => {
+    expect(
+      analyzerModelOutputSchema.safeParse({
+        detectedSource: "es",
+        translations: ["hello"],
+        phonetic: null,
+        partOfSpeech: null,
+        expressions: [{ ...expression, metadata: {} }],
+      }).success,
+    ).toBe(false);
+    expect(
+      analyzerModelOutputSchema.safeParse({
+        detectedSource: "es",
+        translations: ["hello"],
+        phonetic: null,
+        partOfSpeech: null,
+        expressions: Array.from({ length: 9 }, (_, i) => ({
+          ...expression,
+          term: `term ${i}`,
+          context: { ...validContext, targetSurface: "give up" },
+        })),
+      }).success,
+    ).toBe(false);
   });
 });
 
-describe("userSchema", () => {
+describe("discovery schemas", () => {
+  const card = (index: number) => ({
+    term: `term ${index}`,
+    translation: `translation ${index}`,
+    context: {
+      sentence: `This is term ${index} in context.`,
+      targetSurface: `term ${index}`,
+    },
+    metadata: { partOfSpeech: "noun" },
+  });
+
+  it("requires exactly five cards and unique normalized terms", () => {
+    expect(
+      discoveryRequestSchema.safeParse({ type: "VOCAB", topic: "food" })
+        .success,
+    ).toBe(true);
+    expect(
+      discoveryModelDraftSchema.safeParse({
+        cards: [card(1), card(2), card(3), card(4)],
+      }).success,
+    ).toBe(false);
+    expect(
+      discoveryModelDraftSchema.safeParse({
+        cards: [card(1), card(1), card(3), card(4), card(5)],
+      }).success,
+    ).toBe(false);
+    expect(
+      discoveryModelDraftSchema.safeParse({
+        cards: Array.from({ length: 5 }, (_, i) => card(i)),
+      }).success,
+    ).toBe(true);
+  });
+
+  it("enforces the caller's item type on metadata", () => {
+    expect(
+      discoveryModelDraftSchemaFor("VOCAB").safeParse({
+        cards: Array.from({ length: 5 }, (_, i) => card(i)),
+      }).success,
+    ).toBe(true);
+    expect(
+      discoveryModelDraftSchemaFor("PHRASAL_VERB").safeParse({
+        cards: Array.from({ length: 5 }, (_, i) => card(i)),
+      }).success,
+    ).toBe(false);
+  });
+
+  it("validates the response with injected ids and type", () => {
+    const cards = Array.from({ length: 5 }, (_, i) => ({
+      ...card(i),
+      id: UUID,
+      type: "VOCAB" as const,
+    }));
+    expect(
+      discoveryResponseSchema.safeParse({
+        type: "VOCAB",
+        topic: "food",
+        cards,
+      }).success,
+    ).toBe(true);
+    expect(
+      discoveryResponseSchema.safeParse({
+        type: "VOCAB",
+        topic: "food",
+        cards: cards.map((value, index) =>
+          index === 0 ? { ...value, type: "IDIOM" } : value,
+        ),
+      }).success,
+    ).toBe(false);
+  });
+});
+
+describe("study schemas", () => {
+  const prompt = {
+    prompt: "Choose the best option.",
+    stem: "I need to ___ on the launch.",
+    options: [
+      { id: "A", text: "give up" },
+      { id: "B", text: "look after" },
+    ],
+  };
+  const answerKey = {
+    correctOptionId: "A",
+    explanation: "Give up means to stop trying.",
+  };
+
+  it("validates cloze model output and its public payload separately", () => {
+    expect(
+      studyExerciseModelOutputSchema.safeParse({
+        kind: "cloze",
+        ...prompt,
+        ...answerKey,
+      }).success,
+    ).toBe(true);
+    expect(
+      studyExerciseModelOutputSchema.safeParse({
+        kind: "cloze",
+        ...prompt,
+        stem: "No placeholder here.",
+        ...answerKey,
+      }).success,
+    ).toBe(false);
+    expect(
+      studyExercisePromptSchema.safeParse({ ...prompt, correctOptionId: "A" })
+        .success,
+    ).toBe(false);
+    expect(studyExercisePromptSchema.safeParse(prompt).success).toBe(true);
+  });
+
+  it("rejects duplicate option ids, unknown correct option and HTML", () => {
+    expect(
+      studyExerciseModelOutputSchema.safeParse({
+        kind: "multiple_choice",
+        ...prompt,
+        options: [
+          { id: "A", text: "one" },
+          { id: "A", text: "two" },
+        ],
+        ...answerKey,
+      }).success,
+    ).toBe(false);
+    expect(
+      studyExerciseModelOutputSchema.safeParse({
+        kind: "multiple_choice",
+        ...prompt,
+        correctOptionId: "D",
+        explanation: "Because.",
+      }).success,
+    ).toBe(false);
+    expect(
+      studyExerciseModelOutputSchema.safeParse({
+        kind: "multiple_choice",
+        ...prompt,
+        prompt: "<b>Choose</b>",
+        ...answerKey,
+      }).success,
+    ).toBe(false);
+  });
+
+  it("validates short-answer model output and answer keys", () => {
+    expect(
+      shortAnswerModelOutputSchema.safeParse({
+        kind: "short_answer",
+        prompt: "Answer in one phrase.",
+        stem: "Replace the phrasal verb.",
+        acceptedAnswers: ["give up", "quit"],
+        explanation: "Both fit.",
+      }).success,
+    ).toBe(true);
+    expect(
+      shortAnswerModelOutputSchema.safeParse({
+        kind: "short_answer",
+        prompt: "Answer.",
+        stem: "Stem.",
+        acceptedAnswers: ["give up", "Give up!"],
+        explanation: "Duplicate after normalization.",
+      }).success,
+    ).toBe(false);
+    expect(
+      studyExerciseAnswerKeySchema.safeParse({
+        acceptedAnswers: ["give up"],
+        explanation: "Yes.",
+      }).success,
+    ).toBe(true);
+  });
+
+  it("validates public exercises, graded results and answer requests", () => {
+    expect(
+      studyExercisePublicSchema.safeParse({
+        id: UUID,
+        itemId: UUID,
+        type: "COLLOCATION",
+        format: "collocation_cloze",
+        kind: "cloze",
+        ...prompt,
+        expiresAt: NOW,
+      }).success,
+    ).toBe(true);
+    expect(
+      studyExercisePublicSchema.safeParse({
+        id: UUID,
+        itemId: UUID,
+        type: "COLLOCATION",
+        format: "collocation_cloze",
+        kind: "cloze",
+        prompt: "Choose.",
+        stem: "One ___ only.",
+        expiresAt: NOW,
+      }).success,
+    ).toBe(false);
+    expect(
+      studyExerciseResultSchema.safeParse({
+        correct: true,
+        correctAnswer: "give up",
+        explanation: "Correct.",
+        rating: "good",
+        srs: validSrs,
+      }).success,
+    ).toBe(true);
+    expect(
+      studyAnswerRequestSchema.safeParse({ answer: "give up" }).success,
+    ).toBe(true);
+    expect(studyAnswerRequestSchema.safeParse({ answer: "" }).success).toBe(
+      false,
+    );
+  });
+
+  it("validates answer and queue responses", () => {
+    expect(
+      studyAnswerResponseSchema.safeParse({
+        correct: true,
+        correctAnswer: "give up",
+        explanation: "Correct.",
+        rating: "good",
+        srs: validSrs,
+        reviewedToday: 1,
+        dailyLimit: 10,
+        dueCount: 4,
+      }).success,
+    ).toBe(true);
+    expect(studyQueueItemSchema.safeParse(validItem).success).toBe(true);
+    expect(
+      studyQueueResponseSchema.safeParse({
+        items: [validItem],
+        dueCount: 1,
+        reviewedToday: 0,
+        dailyLimit: 10,
+        remainingToday: 10,
+        reason: null,
+      }).success,
+    ).toBe(true);
+    expect(
+      studyQueueResponseSchema.safeParse({
+        items: [],
+        dueCount: 0,
+        reviewedToday: 0,
+        dailyLimit: 10,
+        remainingToday: 10,
+        reason: "NO_DUE",
+      }).success,
+    ).toBe(true);
+    expect(
+      studyQueueResponseSchema.safeParse({
+        items: [],
+        dueCount: 0,
+        reviewedToday: 0,
+        dailyLimit: 10,
+        remainingToday: 10,
+        reason: "READY",
+      }).success,
+    ).toBe(false);
+    expect(
+      studyQueueResponseSchema.safeParse({
+        items: [],
+        dueCount: 0,
+        reviewedToday: 0,
+        dailyLimit: 10,
+        remainingToday: 10,
+        reason: "UNKNOWN",
+      }).success,
+    ).toBe(false);
+  });
+
+  it("validates model output against the requested item type", () => {
+    const clozeOutput = {
+      kind: "cloze",
+      ...prompt,
+      ...answerKey,
+    };
+    expect(
+      studyExerciseModelOutputSchemaFor("COLLOCATION").safeParse(clozeOutput)
+        .success,
+    ).toBe(true);
+    expect(
+      studyExerciseModelOutputSchemaFor("VOCAB").safeParse(clozeOutput).success,
+    ).toBe(false);
+
+    const falseFriendOutput = {
+      kind: "multiple_choice",
+      prompt: "Choose the meaning.",
+      stem: "A library is not a {{term}} in English.",
+      options: [
+        { id: "A", text: "bookshop" },
+        { id: "B", text: "library" },
+      ],
+      correctOptionId: "A",
+      explanation: "Library means biblioteca.",
+    };
+    expect(
+      studyExerciseModelOutputSchemaFor("FALSE_FRIEND").safeParse(
+        falseFriendOutput,
+      ).success,
+    ).toBe(true);
+    expect(
+      studyExerciseModelOutputSchemaFor("FALSE_FRIEND").safeParse({
+        ...falseFriendOutput,
+        stem: "A library is not a bookshop in English.",
+      }).success,
+    ).toBe(false);
+
+    expect(
+      studyExerciseModelOutputSchemaFor("PHRASAL_VERB").safeParse({
+        kind: "short_answer",
+        prompt: "Replace the formal verb.",
+        stem: "Replace 'abandon' with a phrasal verb: They had to ___.",
+        acceptedAnswers: ["give up", "quit"],
+        explanation: "Give up means abandon.",
+      }).success,
+    ).toBe(true);
+    expect(
+      studyExerciseModelOutputSchemaFor("PHRASAL_VERB").safeParse(
+        falseFriendOutput,
+      ).success,
+    ).toBe(false);
+    expect(
+      studyExerciseModelOutputSchemaFor("VOCAB").safeParse({
+        kind: "short_answer",
+        prompt: "Recall the word.",
+        stem: "Say the word for 'libro'.",
+        acceptedAnswers: ["book"],
+        explanation: "Book means libro.",
+      }).success,
+    ).toBe(true);
+  });
+
+  it("maps item types to their exercise formats", () => {
+    expect(STUDY_TYPE_FORMAT_MAP.COLLOCATION).toEqual({
+      format: "collocation_cloze",
+      kinds: ["cloze"],
+    });
+    expect(STUDY_TYPE_FORMAT_MAP.IDIOM).toEqual({
+      format: "idiom_figurative_vs_literal",
+      kinds: ["multiple_choice"],
+    });
+    expect(STUDY_TYPE_FORMAT_MAP.FALSE_FRIEND).toEqual({
+      format: "false_friend_trap",
+      kinds: ["multiple_choice"],
+    });
+    expect(STUDY_TYPE_FORMAT_MAP.REDUCTION).toEqual({
+      format: "reduction_register_choice",
+      kinds: ["multiple_choice"],
+    });
+    expect(STUDY_TYPE_FORMAT_MAP.PHRASAL_VERB).toEqual({
+      format: "phrasal_verb_replace",
+      kinds: ["short_answer"],
+    });
+    expect(STUDY_TYPE_FORMAT_MAP.VOCAB).toEqual({
+      format: "contextual_recall",
+      kinds: ["multiple_choice", "short_answer"],
+    });
+  });
+});
+
+describe("user profile schema", () => {
   const valid = {
     id: UUID,
-    clerkUserId: "clerk_1",
-    displayName: "Ana",
+    clerkUserId: "user_123",
+    displayName: "Ada",
     englishLevel: "B2",
     nativeLanguage: "es",
-    dailyGoalWords: 10,
-    streak: 0,
-    createdAt: "2026-01-01T00:00:00.000Z",
-    updatedAt: "2026-01-01T00:00:00.000Z",
+    dailyReviewLimit: 10,
+    streak: 2,
+    createdAt: NOW,
+    updatedAt: NOW,
   };
-  it("accepts a valid user", () => {
+
+  it("uses dailyReviewLimit in the 5-20 range", () => {
     expect(userSchema.safeParse(valid).success).toBe(true);
-  });
-  it("rejects missing fields and invalid numbers", () => {
-    expect(userSchema.safeParse({}).success).toBe(false);
-    expect(userSchema.safeParse({ ...valid, streak: -1 }).success).toBe(false);
-    expect(userSchema.safeParse({ ...valid, dailyGoalWords: 0 }).success).toBe(
-      false,
-    );
-  });
-});
-
-describe("wordExplanationSchema", () => {
-  const valid = {
-    definition: "to stop",
-    partOfSpeech: "verb",
-    examples: [{ en: "give up", es: "rendirse", note: "phrasal" }],
-    usageNotes: ["note"],
-    commonMistakes: ["mistake"],
-  };
-  it("accepts valid payload", () => {
-    expect(wordExplanationSchema.safeParse(valid).success).toBe(true);
-  });
-  it("rejects missing definition and non-array examples", () => {
     expect(
-      wordExplanationSchema.safeParse({ ...valid, definition: undefined })
-        .success,
+      userSchema.safeParse({ ...valid, dailyReviewLimit: 4 }).success,
     ).toBe(false);
     expect(
-      wordExplanationSchema.safeParse({ ...valid, examples: "x" }).success,
-    ).toBe(false);
-  });
-});
-
-describe("topicContentSchema", () => {
-  it("accepts valid content", () => {
-    expect(
-      topicContentSchema.safeParse({
-        summary: "s",
-        rules: ["r"],
-        examples: [{ en: "e", es: "s", note: "n" }],
-        commonMistakes: [],
-      }).success,
-    ).toBe(true);
-  });
-  it("rejects non-array rules", () => {
-    expect(
-      topicContentSchema.safeParse({
-        summary: "s",
-        rules: "r",
-        examples: [],
-        commonMistakes: [],
-      }).success,
-    ).toBe(false);
-  });
-});
-
-describe("categorySchema", () => {
-  it("accepts valid category", () => {
-    expect(
-      categorySchema.safeParse({
-        id: UUID,
-        slug: "business",
-        name: "Negocios",
-        description: null,
-        icon: null,
-        sortOrder: 0,
-      }).success,
-    ).toBe(true);
-  });
-  it("rejects empty slug/name", () => {
-    expect(
-      categorySchema.safeParse({
-        id: UUID,
-        slug: "",
-        name: "x",
-        description: null,
-      }).success,
-    ).toBe(false);
-    expect(
-      categorySchema.safeParse({
-        id: UUID,
-        slug: "x",
-        name: "",
-        description: null,
-      }).success,
-    ).toBe(false);
-  });
-});
-
-describe("topicSchema", () => {
-  it("accepts null contentAi", () => {
-    expect(
-      topicSchema.safeParse({
-        id: UUID,
-        slug: "has-vs-have",
-        title: "Has vs Have",
-        level: "A1",
-        summary: null,
-        contentAi: null,
-        createdByUserId: null,
-        canDelete: false,
-      }).success,
-    ).toBe(true);
-  });
-  it("rejects bad level and bad createdByUserId", () => {
-    expect(
-      topicSchema.safeParse({
-        id: UUID,
-        slug: "x",
-        title: "x",
-        level: "Z9",
-        summary: null,
-        contentAi: null,
-        createdByUserId: null,
-        canDelete: false,
-      }).success,
-    ).toBe(false);
-    expect(
-      topicSchema.safeParse({
-        id: UUID,
-        slug: "x",
-        title: "x",
-        level: "A1",
-        summary: null,
-        contentAi: null,
-        createdByUserId: "not-uuid",
-        canDelete: false,
-      }).success,
-    ).toBe(false);
-  });
-});
-
-describe("generateTopicSchema", () => {
-  it("accepts a typed title", () => {
-    expect(
-      generateTopicSchema.safeParse({ title: " Reported Speech " }).success,
-    ).toBe(true);
-  });
-  it("rejects an empty or too long title", () => {
-    expect(generateTopicSchema.safeParse({ title: "   " }).success).toBe(false);
-    expect(
-      generateTopicSchema.safeParse({ title: "x".repeat(121) }).success,
-    ).toBe(false);
-  });
-});
-
-describe("topicDraftSchema", () => {
-  it("accepts a summary and a level", () => {
-    expect(
-      topicDraftSchema.safeParse({
-        summary: "Cómo contar lo que otra persona dijo.",
-        level: "B1",
-      }).success,
-    ).toBe(true);
-  });
-  it("rejects an empty summary and an invalid level", () => {
-    expect(
-      topicDraftSchema.safeParse({ summary: " ", level: "B1" }).success,
-    ).toBe(false);
-    expect(
-      topicDraftSchema.safeParse({ summary: "s", level: "Z9" }).success,
-    ).toBe(false);
-  });
-});
-
-describe("aiExampleSchema", () => {
-  it("accepts valid triple", () => {
-    expect(
-      aiExampleSchema.safeParse({ en: "e", es: "s", note: "n" }).success,
-    ).toBe(true);
-  });
-  it("rejects missing note", () => {
-    expect(aiExampleSchema.safeParse({ en: "e", es: "s" }).success).toBe(false);
-  });
-});
-
-describe("completeStudySchema / studyAverage", () => {
-  const ok = { definition: 80, translation: 70, dictation: 90, speaking: 60 };
-  it("averages the four tabs rounded", () => {
-    expect(studyAverage(ok)).toBe(75);
-    expect(
-      studyAverage({
-        definition: 61,
-        translation: 61,
-        dictation: 61,
-        speaking: 62,
-      }),
-    ).toBe(61);
-  });
-  it("accepts an average >= 60", () => {
-    expect(completeStudySchema.safeParse({ scores: ok }).success).toBe(true);
-    expect(
-      completeStudySchema.safeParse({
-        scores: {
-          definition: 60,
-          translation: 60,
-          dictation: 60,
-          speaking: 60,
-        },
-      }).success,
-    ).toBe(true);
-  });
-  it("rejects an average < 60 even with one high tab", () => {
-    expect(
-      completeStudySchema.safeParse({
-        scores: {
-          definition: 100,
-          translation: 40,
-          dictation: 40,
-          speaking: 40,
-        },
-      }).success,
-    ).toBe(false);
-  });
-  it("rejects out-of-range scores", () => {
-    expect(
-      completeStudySchema.safeParse({
-        scores: { ...ok, speaking: 101 },
-      }).success,
-    ).toBe(false);
-  });
-});
-
-describe("setStudyStatusSchema", () => {
-  it("accepts the toggle values mastered / new", () => {
-    expect(setStudyStatusSchema.safeParse({ status: "mastered" }).success).toBe(
-      true,
-    );
-    expect(setStudyStatusSchema.safeParse({ status: "new" }).success).toBe(
-      true,
-    );
-  });
-  it("rejects unknown statuses", () => {
-    expect(setStudyStatusSchema.safeParse({ status: "done" }).success).toBe(
-      false,
-    );
-  });
-});
-
-describe("studyDifficultySchema / evaluate difficulty", () => {
-  it("accepts beginner / intermediate / hard", () => {
-    for (const d of ["beginner", "intermediate", "hard"]) {
-      expect(studyDifficultySchema.safeParse(d).success).toBe(true);
-    }
-  });
-  it("rejects unknown difficulties", () => {
-    expect(studyDifficultySchema.safeParse("impossible").success).toBe(false);
-  });
-  it("evaluateExerciseSchema accepts an optional difficulty", () => {
-    const base = {
-      mode: "definition",
-      promptText: "run",
-      userAnswer: "correr",
-    };
-    expect(evaluateExerciseSchema.safeParse(base).success).toBe(true);
-    expect(
-      evaluateExerciseSchema.safeParse({ ...base, difficulty: "hard" }).success,
+      updateProfileSchema.safeParse({ dailyReviewLimit: 20 }).success,
     ).toBe(true);
     expect(
-      evaluateExerciseSchema.safeParse({ ...base, difficulty: "extreme" })
-        .success,
+      updateProfileSchema.safeParse({ dailyReviewLimit: 21 }).success,
     ).toBe(false);
-  });
-});
-
-describe("studyRandomQuerySchema", () => {
-  it("defaults empty excludeIds and limit 10", () => {
-    const r = studyRandomQuerySchema.parse({});
-    expect(r.excludeIds).toEqual([]);
-    expect(r.limit).toBe(10);
-  });
-  it("parses comma-separated excludeIds keeping only UUIDs", () => {
-    const r = studyRandomQuerySchema.parse({
-      excludeIds: `${UUID},nope, 123e4567-e89b-12d3-a456-426614174001 `,
-      limit: "5",
-      level: "B1",
-      category: "all",
-    });
-    expect(r.excludeIds).toEqual([
-      UUID,
-      "123e4567-e89b-12d3-a456-426614174001",
-    ]);
-    expect(r.limit).toBe(5);
-    expect(r.level).toBe("B1");
-  });
-  it("rejects an invalid level and a malformed wordId", () => {
-    expect(studyRandomQuerySchema.safeParse({ level: "Z9" }).success).toBe(
-      false,
-    );
-    expect(studyRandomQuerySchema.safeParse({ wordId: "x" }).success).toBe(
-      false,
-    );
-  });
-});
-
-describe("aiEvaluationSchema / studyPackSchema", () => {
-  it("accepts a grading result and rejects score > 100", () => {
-    expect(
-      aiEvaluationSchema.safeParse({
-        isCorrect: true,
-        score: 85,
-        explanation: "ok",
-      }).success,
-    ).toBe(true);
-    expect(
-      aiEvaluationSchema.safeParse({
-        isCorrect: true,
-        score: 101,
-        explanation: "ok",
-      }).success,
-    ).toBe(false);
-  });
-  it("accepts a pack and rejects an unknown direction", () => {
-    const pack = {
-      translationPrompt: {
-        direction: "en-es",
-        sentence: "Don't give up.",
-        referenceAnswer: "No te rindas.",
-      },
-      dictationSentence: "Never give up on your dreams.",
-      speakingSentence: "He decided to give up smoking.",
-    };
-    expect(studyPackSchema.safeParse(pack).success).toBe(true);
-    expect(
-      studyPackSchema.safeParse({
-        ...pack,
-        translationPrompt: { ...pack.translationPrompt, direction: "fr-es" },
-      }).success,
-    ).toBe(false);
-  });
-});
-
-describe("chatReplySchema", () => {
-  it("accepts a reply with a correction", () => {
-    const r = chatReplySchema.safeParse({
-      reply: "Glad to hear that! What did you have for breakfast?",
-      correction: {
-        wrong: "i m fine",
-        better: "I'm fine.",
-        tip: "Usa mayúscula en 'I' y el apóstrofe en 'I'm'.",
-      },
-    });
-    expect(r.success).toBe(true);
-  });
-  it("accepts a reply without a correction", () => {
-    expect(
-      chatReplySchema.safeParse({
-        reply: "Hello! How are you today?",
-        correction: null,
-      }).success,
-    ).toBe(true);
-  });
-  it("defaults a missing correction to null", () => {
-    const r = chatReplySchema.safeParse({ reply: "Hi! What's your name?" });
-    expect(r.success && r.data.correction).toBe(null);
-  });
-  it("degrades a malformed correction to null instead of failing the turn", () => {
-    const r = chatReplySchema.safeParse({
-      reply: "Nice! Where did you go?",
-      correction: { wrong: "", better: "" },
-    });
-    expect(r.success).toBe(true);
-    expect(r.success && r.data.correction).toBe(null);
-  });
-  it("still requires a reply", () => {
-    expect(chatReplySchema.safeParse({ correction: null }).success).toBe(false);
-    expect(chatReplySchema.safeParse({ reply: "  " }).success).toBe(false);
-  });
-});
-
-describe("API response schemas", () => {
-  const word = {
-    id: UUID,
-    term: "give up",
-    translation: "rendirse",
-    phonetic: null,
-    audioUrl: null,
-    categoryId: null,
-    category: null,
-    userId: null,
-    level: "A2",
-    sortOrder: 0,
-    progress: null,
-    aiExplanation: null,
-    createdAt: "2026-01-01T00:00:00.000Z",
-  };
-  const category = {
-    id: UUID,
-    slug: "business",
-    name: "Negocios",
-    description: null,
-    icon: null,
-    sortOrder: 0,
-    wordCount: 2,
-  };
-  const provider = {
-    id: UUID,
-    name: "Local",
-    baseUrl: "https://example.com/v1",
-    model: "model",
-    isActive: true,
-    hasApiKey: true,
-    createdAt: "2026-01-01T00:00:00.000Z",
-    updatedAt: "2026-01-01T00:00:00.000Z",
-  };
-  const topic = {
-    id: UUID,
-    slug: "has-vs-have",
-    title: "Has vs Have",
-    level: "A1",
-    summary: null,
-    contentAi: null,
-    createdByUserId: null,
-    canDelete: false,
-  };
-
-  it("validates words and study random responses", () => {
-    expect(
-      wordsResponseSchema.safeParse({
-        words: [word],
-        total: 1,
-        page: 1,
-        limit: 50,
-      }).success,
-    ).toBe(true);
-    expect(studyRandomResponseSchema.safeParse({ words: [word] }).success).toBe(
-      true,
-    );
-    expect(
-      studyRandomResponseSchema.safeParse({ words: [{ ...word, id: "x" }] })
-        .success,
-    ).toBe(false);
-  });
-
-  it("validates category, topic and provider responses", () => {
-    expect(categoriesResponseSchema.safeParse([category]).success).toBe(true);
-    expect(topicsResponseSchema.safeParse([topic]).success).toBe(true);
-    expect(aiProvidersResponseSchema.safeParse([provider]).success).toBe(true);
-    expect(
-      categoriesResponseSchema.safeParse([{ ...category, id: "x" }]).success,
-    ).toBe(false);
-  });
-
-  it("validates delete responses", () => {
-    expect(deleteWordResponseSchema.safeParse({ success: true }).success).toBe(
-      true,
-    );
-    expect(deleteWordResponseSchema.safeParse({ success: "yes" }).success).toBe(
-      false,
-    );
-    expect(deleteTopicResponseSchema.safeParse({ success: true }).success).toBe(
-      true,
-    );
-    expect(deleteAiProviderResponseSchema.safeParse({ ok: true }).success).toBe(
-      true,
-    );
-    expect(
-      deleteAiProviderResponseSchema.safeParse({ ok: false }).success,
-    ).toBe(false);
+    expect(updateProfileSchema.safeParse({}).success).toBe(false);
   });
 });

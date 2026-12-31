@@ -2,12 +2,11 @@ import { useAuth } from "@clerk/react";
 import { useTranslation } from "react-i18next";
 import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { AppLayout } from "@/components/layout/AppLayout";
+import DiscoverPage from "@/pages/DiscoverPage";
 import ProfilePage from "@/pages/ProfilePage";
 import SignInPage from "@/pages/SignInPage";
 import SignUpPage from "@/pages/SignUpPage";
 import StudyPage from "@/pages/StudyPage";
-import TopicDetailPage from "@/pages/TopicDetailPage";
-import TopicsPage from "@/pages/TopicsPage";
 import TranslatePage from "@/pages/TranslatePage";
 import WordsPage from "@/pages/WordsPage";
 
@@ -45,8 +44,8 @@ export default function App() {
       <Route element={<AppLayout />}>
         <Route path="/" element={<Navigate to="/translate" replace />} />
         <Route path="/words" element={<WordsPage />} />
-        <Route path="/topics" element={<TopicsPage />} />
-        <Route path="/topics/:slug" element={<TopicDetailPage />} />
+        <Route path="/discover" element={<DiscoverPage />} />
+        <Route path="/topics" element={<Navigate to="/discover" replace />} />
         <Route path="/study" element={<StudyPage />} />
         <Route path="/translate" element={<TranslatePage />} />
         <Route path="/profile" element={<ProfilePage />} />

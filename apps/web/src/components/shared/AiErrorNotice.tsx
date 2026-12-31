@@ -12,6 +12,7 @@ const NOTICE_CLASS: Record<string, string> = {
   AI_NOT_CONFIGURED: "border-border bg-secondary/60",
   AI_FAILED: "border-destructive/40 bg-destructive/10",
   AI_UNKNOWN: "border-border bg-muted",
+  RATE_LIMITED: "border-border bg-secondary/60",
 };
 
 /**

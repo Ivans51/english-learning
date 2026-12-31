@@ -1,205 +1,385 @@
 import { z } from "zod";
-import { levelSchema } from "./level";
+import { learningItemSchema } from "./learning-items";
+import { type LinguisticType, linguisticTypeSchema } from "./linguistic";
+import { ratingSchema, srsStateSchema } from "./srs";
 
-/**
- * Study / "Validar conocimiento" contracts (PER-107).
- *
- * A student proves a word is mastered by passing up to five check types. The
- * four non-speaking checks are graded locally (free); "context" is validated by
- * the Mistral practice chat. These shapes are shared so the API validates the
- * request/response and the web renders the same types.
- */
-
-export const checkTypeSchema = z.enum([
-  "meaning",
-  "listening",
-  "writing",
-  "context",
-  "speaking",
+export const studyExerciseKindSchema = z.enum([
+  "cloze",
+  "multiple_choice",
+  "short_answer",
 ]);
 
-export type CheckType = z.infer<typeof checkTypeSchema>;
+export type StudyExerciseKind = z.infer<typeof studyExerciseKindSchema>;
 
-// ─── Training view (`/study`, replaces StudySheet) ───────────────────────────
-// One Mistral "pack" per word seeds translation + dictation + speaking; the
-// four tabs are graded by Mistral into the same shape so the UI is uniform.
-// The pack is NOT persisted in Neon (user choice): generated on demand and
-// held by the client for the session.
-
-export const studyModeSchema = z.enum([
-  "definition",
-  "translation",
-  "dictation",
-  "speaking",
+export const studyExerciseFormatSchema = z.enum([
+  "collocation_cloze",
+  "idiom_figurative_vs_literal",
+  "false_friend_trap",
+  "reduction_register_choice",
+  "phrasal_verb_replace",
+  "contextual_recall",
 ]);
 
-export type StudyMode = z.infer<typeof studyModeSchema>;
+export type StudyExerciseFormat = z.infer<typeof studyExerciseFormatSchema>;
 
-/**
- * Generation difficulty chosen in Training (Beginner / Intermediate / Hard).
- * Independent from the word's CEFR level: it steers how hard the generated
- * sentences are and how strictly answers are graded.
- */
-export const studyDifficultySchema = z.enum([
-  "beginner",
-  "intermediate",
-  "hard",
+export const studyOptionIdSchema = z.enum(["A", "B", "C", "D"]);
+export type StudyOptionId = z.infer<typeof studyOptionIdSchema>;
+
+export const studyOptionSchema = z.object({
+  id: studyOptionIdSchema,
+  text: z.string().trim().min(1).max(300),
+});
+
+export type StudyOption = z.infer<typeof studyOptionSchema>;
+
+export const studyExerciseStatusSchema = z.enum([
+  "pending",
+  "answered",
+  "superseded",
+  "expired",
 ]);
 
-export type StudyDifficulty = z.infer<typeof studyDifficultySchema>;
+export type StudyExerciseStatus = z.infer<typeof studyExerciseStatusSchema>;
 
-/** Tab → persisted check type, so completion syncs `checksPassed` too. */
-export const STUDY_MODE_TO_CHECK: Record<StudyMode, CheckType> = {
-  definition: "meaning",
-  translation: "writing",
-  dictation: "listening",
-  speaking: "speaking",
-};
+const HTML_TAG = /<[^>]*>/;
 
-export const STUDY_PASS_AVERAGE = 60;
-
-/** Mean of the four tab scores, rounded — the value persisted as mastery. */
-export function studyAverage(scores: {
-  definition: number;
-  translation: number;
-  dictation: number;
-  speaking: number;
-}): number {
-  return Math.round(
-    (scores.definition +
-      scores.translation +
-      scores.dictation +
-      scores.speaking) /
-      4,
-  );
+function plainText(min: number, max: number) {
+  return z
+    .string()
+    .trim()
+    .min(min)
+    .max(max)
+    .refine((value) => !HTML_TAG.test(value), {
+      message: "HTML tags are not allowed",
+    });
 }
 
-const uuidList = z
-  .string()
-  .optional()
-  .transform((value) =>
-    (value ?? "")
-      .split(",")
-      .map((v) => v.trim())
-      .filter((v) => z.string().uuid().safeParse(v).success),
-  );
+const promptText = plainText(1, 300);
+const stemText = plainText(1, 1000);
+const explanationText = plainText(1, 1000);
+const acceptedAnswerText = plainText(1, 300);
 
-/** Filters for a training batch. `"all"` (or omitted) means no narrowing. */
-export const studyFilterSchema = z.object({
-  category: z.string().trim().min(1).max(80).optional(),
-  level: z.enum(["A1", "A2", "B1", "B2", "C1", "C2", "all"]).optional(),
-});
+function choiceRefinements(
+  value: {
+    kind: "cloze" | "multiple_choice";
+    stem: string;
+    options: StudyOption[];
+    correctOptionId: StudyOptionId;
+  },
+  ctx: z.RefinementCtx,
+): void {
+  const ids = new Set(value.options.map((option) => option.id));
+  if (ids.size !== value.options.length) {
+    ctx.addIssue({
+      code: "custom",
+      message: "Option ids must be unique",
+      path: ["options"],
+    });
+  }
+  if (!ids.has(value.correctOptionId)) {
+    ctx.addIssue({
+      code: "custom",
+      message: "correctOptionId must reference an option",
+      path: ["correctOptionId"],
+    });
+  }
+  if (value.kind === "cloze") {
+    const placeholders = value.stem.match(/___/g)?.length ?? 0;
+    if (placeholders !== 1) {
+      ctx.addIssue({
+        code: "custom",
+        message: "A cloze stem must contain exactly one ___ placeholder",
+        path: ["stem"],
+      });
+    }
+  }
+}
 
-export type StudyFilter = z.infer<typeof studyFilterSchema>;
+const modelOutputChoiceShape = {
+  prompt: promptText,
+  stem: stemText,
+  options: z.array(studyOptionSchema).min(2).max(4),
+  correctOptionId: studyOptionIdSchema,
+  explanation: explanationText,
+};
 
-/** GET /api/study/random?category=all&level=all&excludeIds=…&limit=10 */
-export const studyRandomQuerySchema = studyFilterSchema.extend({
-  excludeIds: uuidList.default([]),
-  limit: z.coerce.number().int().min(1).max(50).default(10),
-  /** Deep link from a word card: return exactly this word (if visible). */
-  wordId: z.string().uuid().optional(),
-});
+export const clozeModelOutputSchema = z
+  .object({ kind: z.literal("cloze"), ...modelOutputChoiceShape })
+  .superRefine((value, ctx) => choiceRefinements(value, ctx));
 
-export type StudyRandomQuery = z.infer<typeof studyRandomQuerySchema>;
+export const multipleChoiceModelOutputSchema = z
+  .object({ kind: z.literal("multiple_choice"), ...modelOutputChoiceShape })
+  .superRefine((value, ctx) => choiceRefinements(value, ctx));
 
-export const translationDirectionSchema = z.enum(["en-es", "es-en"]);
-
-export type TranslationDirection = z.infer<typeof translationDirectionSchema>;
-
-/** UI language the explanation should be written in (platform es/en toggle). */
-export const explanationLanguageSchema = z.enum(["en", "es"]);
-
-export type ExplanationLanguage = z.infer<typeof explanationLanguageSchema>;
-
-/** The three sentences generated in one Mistral call per word (not persisted). */
-export const studyPackSchema = z.object({
-  translationPrompt: z.object({
-    direction: translationDirectionSchema,
-    sentence: z.string().trim().min(1).max(300),
-    referenceAnswer: z.string().trim().min(1).max(300),
-  }),
-  dictationSentence: z.string().trim().min(1).max(300),
-  speakingSentence: z.string().trim().min(1).max(300),
-});
-
-export type StudyPack = z.infer<typeof studyPackSchema>;
-
-/** Uniform grading result for Tabs 1–4 (Mistral JSON mode + Zod). */
-export const aiEvaluationSchema = z.object({
-  isCorrect: z.boolean(),
-  score: z.number().int().min(0).max(100),
-  explanation: z.string(),
-});
-
-export type AiEvaluation = z.infer<typeof aiEvaluationSchema>;
-
-/**
- * POST /api/study/:wordId/evaluate — Tabs 1–3.
- * `promptText` is the reference (term / sentence to translate / dictation
- * sentence); the server also loads the word itself as ground truth.
- */
-export const evaluateExerciseSchema = z.object({
-  mode: z.enum(["definition", "translation", "dictation"]),
-  promptText: z.string().trim().min(1).max(500),
-  userAnswer: z.string().trim().min(1).max(500),
-  direction: translationDirectionSchema.optional(),
-  /** Translation tab only: the pack's expected translation, when known. */
-  referenceAnswer: z.string().trim().min(1).max(500).optional(),
-  /** Language for the explanation text; defaults to Spanish on the server. */
-  language: explanationLanguageSchema.optional(),
-  /**
-   * CEFR level chosen in the Training level filter; when set, the AI grades
-   * at this level instead of the profile level.
-   */
-  level: levelSchema.optional(),
-  /**
-   * Generation difficulty (Beginner / Intermediate / Hard); when set, it wins
-   * over `level` for grading strictness.
-   */
-  difficulty: studyDifficultySchema.optional(),
-});
-
-export type EvaluateExerciseInput = z.infer<typeof evaluateExerciseSchema>;
-
-/** POST /api/study/:wordId/evaluate-speech response — Tab 4 + heard text. */
-export const evaluateSpeechResponseSchema = aiEvaluationSchema.extend({
-  transcript: z.string(),
-});
-
-export type EvaluateSpeechResponse = z.infer<
-  typeof evaluateSpeechResponseSchema
->;
-
-const tabScore = z.number().int().min(0).max(100);
-
-/** POST /api/study/:wordId/complete — rejected unless the mean is >= 60. */
-export const completeStudySchema = z
+export const shortAnswerModelOutputSchema = z
   .object({
-    scores: z.object({
-      definition: tabScore,
-      translation: tabScore,
-      dictation: tabScore,
-      speaking: tabScore,
-    }),
+    kind: z.literal("short_answer"),
+    prompt: promptText,
+    stem: stemText,
+    acceptedAnswers: z.array(acceptedAnswerText).min(1).max(6),
+    explanation: explanationText,
   })
-  .refine((value) => studyAverage(value.scores) >= STUDY_PASS_AVERAGE, {
-    message: "Average score must be at least 60",
-    path: ["scores"],
+  .superRefine((value, ctx) => {
+    const seen = new Set<string>();
+    value.acceptedAnswers.forEach((answer, index) => {
+      const key = answer
+        .toLowerCase()
+        .replace(/[.!?…]+$/u, "")
+        .trim();
+      if (seen.has(key)) {
+        ctx.addIssue({
+          code: "custom",
+          message: "Accepted answers must be unique",
+          path: ["acceptedAnswers", index],
+        });
+      }
+      seen.add(key);
+    });
   });
 
-export type CompleteStudyInput = z.infer<typeof completeStudySchema>;
+export const studyExerciseModelOutputSchema = z.discriminatedUnion("kind", [
+  clozeModelOutputSchema,
+  multipleChoiceModelOutputSchema,
+  shortAnswerModelOutputSchema,
+]);
 
-export const wordStatusSchema = z.enum(["new", "learning", "mastered"]);
+export type StudyExerciseModelOutput = z.infer<
+  typeof studyExerciseModelOutputSchema
+>;
 
-export type WordStatus = z.infer<typeof wordStatusSchema>;
+const studyExercisePromptObject = z
+  .object({
+    prompt: promptText,
+    stem: stemText,
+    options: z.array(studyOptionSchema).min(2).max(4).optional(),
+  })
+  .strict()
+  .superRefine((value, ctx) => {
+    if (value.options) {
+      const ids = new Set(value.options.map((option) => option.id));
+      if (ids.size !== value.options.length) {
+        ctx.addIssue({
+          code: "custom",
+          message: "Option ids must be unique",
+          path: ["options"],
+        });
+      }
+    }
+  });
 
-/**
- * POST /api/study/:wordId/status — manual status toggle from the word header
- * ("I know this word"): sets `status` directly without touching the graded
- * `masteryScore`/`checksPassed`. The training UI toggles mastered ⇄ new.
- */
-export const setStudyStatusSchema = z.object({
-  status: wordStatusSchema,
+/** Public prompt payload: never contains answer keys or explanations. */
+export const studyExercisePromptSchema = studyExercisePromptObject;
+
+export type StudyExercisePrompt = z.infer<typeof studyExercisePromptSchema>;
+
+const studyExerciseAnswerKeyObject = z.union([
+  z
+    .object({
+      correctOptionId: studyOptionIdSchema,
+      explanation: explanationText,
+    })
+    .strict(),
+  z
+    .object({
+      acceptedAnswers: z.array(acceptedAnswerText).min(1).max(6),
+      explanation: explanationText,
+    })
+    .strict()
+    .superRefine((value, ctx) => {
+      const seen = new Set<string>();
+      value.acceptedAnswers.forEach((answer, index) => {
+        const key = answer
+          .toLowerCase()
+          .replace(/[.!?…]+$/u, "")
+          .trim();
+        if (seen.has(key)) {
+          ctx.addIssue({
+            code: "custom",
+            message: "Accepted answers must be unique",
+            path: ["acceptedAnswers", index],
+          });
+        }
+        seen.add(key);
+      });
+    }),
+]);
+
+export const studyExerciseAnswerKeySchema = studyExerciseAnswerKeyObject;
+
+export type StudyExerciseAnswerKey = z.infer<
+  typeof studyExerciseAnswerKeySchema
+>;
+
+export const studyExerciseResultSchema = z
+  .object({
+    correct: z.boolean(),
+    correctAnswer: z.string().trim().min(1).max(500),
+    explanation: explanationText,
+    rating: ratingSchema.optional(),
+    /** SRS state after grading, persisted for idempotent answer replay. */
+    srs: srsStateSchema.optional(),
+  })
+  .strict();
+
+export type StudyExerciseResult = z.infer<typeof studyExerciseResultSchema>;
+
+export const studyExercisePublicSchema = z
+  .object({
+    id: z.string().uuid(),
+    itemId: z.string().uuid(),
+    type: linguisticTypeSchema,
+    format: studyExerciseFormatSchema,
+    kind: studyExerciseKindSchema,
+    prompt: promptText,
+    stem: stemText,
+    options: z.array(studyOptionSchema).min(2).max(4).optional(),
+    expiresAt: z.iso.datetime({ offset: true }),
+  })
+  .strict()
+  .superRefine((value, ctx) => {
+    if (value.kind === "short_answer") {
+      if (value.options) {
+        ctx.addIssue({
+          code: "custom",
+          message: "Short-answer exercises must not have options",
+          path: ["options"],
+        });
+      }
+      return;
+    }
+    if (!value.options) {
+      ctx.addIssue({
+        code: "custom",
+        message: "Choice exercises require options",
+        path: ["options"],
+      });
+      return;
+    }
+    const ids = new Set(value.options.map((option) => option.id));
+    if (ids.size !== value.options.length) {
+      ctx.addIssue({
+        code: "custom",
+        message: "Option ids must be unique",
+        path: ["options"],
+      });
+    }
+    if (value.kind === "cloze") {
+      const placeholders = value.stem.match(/___/g)?.length ?? 0;
+      if (placeholders !== 1) {
+        ctx.addIssue({
+          code: "custom",
+          message: "A cloze stem must contain exactly one ___ placeholder",
+          path: ["stem"],
+        });
+      }
+    }
+  });
+
+export type StudyExercisePublic = z.infer<typeof studyExercisePublicSchema>;
+
+export const studyAnswerRequestSchema = z
+  .object({
+    answer: z.string().trim().min(1).max(300),
+  })
+  .strict();
+
+export type StudyAnswerRequest = z.infer<typeof studyAnswerRequestSchema>;
+
+export const studyAnswerResponseSchema = z.object({
+  correct: z.boolean(),
+  correctAnswer: z.string(),
+  explanation: z.string(),
+  rating: ratingSchema,
+  srs: srsStateSchema,
+  reviewedToday: z.number().int().min(0),
+  dailyLimit: z.number().int().min(5).max(20),
+  dueCount: z.number().int().min(0),
 });
 
-export type SetStudyStatusInput = z.infer<typeof setStudyStatusSchema>;
+export type StudyAnswerResponse = z.infer<typeof studyAnswerResponseSchema>;
+
+export const studyQueueItemSchema = learningItemSchema;
+export type StudyQueueItem = z.infer<typeof studyQueueItemSchema>;
+
+export const studyQueueReasonSchema = z
+  .enum(["NO_DUE", "DAILY_LIMIT_REACHED"])
+  .nullable();
+
+export type StudyQueueReason = z.infer<typeof studyQueueReasonSchema>;
+
+export const studyQueueResponseSchema = z.object({
+  items: z.array(studyQueueItemSchema),
+  dueCount: z.number().int().min(0),
+  reviewedToday: z.number().int().min(0),
+  dailyLimit: z.number().int().min(5).max(20),
+  remainingToday: z.number().int().min(0),
+  reason: studyQueueReasonSchema,
+});
+
+export type StudyQueueResponse = z.infer<typeof studyQueueResponseSchema>;
+
+/**
+ * Item type → exercise format/kind mapping used when the study service builds
+ * an exercise for a due item.
+ */
+export const STUDY_TYPE_FORMAT_MAP: Record<
+  LinguisticType,
+  { format: StudyExerciseFormat; kinds: StudyExerciseKind[] }
+> = {
+  VOCAB: {
+    format: "contextual_recall",
+    kinds: ["multiple_choice", "short_answer"],
+  },
+  PHRASAL_VERB: { format: "phrasal_verb_replace", kinds: ["short_answer"] },
+  IDIOM: { format: "idiom_figurative_vs_literal", kinds: ["multiple_choice"] },
+  COLLOCATION: { format: "collocation_cloze", kinds: ["cloze"] },
+  SLANG: {
+    format: "contextual_recall",
+    kinds: ["multiple_choice", "short_answer"],
+  },
+  REDUCTION: {
+    format: "reduction_register_choice",
+    kinds: ["multiple_choice"],
+  },
+  CONTRACTION: {
+    format: "contextual_recall",
+    kinds: ["multiple_choice", "short_answer"],
+  },
+  FALSE_FRIEND: { format: "false_friend_trap", kinds: ["multiple_choice"] },
+  TAG_QUESTION: {
+    format: "contextual_recall",
+    kinds: ["multiple_choice", "short_answer"],
+  },
+  COMPOUND_OR_BLEND: {
+    format: "contextual_recall",
+    kinds: ["multiple_choice", "short_answer"],
+  },
+};
+
+/**
+ * Model-output schema constrained to the exercise kind(s) allowed for the
+ * requested item type, plus format-specific prompt rules. The requested type
+ * comes from the item, not from the model, so validation runs here and feeds
+ * the JSON repair loop when the model ignores the contract.
+ */
+export function studyExerciseModelOutputSchemaFor(type: LinguisticType) {
+  const { format, kinds } = STUDY_TYPE_FORMAT_MAP[type];
+  return studyExerciseModelOutputSchema.superRefine((value, ctx) => {
+    if (!kinds.includes(value.kind)) {
+      ctx.addIssue({
+        code: "custom",
+        message: `Exercise kind ${value.kind} is not allowed for ${type}; use ${kinds.join(" or ")}`,
+        path: ["kind"],
+      });
+    }
+    if (format === "false_friend_trap") {
+      if (!value.stem.includes("{{term}}")) {
+        ctx.addIssue({
+          code: "custom",
+          message: "false_friend_trap stem must contain {{term}}",
+          path: ["stem"],
+        });
+      }
+    }
+  });
+}

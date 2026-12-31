@@ -1,4 +1,5 @@
-import { ArrowRightLeft, Languages, X } from "lucide-react";
+import type { AnalyzerRequest } from "@english-learning/shared";
+import { ArrowRightLeft, Languages, Loader2, X } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AiErrorNotice } from "@/components/shared/AiErrorNotice";
@@ -11,17 +12,10 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { useCategories } from "@/features/categories/hooks/useCategories";
-import {
-  AddTranslatedWordDialog,
-  type TranslatedWordDraft,
-} from "@/features/translate/components/AddTranslatedWordDialog";
-import {
-  type LastTranslation,
-  TranslateResultCard,
-} from "@/features/translate/components/TranslateResultCard";
-import { useTranslate } from "@/features/translate/hooks/useTranslate";
-import { useSpeechAudio } from "@/hooks/useSpeechAudio";
+import { expressionKey } from "@/features/analyzer/analyzer.helpers";
+import { AnalyzerResultCard } from "@/features/analyzer/components/AnalyzerResultCard";
+import { ExpressionCard } from "@/features/analyzer/components/ExpressionCard";
+import { useAnalyze } from "@/features/analyzer/hooks/useAnalyze";
 import type { ApiError } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
@@ -33,40 +27,28 @@ const TARGET_OPTIONS: Lang[] = ["en", "es"];
 
 export default function TranslatePage() {
   const { t } = useTranslation();
-  const { play: playSpeech } = useSpeechAudio();
   const [source, setSource] = useState<SourceChoice>("auto");
   const [target, setTarget] = useState<Lang>("es");
   const [text, setText] = useState("");
-  const [result, setResult] = useState<LastTranslation | null>(null);
-  const [copied, setCopied] = useState(false);
-  const [speaking, setSpeaking] = useState<string | null>(null);
-  const [audioError, setAudioError] = useState<string | null>(null);
-  const [draft, setDraft] = useState<TranslatedWordDraft | null>(null);
-  const [saved, setSaved] = useState(false);
+  const [lastRequest, setLastRequest] = useState<AnalyzerRequest | null>(null);
+  const [analysisNonce, setAnalysisNonce] = useState(0);
 
-  const translateMutation = useTranslate();
-  const { data: categories = [] } = useCategories();
+  const analyzeMutation = useAnalyze();
 
-  const canTranslate = text.trim().length > 0 && !translateMutation.isPending;
+  const canAnalyze = text.trim().length > 0 && !analyzeMutation.isPending;
 
-  const runTranslate = () =>
-    translateMutation.mutate(
-      { text: text.trim(), source, target },
-      {
-        onSuccess: (res) => {
-          setResult({
-            inputText: text.trim(),
-            detectedSource: res.detectedSource,
-            translations: res.translations,
-            phonetic: res.phonetic,
-            category: res.category,
-            partOfSpeech: res.partOfSpeech,
-          });
-          setCopied(false);
-          setSaved(false);
-        },
-      },
-    );
+  const runAnalyze = (request?: AnalyzerRequest) => {
+    const next = request ?? {
+      text: text.trim(),
+      source,
+      target,
+    };
+    if (!next.text.trim() || analyzeMutation.isPending) return;
+    setLastRequest(next);
+    analyzeMutation.mutate(next, {
+      onSuccess: () => setAnalysisNonce((value) => value + 1),
+    });
+  };
 
   const changeTarget = (next: Lang) => {
     setTarget(next);
@@ -77,73 +59,24 @@ export default function TranslatePage() {
     const nextTarget = target === "es" ? "en" : "es";
     setTarget(nextTarget);
     setSource(target);
-    // Google Translate style: the previous translation becomes the new input.
-    if (result) {
-      setText(result.translations[0]);
-      setResult(null);
-    }
   };
 
-  const copyResult = async () => {
-    if (!result) return;
-    try {
-      await navigator.clipboard.writeText(result.translations[0]);
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 2000);
-    } catch {
-      // Clipboard unavailable; leave the text selectable.
-    }
-  };
-
-  const playAudio = async (value: string, key: string) => {
-    if (speaking) return;
-    setSpeaking(key);
-    setAudioError(null);
-    try {
-      await playSpeech(value, { onDone: () => setSpeaking(null) });
-    } catch (err) {
-      setSpeaking(null);
-      setAudioError((err as ApiError).message ?? t("words.audioError"));
-    }
-  };
-
-  const englishSide = result
-    ? result.detectedSource === "en"
-      ? result.inputText
-      : result.translations[0]
-    : null;
-  const spanishSide = result
-    ? result.detectedSource === "es"
-      ? result.inputText
-      : result.translations[0]
-    : null;
-  const canAdd =
-    !!result &&
-    !!englishSide &&
-    englishSide.length <= 80 &&
-    !!spanishSide &&
-    spanishSide.length <= 200;
-
-  const openAdd = () => {
-    if (!result || !englishSide || !spanishSide) return;
-    setDraft({
-      term: englishSide,
-      translation: spanishSide,
-      phonetic: result.phonetic,
-      categoryName: result.category,
-    });
-  };
-
-  const hasError = translateMutation.isError;
+  const result = analyzeMutation.isPending ? null : analyzeMutation.data;
+  const error = analyzeMutation.error as ApiError | null;
+  const isStandardAiError =
+    !error?.code ||
+    error.code === "AI_FAILED" ||
+    error.code === "AI_NOT_CONFIGURED" ||
+    error.code === "AI_UNKNOWN";
 
   return (
     <div className="space-y-4 pb-24 md:pb-0">
       <div className="space-y-1">
         <h2 className="text-3xl font-bold tracking-tight">
-          {t("translate.title")}
+          {t("analyzer.title")}
         </h2>
         <p className="hidden text-base text-muted-foreground md:block">
-          {t("translate.subtitle")}
+          {t("analyzer.subtitle")}
         </p>
       </div>
 
@@ -154,7 +87,7 @@ export default function TranslatePage() {
           onValueChange={(value) => setSource(value as SourceChoice)}
         >
           <SelectTrigger
-            aria-label={t("translate.sourceAria")}
+            aria-label={t("analyzer.sourceAria")}
             className="h-10 min-w-0 flex-[1.35] rounded-full border-0 bg-transparent px-3 py-2 text-sm font-medium shadow-none focus-visible:ring-2"
           >
             <SelectValue />
@@ -162,7 +95,7 @@ export default function TranslatePage() {
           <SelectContent>
             {SOURCE_OPTIONS.map((option) => (
               <SelectItem key={option} value={option}>
-                {t(`translate.lang.${option}`)}
+                {t(`analyzer.lang.${option}`)}
               </SelectItem>
             ))}
           </SelectContent>
@@ -173,7 +106,7 @@ export default function TranslatePage() {
           size="icon"
           className="size-10 shrink-0 rounded-full"
           onClick={swap}
-          aria-label={t("translate.swap")}
+          aria-label={t("analyzer.swap")}
         >
           <ArrowRightLeft className="size-5" />
         </Button>
@@ -182,7 +115,7 @@ export default function TranslatePage() {
           onValueChange={(value) => changeTarget(value as Lang)}
         >
           <SelectTrigger
-            aria-label={t("translate.targetAria")}
+            aria-label={t("analyzer.targetAria")}
             className="h-10 min-w-0 flex-1 rounded-full border-0 bg-transparent px-3 py-2 text-sm font-medium shadow-none focus-visible:ring-2"
           >
             <SelectValue />
@@ -190,7 +123,7 @@ export default function TranslatePage() {
           <SelectContent>
             {TARGET_OPTIONS.map((option) => (
               <SelectItem key={option} value={option}>
-                {t(`translate.lang.${option}`)}
+                {t(`analyzer.lang.${option}`)}
               </SelectItem>
             ))}
           </SelectContent>
@@ -199,7 +132,7 @@ export default function TranslatePage() {
 
       <div className="hidden items-center gap-1 rounded-full border bg-card p-1 sm:flex">
         <fieldset className="m-0 flex min-w-0 flex-1 items-center gap-1 border-0 p-0">
-          <legend className="sr-only">{t("translate.sourceAria")}</legend>
+          <legend className="sr-only">{t("analyzer.sourceAria")}</legend>
           {SOURCE_OPTIONS.map((option) => (
             <button
               key={option}
@@ -213,7 +146,7 @@ export default function TranslatePage() {
                   : "text-muted-foreground hover:bg-muted",
               )}
             >
-              {t(`translate.lang.${option}`)}
+              {t(`analyzer.lang.${option}`)}
             </button>
           ))}
         </fieldset>
@@ -223,12 +156,12 @@ export default function TranslatePage() {
           size="icon"
           className="size-10 shrink-0 rounded-full"
           onClick={swap}
-          aria-label={t("translate.swap")}
+          aria-label={t("analyzer.swap")}
         >
           <ArrowRightLeft className="size-5" />
         </Button>
         <fieldset className="m-0 flex min-w-0 flex-1 items-center gap-1 border-0 p-0">
-          <legend className="sr-only">{t("translate.targetAria")}</legend>
+          <legend className="sr-only">{t("analyzer.targetAria")}</legend>
           {TARGET_OPTIONS.map((option) => (
             <button
               key={option}
@@ -242,7 +175,7 @@ export default function TranslatePage() {
                   : "text-muted-foreground hover:bg-muted",
               )}
             >
-              {t(`translate.lang.${option}`)}
+              {t(`analyzer.lang.${option}`)}
             </button>
           ))}
         </fieldset>
@@ -253,17 +186,15 @@ export default function TranslatePage() {
         <Textarea
           autoFocus
           value={text}
-          onChange={(e) => setText(e.target.value)}
-          onKeyDown={(e) => {
-            // Ctrl/Cmd + Enter translates without leaving the textarea
-            // (plain Enter still inserts a new line).
-            if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
-              e.preventDefault();
-              if (canTranslate) runTranslate();
+          onChange={(event) => setText(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
+              event.preventDefault();
+              if (canAnalyze) runAnalyze();
             }
           }}
-          placeholder={t("translate.inputPlaceholder")}
-          aria-label={t("translate.inputAria")}
+          placeholder={t("analyzer.inputPlaceholder")}
+          aria-label={t("analyzer.inputAria")}
           className="min-h-40 resize-none border-0 bg-transparent p-4 text-lg shadow-none focus-visible:ring-0"
           maxLength={5000}
         />
@@ -273,10 +204,11 @@ export default function TranslatePage() {
             variant="ghost"
             size="icon"
             className="absolute top-2 right-2 size-9 rounded-full"
-            aria-label={t("translate.clear")}
+            aria-label={t("analyzer.clear")}
             onClick={() => {
               setText("");
-              setResult(null);
+              setLastRequest(null);
+              analyzeMutation.reset();
             }}
           >
             <X className="size-5" />
@@ -286,54 +218,84 @@ export default function TranslatePage() {
           <span className="flex items-baseline gap-3 text-sm text-muted-foreground">
             <span className="tabular-nums">{text.length} / 5000</span>
             <span className="hidden md:inline">
-              {t("translate.keyboardHint")}
+              {t("analyzer.keyboardHint")}
             </span>
           </span>
           <Button
             type="button"
             className="h-11 px-5 text-base"
-            disabled={!canTranslate}
-            onClick={runTranslate}
+            disabled={!canAnalyze}
+            onClick={() => runAnalyze()}
           >
-            <Languages className="size-5" />
-            {translateMutation.isPending
-              ? t("translate.translating")
-              : t("translate.translateButton")}
+            {analyzeMutation.isPending ? (
+              <Loader2 className="size-5 animate-spin" />
+            ) : (
+              <Languages className="size-5" />
+            )}
+            {analyzeMutation.isPending
+              ? t("analyzer.analyzing")
+              : t("analyzer.analyzeButton")}
           </Button>
         </div>
       </div>
 
-      {hasError && (
-        <AiErrorNotice
-          error={translateMutation.error as ApiError}
-          onRetry={canTranslate ? runTranslate : undefined}
-        />
+      {error &&
+        (isStandardAiError ? (
+          <AiErrorNotice
+            error={error}
+            onRetry={lastRequest ? () => runAnalyze(lastRequest) : undefined}
+          />
+        ) : (
+          <div
+            className="rounded-lg border border-destructive/40 bg-destructive/10 p-4 text-base"
+            role="status"
+          >
+            <p className="font-medium">{t("analyzer.errorTitle")}</p>
+            <p className="mt-1 text-muted-foreground">{error.message}</p>
+            {lastRequest && (
+              <Button
+                variant="outline"
+                className="mt-3 h-11 px-4 text-base"
+                onClick={() => runAnalyze(lastRequest)}
+              >
+                {t("common.tryAgain")}
+              </Button>
+            )}
+          </div>
+        ))}
+
+      {analyzeMutation.isPending && (
+        <p className="text-base text-muted-foreground">
+          {t("analyzer.analyzingHint")}
+        </p>
       )}
 
-      {/* Result */}
       {result && (
-        <TranslateResultCard
-          result={result}
-          speaking={speaking}
-          onPlayAudio={() => void playAudio(result.translations[0], "result")}
-          copied={copied}
-          onCopy={() => void copyResult()}
-          saved={saved}
-          canAdd={canAdd}
-          onAdd={openAdd}
-        />
+        <div className="space-y-4">
+          <AnalyzerResultCard result={result} />
+
+          <div className="space-y-2">
+            <h3 className="text-lg font-semibold tracking-tight">
+              {t("analyzer.expressionsTitle")}
+            </h3>
+            {result.expressions.length === 0 ? (
+              <p className="text-base text-muted-foreground">
+                {t("analyzer.noExpressions")}
+              </p>
+            ) : (
+              <div className="space-y-3">
+                {result.expressions.map((expression) => (
+                  <ExpressionCard
+                    key={`${analysisNonce}:${expressionKey(expression)}`}
+                    expression={expression}
+                    phonetic={result.phonetic}
+                  />
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
       )}
-
-      {audioError && <p className="text-sm text-destructive">{audioError}</p>}
-
-      <AddTranslatedWordDialog
-        draft={draft}
-        categories={categories}
-        onClose={(didSave) => {
-          if (didSave) setSaved(true);
-          setDraft(null);
-        }}
-      />
     </div>
   );
 }

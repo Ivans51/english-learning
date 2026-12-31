@@ -1,0 +1,141 @@
+import type {
+  DiscoveryResponse,
+  DiscoveryResponseCard,
+} from "@english-learning/shared";
+import type { QueryClient } from "@tanstack/react-query";
+import { describe, expect, it, vi } from "vitest";
+import {
+  invalidateLearningData,
+  studyQueueQueryKey,
+  vaultQueryKey,
+} from "@/features/vault/hooks/useVault";
+import {
+  buildDiscoverySaveInput,
+  DISCOVERY_TYPES,
+  discoveryTermKey,
+  initialDiscoveryStatuses,
+  summarizeDiscovery,
+  triageDiscoveryCard,
+} from "./discovery.helpers";
+
+const card: DiscoveryResponseCard = {
+  id: "00000000-0000-4000-8000-000000000001",
+  type: "PHRASAL_VERB",
+  term: "Give   UP",
+  translation: "rendirse",
+  context: {
+    sentence: "They had to give up on the launch.",
+    translation: "Tuvieron que rendirse en el lanzamiento.",
+    targetSurface: "give up",
+  },
+  metadata: {
+    baseVerb: "give",
+    pronunciation: "/ɡɪv ʌp/",
+    notes: "Separable when the object is a pronoun.",
+  },
+  hint: "Stop trying.",
+};
+
+function makeDeck(): DiscoveryResponse["cards"] {
+  return Array.from({ length: 5 }, (_, index) => ({
+    ...card,
+    id: `00000000-0000-4000-8000-00000000000${index}`,
+    term: `term ${index}`,
+  }));
+}
+
+describe("discoveryTermKey", () => {
+  it("normalizes case, whitespace and apostrophes with the type", () => {
+    expect(discoveryTermKey(card)).toBe("give up::PHRASAL_VERB");
+    expect(discoveryTermKey({ term: "Don’t", type: "CONTRACTION" })).toBe(
+      "don't::CONTRACTION",
+    );
+  });
+
+  it("exposes all ten linguistic types", () => {
+    expect(DISCOVERY_TYPES).toHaveLength(10);
+    expect(new Set(DISCOVERY_TYPES).size).toBe(10);
+  });
+});
+
+describe("triage helpers", () => {
+  it("starts every card pending and counts saved/known/skipped", () => {
+    const deck = makeDeck();
+    let statuses = initialDiscoveryStatuses(deck);
+    expect(summarizeDiscovery(deck, statuses)).toEqual({
+      saved: 0,
+      known: 0,
+      skipped: 0,
+      triaged: 0,
+      total: 5,
+      isComplete: false,
+    });
+
+    const [first, second, third, fourth, fifth] = deck;
+    if (!first || !second || !third || !fourth || !fifth) {
+      throw new Error("expected five cards");
+    }
+    statuses = triageDiscoveryCard(statuses, first.id, "saved");
+    statuses = triageDiscoveryCard(statuses, second.id, "known");
+    statuses = triageDiscoveryCard(statuses, third.id, "skipped");
+    statuses = triageDiscoveryCard(statuses, fourth.id, "known");
+    statuses = triageDiscoveryCard(statuses, fifth.id, "saved");
+
+    expect(summarizeDiscovery(deck, statuses)).toEqual({
+      saved: 2,
+      known: 2,
+      skipped: 1,
+      triaged: 5,
+      total: 5,
+      isComplete: true,
+    });
+  });
+
+  it("does not overwrite a terminal triage state", () => {
+    const statuses = { "card-1": "saved" as const };
+    expect(triageDiscoveryCard(statuses, "card-1", "skipped")).toBe(statuses);
+    expect(triageDiscoveryCard(statuses, "card-1", "known")).toBe(statuses);
+  });
+});
+
+describe("buildDiscoverySaveInput", () => {
+  it("maps a discovery card to the Vault save payload with source discovery", () => {
+    expect(buildDiscoverySaveInput(card)).toEqual({
+      term: "Give   UP",
+      translation: "rendirse",
+      type: "PHRASAL_VERB",
+      phonetic: "/ɡɪv ʌp/",
+      metadata: card.metadata,
+      source: "discovery",
+      context: card.context,
+    });
+  });
+
+  it("stores a null phonetic when metadata has no pronunciation and omits hint", () => {
+    const withoutPronunciation = {
+      ...card,
+      metadata: { baseVerb: "give" },
+    };
+    const input = buildDiscoverySaveInput(withoutPronunciation);
+    expect(input.phonetic).toBeNull();
+    expect(input).not.toHaveProperty("hint");
+  });
+});
+
+describe("discovery save invalidation", () => {
+  it("invalidates Vault and the user-scoped study queue", () => {
+    const invalidateQueries = vi.fn();
+    invalidateLearningData(
+      { invalidateQueries } as unknown as QueryClient,
+      "user-1",
+    );
+    expect(vaultQueryKey("user-1")).toEqual(["vault", "user-1"]);
+    expect(studyQueueQueryKey("user-1")).toEqual(["study", "queue", "user-1"]);
+    expect(invalidateQueries).toHaveBeenCalledWith({
+      queryKey: ["vault", "user-1"],
+    });
+    expect(invalidateQueries).toHaveBeenCalledWith({
+      queryKey: ["study", "queue", "user-1"],
+    });
+  });
+});

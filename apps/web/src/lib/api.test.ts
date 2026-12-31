@@ -55,12 +55,14 @@ describe("apiJson", () => {
         ),
     );
 
-    await expect(apiJson("/api/words", null, schema)).rejects.toMatchObject({
+    await expect(
+      apiJson("/api/study/queue", null, schema),
+    ).rejects.toMatchObject({
       status: 200,
       code: "INVALID_RESPONSE",
-      message: expect.stringContaining("/api/words"),
+      message: expect.stringContaining("/api/study/queue"),
     });
-    await expect(apiJson("/api/words", null, schema)).rejects.toThrow(
+    await expect(apiJson("/api/study/queue", null, schema)).rejects.toThrow(
       /count:.*number/i,
     );
   });
@@ -71,7 +73,9 @@ describe("apiJson", () => {
       vi.fn().mockResolvedValue(new Response("not json", { status: 200 })),
     );
 
-    await expect(apiJson("/api/words", null, schema)).rejects.toMatchObject({
+    await expect(
+      apiJson("/api/study/queue", null, schema),
+    ).rejects.toMatchObject({
       code: "INVALID_RESPONSE",
       message: expect.stringContaining("not valid JSON"),
     });
@@ -91,7 +95,9 @@ describe("apiJson", () => {
         ),
     );
 
-    await expect(apiJson("/api/words", null, schema)).rejects.toMatchObject({
+    await expect(
+      apiJson("/api/study/queue", null, schema),
+    ).rejects.toMatchObject({
       status: 409,
       code: "WORD_EXISTS",
       message: "You already have this word",

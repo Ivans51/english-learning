@@ -7,7 +7,7 @@ import {
   getActiveProviderConfig,
 } from "../providers/providers.service";
 
-export type AiAction = "word" | "topic" | "chat" | "practice" | "translate";
+export type AiAction = "analyze" | "discover" | "study_exercise" | "tts";
 
 /**
  * Counts a *successful* generation. Failures are logged, never thrown: a

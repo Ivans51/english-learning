@@ -15,7 +15,7 @@ export function jsonValidator<T extends z.ZodType>(schema: T) {
   });
 }
 
-/** Same contract for query strings (`GET /api/words?category=…&q=…`). */
+/** Same contract for query strings (`GET /api/learning-items?q=…&type=…`). */
 export function queryValidator<T extends z.ZodType>(schema: T) {
   return zValidator("query", schema, (result, c) => {
     if (result.success) return;
