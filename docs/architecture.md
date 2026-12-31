@@ -204,10 +204,6 @@ a Clerk session (`requireAuth` + `withUser`).
 | DELETE | `/api/words/:id`                     | General     | Delete an owned personal word                                                           |
 | POST   | `/api/words/complete`                | AI (10/min) | AI-complete word (translation, phonetic, category)                                      |
 | POST   | `/api/words/:id/explain`             | AI (10/min) | Cache-first per-user AI explanation                                                     |
-| POST   | `/api/words/:id/check`               | General     | Legacy Phase A: record local check result                                               |
-| POST   | `/api/words/:id/progress`            | General     | Legacy Phase A: replace check set                                                       |
-| POST   | `/api/words/:id/practice-sentence`   | AI (10/min) | Legacy Phase B: random sentence with word                                               |
-| POST   | `/api/words/:id/practice-chat`       | AI (10/min) | Legacy Phase B: validate a sentence / answer a doubt                                    |
 | GET    | `/api/topics`                        | General     | Topic titles + per-user visible content, no generation                                  |
 | POST   | `/api/topics/generate`               | AI (10/min) | Create a personal topic draft (title from user)                                         |
 | GET    | `/api/topics/:slug`                  | AI (10/min) | Topic + cached explanation (generates on first miss)                                    |
@@ -220,9 +216,6 @@ a Clerk session (`requireAuth` + `withUser`).
 | POST   | `/api/study/:wordId/status`          | General     | Manual mastered/new toggle                                                              |
 | POST   | `/api/study/:wordId/complete`        | General     | Complete session (average >= 60 enforced server-side)                                   |
 | POST   | `/api/practice/tts`                  | AI (10/min) | Text → audio (Cloudflare Deepgram Aura 2)                                               |
-| POST   | `/api/practice/check-writing`        | General     | Legacy Phase A: local sentence comparison (no AI)                                       |
-| POST   | `/api/practice/check-meaning`        | AI (10/min) | Legacy Phase A: AI-graded meaning answer                                                |
-| POST   | `/api/practice/check-speech`         | AI (10/min) | Legacy Phase A: Whisper transcript + local comparison                                   |
 | POST   | `/api/chat`                          | AI (10/min) | Tutor chat; one JSON model turn serialized as SSE (`delta`/`correction`/`done`/`error`) |
 | POST   | `/api/chat/random-topic`             | AI (10/min) | AI-picked conversation starter                                                          |
 | POST   | `/api/media`                         | General     | Storage stub: validate file and return constructed `{ key, url }`                       |
@@ -232,12 +225,8 @@ a Clerk session (`requireAuth` + `withUser`).
 | POST   | `/api/providers/:id/activate`        | General     | Set active provider                                                                     |
 | DELETE | `/api/providers/:id`                 | General     | Remove provider                                                                         |
 
-Legacy Phase A/B endpoints (`POST /api/words/:id/check`,
-`POST /api/words/:id/progress`, `POST /api/words/:id/practice-sentence`,
-`POST /api/words/:id/practice-chat`, `POST /api/practice/check-writing`,
-`POST /api/practice/check-meaning`, `POST /api/practice/check-speech`) remain
-mounted with their current service implementations. They have no consumers in
-the live web UI; removal/compatibility is pending an owner decision.
+The legacy Phase A/B endpoints were removed; `/api/practice/tts` is the only
+remaining route under `/api/practice`.
 
 ### 4.3 Error Contract
 
@@ -303,9 +292,6 @@ the live web UI; removal/compatibility is pending an owner decision.
 | Topic Draft       | `POST /topics/generate`               | ❌ (creates topic row)                                                                          | Mistral / User | ✅            |
 | Topic Explanation | `GET /topics/:slug`                   | Shared `topics.shared_explanation` or `personal_topic_explanations`                             | Mistral / User | ✅            |
 | Word Completion   | `POST /words/complete`                | ❌ (dialog helper)                                                                              | Mistral / User | ✅            |
-| Practice Chat     | `POST /words/:id/practice-chat`       | ❌ (legacy, ephemeral)                                                                          | Mistral / User | ✅            |
-| Practice Sentence | `POST /words/:id/practice-sentence`   | ❌ (legacy, fresh each time)                                                                    | Mistral / User | ✅            |
-| Meaning Check     | `POST /practice/check-meaning`        | ❌ (legacy)                                                                                     | Mistral / User | ✅            |
 | Study Pack        | `POST /study/:wordId/pack`            | In-memory per-process `packCache` (tagged by provider revision)                                 | Mistral / User | ✅            |
 | Study Evaluation  | `POST /study/:wordId/evaluate`        | ❌                                                                                              | Mistral / User | ✅            |
 | Speech Evaluation | `POST /study/:wordId/evaluate-speech` | ❌ (Whisper transcript + AI grade)                                                              | Mistral / User | ✅            |
@@ -757,7 +743,6 @@ pnpm --filter @english-learning/web build
 | Area                     | Current State                                                                                                                                 | Planned                                         |
 | ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
 | **Neon Object Storage**  | Stub (URL construction only)                                                                                                                  | Real S3-compatible upload/delete (M-3)          |
-| **Legacy Phase A/B API** | Endpoints still mounted, no live web UI consumers                                                                                             | Removal/compatibility decision (M-2)            |
 | **Tests**                | Vitest suites in `shared`/`api`; API clean-env auth tests need Clerk config; DB suites skip without `DATABASE_URL`; CI does not run tests yet | Stabilize env isolation and wire CI tests (R-9) |
 | **Spaced Repetition**    | Basic mastery score (0-100)                                                                                                                   | SM-2 or FSRS scheduler                          |
 | **Offline Support**      | None                                                                                                                                          | Service worker + IndexedDB                      |
@@ -778,12 +763,11 @@ pnpm --filter @english-learning/web build
 | `apps/api/src/lib/mistral.ts`                           | Dual-backend AI adapter (Mistral + OpenAI-compat)     |
 | `apps/api/src/lib/encryption.ts`                        | AES-256-GCM for provider keys                         |
 | `apps/api/src/lib/storage.ts`                           | Neon Object Storage adapter                           |
-| `apps/api/src/modules/words/words.service.ts`           | Word CRUD, explanations, progress, practice           |
+| `apps/api/src/modules/words/words.service.ts`           | Word CRUD, server-side filtering, explanations        |
 | `apps/api/src/modules/ai/ai.service.ts`                 | All AI generations                                    |
 | `apps/api/src/modules/ai/ai.usage.ts`                   | Shared generation+usage-logging wrappers              |
 | `apps/api/src/modules/ai/ai.prompts.ts`                 | System prompts (Spanish teacher personas)             |
 | `apps/api/src/modules/ai/ai.schemas.ts`                 | Zod schemas for AI JSON responses                     |
-| `apps/api/src/modules/practice/practice.service.ts`     | Local sentence comparison (legacy Phase A checks)     |
 | `apps/web/src/hooks/useSpeechAudio.ts`                  | Shared TTS audio playback hook                        |
 | `apps/web/src/features/study/hooks/useStudyRecorder.ts` | MediaRecorder microphone capture hook                 |
 | `apps/web/src/App.tsx`                                  | Routing + auth guard                                  |
@@ -807,8 +791,6 @@ pnpm --filter @english-learning/web build
 | **Mistral**        | Default AI model provider (`mistral-small-latest`)             |
 | **Neon**           | Serverless PostgreSQL + Object Storage                         |
 | **PER-XX**         | Product Engineering Request (design doc)                       |
-| **Phase A**        | Four free local checks (listening, meaning, writing, speaking) |
-| **Phase B**        | AI-powered practice chat with Mistral validation               |
 | **SSE**            | Server-Sent Events (streaming chat)                            |
 | **TanStack Query** | Server state management (caching, mutations)                   |
 | **Turborepo**      | Monorepo build orchestration                                   |

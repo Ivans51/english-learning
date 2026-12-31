@@ -92,9 +92,9 @@ app boots with zero config.
 Users can bring their own OpenAI-compatible model. On the **Profile** (settings)
 page, the **AI providers** panel lets a user add one or more providers — name,
 base URL, API key and model — and pick which one is **active**. The active
-provider is used for every AI generation (word/topic explanations, practice
-chat); with none configured, the server falls back to its
-own `MISTRAL_API_KEY`.
+provider is used for every AI generation (word/topic explanations, word
+completion, translation, study exercises and tutor chat); with none configured,
+the server falls back to its own `MISTRAL_API_KEY`.
 
 - Keys are stored server-side in Neon, **encrypted at rest** with AES-256-GCM
   (`AI_PROVIDER_ENCRYPTION_KEY`), and **never** returned to the client (the API
@@ -157,10 +157,6 @@ All paths are relative to `/api`. Everything except `/health` requires a Clerk J
 | DELETE | `/words/:id`                     | –                                       | Delete an owned personal word                                                                                                            |
 | POST   | `/words/complete`                | `completeWordRequestSchema`             | AI-complete translation/phonetic for a new word (rate-limited)                                                                           |
 | POST   | `/words/:id/explain`             | –                                       | AI explanation, cache-first per user (Neon before model)                                                                                 |
-| POST   | `/words/:id/check`               | `progressCheckSchema`                   | Legacy Phase A: record a local challenge result                                                                                          |
-| POST   | `/words/:id/progress`            | `progressSetSchema`                     | Legacy Phase A: replace persisted check set                                                                                              |
-| POST   | `/words/:id/practice-sentence`   | –                                       | Legacy Phase B: random example sentence (AI)                                                                                             |
-| POST   | `/words/:id/practice-chat`       | `practiceChatRequestSchema`             | Legacy Phase B: validate a student sentence (AI)                                                                                         |
 | GET    | `/topics`                        | –                                       | Topic titles only — no explanation generated                                                                                             |
 | POST   | `/topics/generate`               | `generateTopicSchema`                   | Create a personal topic draft with AI (explanation generated lazily)                                                                     |
 | GET    | `/topics/:slug`                  | –                                       | Topic + explanation, generated and cached per user on first call                                                                         |
@@ -173,9 +169,6 @@ All paths are relative to `/api`. Everything except `/health` requires a Clerk J
 | POST   | `/study/:wordId/status`          | `setStudyStatusSchema`                  | Manual mastered ⇄ new toggle                                                                                                             |
 | POST   | `/study/:wordId/complete`        | `completeStudySchema`                   | Complete a study session (average >= 60 enforced server-side)                                                                            |
 | POST   | `/practice/tts`                  | `ttsRequestSchema`                      | Text → audio bytes (Cloudflare Deepgram Aura 2)                                                                                          |
-| POST   | `/practice/check-writing`        | `checkWritingRequestSchema`             | Legacy Phase A: local sentence comparison (no AI)                                                                                        |
-| POST   | `/practice/check-meaning`        | `checkMeaningRequestSchema`             | Legacy Phase A: AI-graded meaning answer                                                                                                 |
-| POST   | `/practice/check-speech`         | multipart: `audio` + `expectedText`     | Legacy Phase A: Whisper transcript + local comparison                                                                                    |
 | POST   | `/chat`                          | `chatRequestSchema`                     | Free-form tutor chat (SSE events: `delta`/`correction`/`done`/`error`)                                                                   |
 | POST   | `/chat/random-topic`             | `randomTopicRequestSchema`              | AI-picked conversation starter                                                                                                           |
 | POST   | `/media`                         | multipart: `file` (+ optional `key`)    | Storage stub: validate and return `{ key, url }` (no bytes uploaded)                                                                     |
@@ -187,8 +180,8 @@ All paths are relative to `/api`. Everything except `/health` requires a Clerk J
 
 Errors always come back as `{ error, code }`. AI failures are `AI_NOT_CONFIGURED` (503, no key) or `AI_FAILED` (502); a failed generation is never cached.
 
-Legacy Phase A/B word and practice endpoints remain mounted and keep their
-existing behavior; no removal/compatibility decision has been made.
+The only route under `/practice` is `/practice/tts`; the legacy Phase A/B
+word and practice endpoints were removed.
 
 Only media URLs are stored in Postgres (e.g. `words.audio_url`). The current
 `/media` implementation is a stub: it validates configuration/type/size and

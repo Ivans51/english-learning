@@ -1,52 +1,29 @@
 import { Hono } from "hono";
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import { transcribeAudio } from "../../lib/cloudflare";
-import { routes } from "../../modules/practice/practice.routes";
+import { beforeAll, describe, expect, it } from "vitest";
 
-vi.mock("../../lib/cloudflare", () => ({
-  generateSpeech: vi.fn(),
-  transcribeAudio: vi.fn(),
-}));
+import { routes as practiceRoutes } from "../../modules/practice/practice.routes";
 
-const app = new Hono().route("/api", routes);
-const reference = ` ${"We ".repeat(65)}go! `;
+let app: Hono;
 
-function checkSpeech(expectedText: string) {
-  const body = new FormData();
-  body.set("audio", new File(["clip"], "recording.webm"));
-  body.set("expectedText", expectedText);
-  return app.request("/api/practice/check-speech", { method: "POST", body });
-}
+beforeAll(() => {
+  app = new Hono();
+  app.route("/", practiceRoutes);
+});
 
-describe("speech practice", () => {
-  beforeEach(() => {
-    vi.mocked(transcribeAudio).mockReset();
-  });
-
-  it.each(["", `${reference}x`])(
-    "rejects out of range reference text before transcription",
-    async (expectedText) => {
-      const res = await checkSpeech(expectedText);
+describe("practice validation", () => {
+  it.each([{}, { text: "" }, { text: "   " }, { text: "x".repeat(401) }])(
+    "POST /practice/tts rejects invalid text before calling TTS",
+    async (body) => {
+      const res = await app.request("/practice/tts", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
       expect(res.status).toBe(400);
       expect(await res.json()).toEqual({
-        error: "Invalid expectedText",
+        error: "Invalid request",
         code: "VALIDATION_ERROR",
       });
-      expect(transcribeAudio).not.toHaveBeenCalled();
     },
   );
-
-  it("scores a 200 character reference and counts repeated expected words", async () => {
-    vi.mocked(transcribeAudio).mockResolvedValue("we");
-
-    const res = await checkSpeech(reference);
-    expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({
-      expectedText: reference,
-      transcript: "we",
-      score: 98,
-      passed: true,
-      missedWords: ["go"],
-    });
-  });
 });
