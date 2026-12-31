@@ -27,6 +27,6 @@ removal of the daily AI quota.
 
 ## Tests
 
-Run `pnpm test` from the repository root (Vitest suites in `apps/api` and
-`packages/shared`). The API auth route tests expect Clerk to be configured;
+Run `pnpm test` from the repository root (Vitest suites in `apps/web`,
+`apps/api` and `packages/shared`). The API auth route tests expect Clerk to be configured;
 DB-backed API suites skip when `DATABASE_URL` is unset.

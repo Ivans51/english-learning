@@ -113,7 +113,7 @@ english-learning/
 | **AI (BYOK)**           | OpenAI-compatible                   | —                | User-provided endpoints (OpenAI, Groq, Ollama, etc.) |
 | **Encryption**          | Web Crypto API (AES-256-GCM)        | —                | Provider API keys at rest                            |
 | **TTS/STT**             | Cloudflare Workers AI               | —                | Deepgram Aura 2 (TTS) + Whisper (STT)                |
-| **Tests**               | Vitest                              | 4.1.0            | API route/cache/unit + shared Zod tests              |
+| **Tests**               | Vitest                              | 4.1.0            | Web helper + API route/cache/unit + shared Zod tests |
 | **Observability**       | Sentry                              | 11.21.0          | Error tracking (free tier)                           |
 | **Analytics**           | Vercel Web Analytics                | 2.0.1            | Page views (free Hobby)                              |
 | **i18n**                | i18next + react-i18next             | 27.2.11 / 18.0.3 | Spanish/English translations                         |
@@ -788,7 +788,7 @@ pnpm --filter @english-learning/api dev
 
 # Quality
 pnpm check            # Biome + tsc (all workspaces) — RUN BEFORE PUSH
-pnpm test             # Vitest (shared + api); see AGENTS.md for clean-env caveat
+pnpm test             # Vitest (web + shared + api); see AGENTS.md for clean-env caveat
 pnpm lint             # Biome lint
 pnpm format           # Biome format (write)
 pnpm format:check     # Biome format (check only)
@@ -885,15 +885,15 @@ pnpm --filter @english-learning/web build
 
 ## 16. Known Limitations & Future Work
 
-| Area                    | Current State                                                                                                                                 | Planned                                           |
-| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- |
-| **Neon Object Storage** | Intentional stub (URL construction only; owner decision M-3)                                                                                  | None — kept as documented stub                    |
-| **Study pack cache**    | In-memory per-process `packCache`; accepted for current topology (owner decision M-7); each instance regenerates independently                | None — accepted; revisit only if topology changes |
-| **Tests**               | Vitest suites in `shared`/`api`; API clean-env auth tests need Clerk config; DB suites skip without `DATABASE_URL`; CI does not run tests yet | Stabilize env isolation and wire CI tests (R-9)   |
-| **Spaced Repetition**   | Basic mastery score (0-100)                                                                                                                   | SM-2 or FSRS scheduler                            |
-| **Offline Support**     | None                                                                                                                                          | Service worker + IndexedDB                        |
-| **Mobile App**          | Web only                                                                                                                                      | React Native / Capacitor                          |
-| **Admin Panel**         | None                                                                                                                                          | Separate admin workspace                          |
+| Area                    | Current State                                                                                                                                       | Planned                                           |
+| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- |
+| **Neon Object Storage** | Intentional stub (URL construction only; owner decision M-3)                                                                                        | None — kept as documented stub                    |
+| **Study pack cache**    | In-memory per-process `packCache`; accepted for current topology (owner decision M-7); each instance regenerates independently                      | None — accepted; revisit only if topology changes |
+| **Tests**               | Vitest suites in `web`/`shared`/`api`; API clean-env auth tests need Clerk config; DB suites skip without `DATABASE_URL`; CI does not run tests yet | Stabilize env isolation and wire CI tests (R-9)   |
+| **Spaced Repetition**   | Basic mastery score (0-100)                                                                                                                         | SM-2 or FSRS scheduler                            |
+| **Offline Support**     | None                                                                                                                                                | Service worker + IndexedDB                        |
+| **Mobile App**          | Web only                                                                                                                                            | React Native / Capacitor                          |
+| **Admin Panel**         | None                                                                                                                                                | Separate admin workspace                          |
 
 ---
 

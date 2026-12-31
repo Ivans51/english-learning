@@ -48,7 +48,11 @@ describe("apiJson", () => {
   it("throws a clear ApiError when the response shape is invalid", async () => {
     vi.stubGlobal(
       "fetch",
-      vi.fn().mockResolvedValue(jsonResponse({ id: "w1", count: "nope" })),
+      vi
+        .fn()
+        .mockImplementation(async () =>
+          jsonResponse({ id: "w1", count: "nope" }),
+        ),
     );
 
     await expect(apiJson("/api/words", null, schema)).rejects.toMatchObject({

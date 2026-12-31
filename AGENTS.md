@@ -17,7 +17,7 @@
 
 ### Tests
 
-- Run all tests: `pnpm test` (Turbo / Vitest in `apps/api` and `packages/shared`).
+- Run all tests: `pnpm test` (Turbo / Vitest in `apps/web`, `apps/api` and `packages/shared`).
 - Clean-environment caveat: the API auth route tests expect `401 UNAUTHORIZED`, but without `CLERK_SECRET_KEY` configured the API answers `503 NO_CLERK`, so those two tests fail in a clean checkout. DB-backed API suites skip when `DATABASE_URL` is unset. CI (`.github/workflows/check.yml`) currently runs only `pnpm check` and `pnpm build`.
 
 ### Before committing / pushing
