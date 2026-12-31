@@ -1,16 +1,7 @@
-import {
-  ArrowRightLeft,
-  Check,
-  Copy,
-  Languages,
-  Plus,
-  Volume2,
-  X,
-} from "lucide-react";
+import { ArrowRightLeft, Languages, X } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AiErrorNotice } from "@/components/shared/AiErrorNotice";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Select,
@@ -25,6 +16,10 @@ import {
   AddTranslatedWordDialog,
   type TranslatedWordDraft,
 } from "@/features/translate/components/AddTranslatedWordDialog";
+import {
+  type LastTranslation,
+  TranslateResultCard,
+} from "@/features/translate/components/TranslateResultCard";
 import { useTranslate } from "@/features/translate/hooks/useTranslate";
 import { useSpeechAudio } from "@/hooks/useSpeechAudio";
 import type { ApiError } from "@/lib/api";
@@ -35,15 +30,6 @@ type SourceChoice = "auto" | Lang;
 
 const SOURCE_OPTIONS: SourceChoice[] = ["auto", "en", "es"];
 const TARGET_OPTIONS: Lang[] = ["en", "es"];
-
-interface LastTranslation {
-  inputText: string;
-  detectedSource: Lang;
-  translations: string[];
-  phonetic: string | null;
-  category: string | null;
-  partOfSpeech: string | null;
-}
 
 export default function TranslatePage() {
   const { t } = useTranslation();
@@ -326,102 +312,16 @@ export default function TranslatePage() {
 
       {/* Result */}
       {result && (
-        <div className="space-y-3 rounded-2xl border bg-card p-4">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-sm font-medium text-muted-foreground">
-              {t("translate.detectedFrom", {
-                lang: t(`translate.lang.${result.detectedSource}`),
-              })}
-            </span>
-            <div className="flex items-center gap-1">
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                className="size-10 rounded-full"
-                aria-label={t("translate.listenAria")}
-                disabled={speaking !== null}
-                onClick={() => void playAudio(result.translations[0], "result")}
-              >
-                <Volume2
-                  className={cn(
-                    "size-5",
-                    speaking === "result" && "animate-pulse",
-                  )}
-                />
-              </Button>
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                className="size-10 rounded-full"
-                aria-label={t("translate.copy")}
-                onClick={() => void copyResult()}
-              >
-                {copied ? (
-                  <Check className="size-5 text-emerald-500" />
-                ) : (
-                  <Copy className="size-5" />
-                )}
-              </Button>
-            </div>
-          </div>
-
-          <p className="text-xl leading-relaxed font-medium break-words">
-            {result.translations[0]}
-          </p>
-
-          {result.translations.length > 1 && (
-            <div className="space-y-2 pt-2 border-t">
-              <p className="text-sm font-medium text-muted-foreground">
-                {t("translate.alternatives")}
-              </p>
-              <ul className="space-y-1">
-                {result.translations.slice(1).map((alt, i) => (
-                  <li
-                    key={alt}
-                    className="flex items-center gap-2 text-base text-muted-foreground break-words"
-                  >
-                    <span className="text-xs font-mono text-muted-foreground/50">
-                      {i + 2}.
-                    </span>
-                    {alt}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-
-          {(result.phonetic || result.partOfSpeech || result.category) && (
-            <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-              {result.phonetic && <span>{result.phonetic}</span>}
-              {result.partOfSpeech && <span>· {result.partOfSpeech}</span>}
-              {result.category && (
-                <Badge variant="outline">{result.category}</Badge>
-              )}
-            </div>
-          )}
-
-          {saved ? (
-            <p className="text-base font-medium text-emerald-600">
-              {t("translate.saved")}
-            </p>
-          ) : canAdd ? (
-            <Button
-              type="button"
-              variant="outline"
-              className="h-11 w-full text-base sm:w-auto"
-              onClick={openAdd}
-            >
-              <Plus className="size-5" />
-              {t("translate.addToWords")}
-            </Button>
-          ) : (
-            <p className="text-sm text-muted-foreground">
-              {t("translate.tooLongToSave")}
-            </p>
-          )}
-        </div>
+        <TranslateResultCard
+          result={result}
+          speaking={speaking}
+          onPlayAudio={() => void playAudio(result.translations[0], "result")}
+          copied={copied}
+          onCopy={() => void copyResult()}
+          saved={saved}
+          canAdd={canAdd}
+          onAdd={openAdd}
+        />
       )}
 
       {audioError && <p className="text-sm text-destructive">{audioError}</p>}
