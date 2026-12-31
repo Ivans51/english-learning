@@ -1,15 +1,20 @@
-import type {
-  AiEvaluation,
-  CompleteStudyInput,
-  EvaluateExerciseInput,
-  EvaluateSpeechResponse,
-  ExplanationLanguage,
-  Level,
-  StudyDifficulty,
-  StudyPack,
-  TranslationDirection,
-  Word,
-  WordStatus,
+import {
+  aiEvaluationSchema,
+  type AiEvaluation,
+  type CompleteStudyInput,
+  evaluateSpeechResponseSchema,
+  type EvaluateExerciseInput,
+  type EvaluateSpeechResponse,
+  type ExplanationLanguage,
+  type Level,
+  type StudyDifficulty,
+  type StudyPack,
+  studyPackSchema,
+  studyRandomResponseSchema,
+  type TranslationDirection,
+  type Word,
+  wordSchema,
+  type WordStatus,
 } from "@english-learning/shared";
 import { apiJson, apiJsonBody } from "@/lib/api";
 
@@ -32,9 +37,10 @@ export async function getRandomStudyWords(
   params.set("limit", String(limit));
   if (excludeIds.length > 0) params.set("excludeIds", excludeIds.join(","));
   if (filter.wordId) params.set("wordId", filter.wordId);
-  const data = await apiJson<{ words: Word[] }>(
+  const data = await apiJson(
     `/api/study/random?${params.toString()}`,
     token,
+    studyRandomResponseSchema,
   );
   return data.words;
 }
@@ -54,7 +60,7 @@ export async function getStudyPack(
   if (level) params.set("level", level);
   if (difficulty) params.set("difficulty", difficulty);
   const qs = params.toString() ? `?${params.toString()}` : "";
-  return apiJson<StudyPack>(`/api/study/${wordId}/pack${qs}`, token, {
+  return apiJson(`/api/study/${wordId}/pack${qs}`, token, studyPackSchema, {
     method: "POST",
   });
 }
@@ -65,11 +71,12 @@ export async function evaluateExercise(
   input: EvaluateExerciseInput,
   token: string | null,
 ): Promise<AiEvaluation> {
-  return apiJsonBody<AiEvaluation>(
+  return apiJsonBody(
     `/api/study/${wordId}/evaluate`,
     token,
     "POST",
     input,
+    aiEvaluationSchema,
   );
 }
 
@@ -94,9 +101,10 @@ export async function evaluateSpeech(
   if (language) form.append("language", language);
   if (level) form.append("level", level);
   if (difficulty) form.append("difficulty", difficulty);
-  return apiJson<EvaluateSpeechResponse>(
+  return apiJson(
     `/api/study/${wordId}/evaluate-speech`,
     token,
+    evaluateSpeechResponseSchema,
     {
       method: "POST",
       body: form,
@@ -110,9 +118,13 @@ export async function setStudyStatus(
   status: WordStatus,
   token: string | null,
 ): Promise<Word> {
-  return apiJsonBody<Word>(`/api/study/${wordId}/status`, token, "POST", {
-    status,
-  });
+  return apiJsonBody(
+    `/api/study/${wordId}/status`,
+    token,
+    "POST",
+    { status },
+    wordSchema,
+  );
 }
 
 /** Persist completion (average >= 60 checked again server-side). */
@@ -121,7 +133,11 @@ export async function completeStudy(
   scores: CompleteStudyInput["scores"],
   token: string | null,
 ): Promise<Word> {
-  return apiJsonBody<Word>(`/api/study/${wordId}/complete`, token, "POST", {
-    scores,
-  });
+  return apiJsonBody(
+    `/api/study/${wordId}/complete`,
+    token,
+    "POST",
+    { scores },
+    wordSchema,
+  );
 }

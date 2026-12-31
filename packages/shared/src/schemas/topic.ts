@@ -22,7 +22,17 @@ export const topicSchema = z.object({
   canDelete: z.boolean(),
 });
 
+/** GET /api/topics */
+export const topicsResponseSchema = z.array(topicSchema);
+
+/** DELETE /api/topics/:slug */
+export const deleteTopicResponseSchema = z.object({
+  success: z.boolean(),
+});
+
 export type Topic = z.infer<typeof topicSchema>;
+export type TopicsResponse = z.infer<typeof topicsResponseSchema>;
+export type DeleteTopicResponse = z.infer<typeof deleteTopicResponseSchema>;
 
 /** POST /api/topics/generate — the student types the title of the topic. */
 export const generateTopicSchema = z.object({

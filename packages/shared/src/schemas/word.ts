@@ -80,8 +80,20 @@ export const wordsResponseSchema = z.object({
   limit: z.number().int().min(1),
 });
 
+/** DELETE /api/words/:id */
+export const deleteWordResponseSchema = z.object({
+  success: z.boolean(),
+});
+
+/** GET /api/study/random — batch of visible words for a training session. */
+export const studyRandomResponseSchema = z.object({
+  words: z.array(wordSchema),
+});
+
 export type Word = z.infer<typeof wordSchema>;
 export type WordsResponse = z.infer<typeof wordsResponseSchema>;
+export type DeleteWordResponse = z.infer<typeof deleteWordResponseSchema>;
+export type StudyRandomResponse = z.infer<typeof studyRandomResponseSchema>;
 export type CreateWordInput = z.infer<typeof createWordSchema>;
 export type UpdateWordInput = z.infer<typeof updateWordSchema>;
 

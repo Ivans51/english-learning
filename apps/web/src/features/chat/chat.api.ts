@@ -1,7 +1,8 @@
-import type {
-  ChatRequest,
-  ChatStreamEvent,
-  RandomTopicResponse,
+import {
+  type ChatRequest,
+  type ChatStreamEvent,
+  type RandomTopicResponse,
+  randomTopicResponseSchema,
 } from "@english-learning/shared";
 import { apiFetch, apiJsonBody } from "@/lib/api";
 
@@ -69,10 +70,11 @@ export async function getRandomTopic(
   token: string | null,
   exclude: string[] = [],
 ): Promise<RandomTopicResponse> {
-  return apiJsonBody<RandomTopicResponse>(
+  return apiJsonBody(
     "/api/chat/random-topic",
     token,
     "POST",
     { exclude },
+    randomTopicResponseSchema,
   );
 }

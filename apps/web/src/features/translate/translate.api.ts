@@ -1,6 +1,7 @@
-import type {
-  TranslateRequest,
-  TranslateResponse,
+import {
+  type TranslateRequest,
+  type TranslateResponse,
+  translateResponseSchema,
 } from "@english-learning/shared";
 import { apiJsonBody } from "@/lib/api";
 
@@ -9,5 +10,11 @@ export async function translateText(
   input: TranslateRequest,
   token: string | null,
 ): Promise<TranslateResponse> {
-  return apiJsonBody<TranslateResponse>("/api/translate", token, "POST", input);
+  return apiJsonBody(
+    "/api/translate",
+    token,
+    "POST",
+    input,
+    translateResponseSchema,
+  );
 }
