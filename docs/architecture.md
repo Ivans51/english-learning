@@ -529,8 +529,8 @@ Client stores URL in word.audio_url (or other fields)
 
 ### 9.2 Current Limitations
 
-- **Stub implementation:** `uploadMedia` checks credentials and returns a constructed URL; it does not upload bytes (the `deleteMedia` helper was removed as unused in the cleanup).
-- **No real S3 upload** — Neon Object Storage integration pending owner decision (M-3); `POST /api/media` returns 503 `NO_STORAGE` when storage credentials are absent.
+- **Intentional stub (owner decision M-3):** `uploadMedia` checks credentials and returns a constructed URL; it does not upload bytes, and no real upload is planned for now (the `deleteMedia` helper was removed as unused in the cleanup).
+- `POST /api/media` returns 503 `NO_STORAGE` when storage credentials are absent.
 - **URL format:** `${NEON_OBJECT_STORAGE_ENDPOINT ?? "https://<bucket>.objects.neon.storage"}/<url-encoded key>`.
 
 ---
@@ -716,8 +716,8 @@ pnpm --filter @english-learning/web build
 
 ### 14.4 Object Storage
 
-- **Neon Object Storage** (configure bucket + credentials)
-- Current stub implementation — replace with real upload when ready
+- **Neon Object Storage** (configure bucket + credentials if URL construction is needed)
+- Intentional stub (owner decision M-3): no bytes are uploaded; `/api/media` only validates and returns a constructed URL
 
 ---
 
@@ -742,7 +742,7 @@ pnpm --filter @english-learning/web build
 
 | Area                     | Current State                                                                                                                                 | Planned                                         |
 | ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
-| **Neon Object Storage**  | Stub (URL construction only)                                                                                                                  | Real S3-compatible upload/delete (M-3)          |
+| **Neon Object Storage**  | Intentional stub (URL construction only; owner decision M-3)                                                                                  | None — kept as documented stub                  |
 | **Tests**                | Vitest suites in `shared`/`api`; API clean-env auth tests need Clerk config; DB suites skip without `DATABASE_URL`; CI does not run tests yet | Stabilize env isolation and wire CI tests (R-9) |
 | **Spaced Repetition**    | Basic mastery score (0-100)                                                                                                                   | SM-2 or FSRS scheduler                          |
 | **Offline Support**      | None                                                                                                                                          | Service worker + IndexedDB                      |

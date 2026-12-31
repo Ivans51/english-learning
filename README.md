@@ -184,8 +184,9 @@ The only route under `/practice` is `/practice/tts`; the legacy Phase A/B
 word and practice endpoints were removed.
 
 Only media URLs are stored in Postgres (e.g. `words.audio_url`). The current
-`/media` implementation is a stub: it validates configuration/type/size and
-returns a constructed URL, but does not upload bytes to object storage.
+`/media` implementation is intentionally a stub (owner decision M-3): it
+validates configuration/type/size and returns a constructed URL, but does not
+upload bytes to object storage.
 
 ## Project layout
 

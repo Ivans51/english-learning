@@ -30,7 +30,7 @@
 
 - Monorepo: `apps/web` (React 19 + Vite 8 + Tailwind CSS v4 + shadcn/ui), `apps/api` (Hono), `packages/shared` (Zod schemas + inferred types).
 - API route modules mounted under `/api`: `health`, `media`, `users`, `categories`, `chat`, `words`, `topics`, `practice`, `providers`, `translate`, `study`.
-- The `practice` module exposes only `POST /api/practice/tts`; legacy Phase A/B word and practice endpoints and their unused services/prompts/schemas were removed. Media upload (`apps/api/src/lib/storage.ts`) is a stub that constructs URLs without uploading bytes.
+- The `practice` module exposes only `POST /api/practice/tts`; legacy Phase A/B word and practice endpoints and their unused services/prompts/schemas were removed. Media upload (`apps/api/src/lib/storage.ts`) is an intentional stub (owner decision M-3) that constructs URLs without uploading bytes.
 - `packages/shared` is source-only: `main`/`types` point at `src/index.ts` and there is no build step. Edit it and consumers resolve the new source directly.
 - `apps/api` build is `tsc` only with `noEmit: true`; it does not produce `dist/`. Dev runs via `tsx watch src/dev.ts`. `start: node dist/index.js` is not usable as-is.
 - Web build is `tsc --noEmit && vite build`; output `apps/web/dist`.
