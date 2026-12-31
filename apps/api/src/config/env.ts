@@ -89,9 +89,5 @@ function loadEnv(): Env {
 
 export const env: Env = loadEnv();
 
-export const isDbConfigured = () => Boolean(env.DATABASE_URL);
-export const isClerkConfigured = () => Boolean(env.CLERK_SECRET_KEY);
-export const isMistralConfigured = () => Boolean(env.MISTRAL_API_KEY);
 export const isCloudflareConfigured = () =>
   Boolean(env.CLOUDFLARE_ACCOUNT_ID && env.CLOUDFLARE_API_TOKEN);
-export const isProductionEnv = () => isProduction;

@@ -1,20 +1,13 @@
-import type {
-  GenerateTopicInput,
-  Level,
-  Topic,
-} from "@english-learning/shared";
-import { levelSchema } from "@english-learning/shared";
+import type { GenerateTopicInput, Topic } from "@english-learning/shared";
 import { and, asc, eq } from "drizzle-orm";
 import { getDb } from "../../db";
 import { personalTopicExplanations, topics } from "../../db/schema";
 import { HttpError } from "../../lib/errors";
+import { toLevel } from "../../lib/level";
 import { generateTopicDraft, generateTopicExplanation } from "../ai/ai.service";
 import type { UserRow } from "../users/users.service";
 
 type TopicRow = typeof topics.$inferSelect;
-
-const toLevel = (value: string): Level =>
-  levelSchema.safeParse(value).success ? (value as Level) : "A1";
 
 function toPublicTopic(
   row: TopicRow,

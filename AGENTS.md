@@ -15,7 +15,10 @@
 - API smoke: `pnpm smoke` (or `make smoke`) — runs `apps/api/src/smoke.ts`, a script-level check of the API service layer against the seeded DB (creates and removes its own test user). Use it after touching `apps/api/src`.
 - Clean: `make clean`.
 
-There is no test suite or test script in this repo.
+### Tests
+
+- Run all tests: `pnpm test` (Turbo / Vitest in `apps/api` and `packages/shared`).
+- Clean-environment caveat: the API auth route tests expect `401 UNAUTHORIZED`, but without `CLERK_SECRET_KEY` configured the API answers `503 NO_CLERK`, so those two tests fail in a clean checkout. DB-backed API suites skip when `DATABASE_URL` is unset. CI (`.github/workflows/check.yml`) currently runs only `pnpm check` and `pnpm build`.
 
 ### Before committing / pushing
 
@@ -25,7 +28,9 @@ There is no test suite or test script in this repo.
 
 ## Architecture
 
-- Monorepo: `apps/web` (React 19 + Vite), `apps/api` (Hono), `packages/shared` (Zod schemas + inferred types).
+- Monorepo: `apps/web` (React 19 + Vite 8 + Tailwind CSS v4 + shadcn/ui), `apps/api` (Hono), `packages/shared` (Zod schemas + inferred types).
+- API route modules mounted under `/api`: `health`, `media`, `users`, `categories`, `chat`, `words`, `topics`, `practice`, `providers`, `translate`, `study`.
+- Legacy Phase A/B endpoints in `words.routes.ts` and `practice.routes.ts` remain mounted; do not remove them without an owner decision. Media upload (`apps/api/src/lib/storage.ts`) is a stub that constructs URLs without uploading bytes.
 - `packages/shared` is source-only: `main`/`types` point at `src/index.ts` and there is no build step. Edit it and consumers resolve the new source directly.
 - `apps/api` build is `tsc` only with `noEmit: true`; it does not produce `dist/`. Dev runs via `tsx watch src/dev.ts`. `start: node dist/index.js` is not usable as-is.
 - Web build is `tsc --noEmit && vite build`; output `apps/web/dist`.
@@ -43,9 +48,10 @@ There is no test suite or test script in this repo.
 - Clerk middleware is registered only when `CLERK_SECRET_KEY` is set.
 - CORS origin defaults to `http://localhost:5173`.
 - API errors are consistently `{ error, code }`.
-- Neon Object Storage upload is currently a stub: `uploadMedia` only constructs a URL and `deleteMedia` is a no-op. Do not assume real S3 uploads.
+- Neon Object Storage upload is currently a stub: `uploadMedia` validates configuration and constructs a public URL, but does not upload bytes. Do not assume real object-storage uploads.
 - Shared uses Zod v4 (`zod@^4.6.7`), not v3.
-- README claims Tailwind/shadcn and "Vite 6"; actual web deps have no Tailwind and Vite `^8.4.0`. Trust `package.json`.
-- Default working branch is `delvelop` (note spelling); `main` also exists.
+- Web stack is Tailwind CSS v4 (`@tailwindcss/vite`) with shadcn/ui components in `apps/web/src/components/ui` (`components.json`, `shadcn` dev dependency); Vite is `^8.4.0`. Trust `package.json`.
+- CI triggers on pushes to `delvelop` (note spelling) and `main` (`.github/workflows/check.yml`); verify the current checkout with `git branch`.
+- `apps/api/src/modules/ai/ai.usage.ts` holds the shared generation+usage-logging wrappers (`generateWithUsage`, `generateForUser`); every successful AI generation records exactly one `ai_usage_logs` row on a best-effort basis.
 - Drizzle migrations are additive only; schema in `apps/api/src/db/schema.ts`, output `apps/api/drizzle`.
 - Linting/formatting is done with Biome (single `biome.json` at repo root); `pnpm check` must be green before pushing. The two legacy unused symbols were removed during the Biome migration.

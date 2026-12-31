@@ -11,7 +11,7 @@ import type {
   Word,
   WordStatus,
 } from "@english-learning/shared";
-import { apiFetch } from "@/lib/api";
+import { apiJson, apiJsonBody } from "@/lib/api";
 
 export interface StudyFilterParams {
   category?: string;
@@ -32,8 +32,10 @@ export async function getRandomStudyWords(
   params.set("limit", String(limit));
   if (excludeIds.length > 0) params.set("excludeIds", excludeIds.join(","));
   if (filter.wordId) params.set("wordId", filter.wordId);
-  const res = await apiFetch(`/api/study/random?${params.toString()}`, token);
-  const data = (await res.json()) as { words: Word[] };
+  const data = await apiJson<{ words: Word[] }>(
+    `/api/study/random?${params.toString()}`,
+    token,
+  );
   return data.words;
 }
 
@@ -52,10 +54,9 @@ export async function getStudyPack(
   if (level) params.set("level", level);
   if (difficulty) params.set("difficulty", difficulty);
   const qs = params.toString() ? `?${params.toString()}` : "";
-  const res = await apiFetch(`/api/study/${wordId}/pack${qs}`, token, {
+  return apiJson<StudyPack>(`/api/study/${wordId}/pack${qs}`, token, {
     method: "POST",
   });
-  return (await res.json()) as StudyPack;
 }
 
 /** Tabs 1–3: Mistral grades into { isCorrect, score, explanation }. */
@@ -64,12 +65,12 @@ export async function evaluateExercise(
   input: EvaluateExerciseInput,
   token: string | null,
 ): Promise<AiEvaluation> {
-  const res = await apiFetch(`/api/study/${wordId}/evaluate`, token, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(input),
-  });
-  return (await res.json()) as AiEvaluation;
+  return apiJsonBody<AiEvaluation>(
+    `/api/study/${wordId}/evaluate`,
+    token,
+    "POST",
+    input,
+  );
 }
 
 /** Tab 4: Whisper transcript + Mistral grade. */
@@ -93,11 +94,14 @@ export async function evaluateSpeech(
   if (language) form.append("language", language);
   if (level) form.append("level", level);
   if (difficulty) form.append("difficulty", difficulty);
-  const res = await apiFetch(`/api/study/${wordId}/evaluate-speech`, token, {
-    method: "POST",
-    body: form,
-  });
-  return (await res.json()) as EvaluateSpeechResponse;
+  return apiJson<EvaluateSpeechResponse>(
+    `/api/study/${wordId}/evaluate-speech`,
+    token,
+    {
+      method: "POST",
+      body: form,
+    },
+  );
 }
 
 /** Manual status toggle from the word box (mastered ⇄ new). */
@@ -106,12 +110,9 @@ export async function setStudyStatus(
   status: WordStatus,
   token: string | null,
 ): Promise<Word> {
-  const res = await apiFetch(`/api/study/${wordId}/status`, token, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ status }),
+  return apiJsonBody<Word>(`/api/study/${wordId}/status`, token, "POST", {
+    status,
   });
-  return (await res.json()) as Word;
 }
 
 /** Persist completion (average >= 60 checked again server-side). */
@@ -120,10 +121,7 @@ export async function completeStudy(
   scores: CompleteStudyInput["scores"],
   token: string | null,
 ): Promise<Word> {
-  const res = await apiFetch(`/api/study/${wordId}/complete`, token, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ scores }),
+  return apiJsonBody<Word>(`/api/study/${wordId}/complete`, token, "POST", {
+    scores,
   });
-  return (await res.json()) as Word;
 }

@@ -1,12 +1,11 @@
-import { useAuth } from "@clerk/react";
 import type { Word } from "@english-learning/shared";
 import { CheckCircle2, ChevronRight, Volume2 } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Badge } from "@/components/ui/badge";
+import { useSpeechAudio } from "@/hooks/useSpeechAudio";
 import type { ApiError } from "@/lib/api";
 import { cn } from "@/lib/utils";
-import { fetchSpeech } from "../../practice/practice.api";
 
 /**
  * Compact dictionary-style rows: the term (with a tick once mastered), an
@@ -28,7 +27,7 @@ export function WordList({
   onSelect: (word: Word) => void;
 }) {
   const { t } = useTranslation();
-  const { getToken } = useAuth();
+  const { play: playSpeech } = useSpeechAudio();
   const [speakingId, setSpeakingId] = useState<string | null>(null);
   const [audioError, setAudioError] = useState<string | null>(null);
 
@@ -37,18 +36,7 @@ export function WordList({
     setSpeakingId(word.id);
     setAudioError(null);
     try {
-      const blob = await fetchSpeech(word.term, await getToken());
-      const url = URL.createObjectURL(blob);
-      const audio = new Audio(url);
-      audio.onended = () => {
-        setSpeakingId(null);
-        URL.revokeObjectURL(url);
-      };
-      audio.onerror = () => {
-        setSpeakingId(null);
-        URL.revokeObjectURL(url);
-      };
-      await audio.play();
+      await playSpeech(word.term, { onDone: () => setSpeakingId(null) });
     } catch (err) {
       setSpeakingId(null);
       setAudioError((err as ApiError).message ?? t("words.audioError"));

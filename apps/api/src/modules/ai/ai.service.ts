@@ -18,19 +18,12 @@ import type {
 } from "@english-learning/shared";
 import { aiEvaluationSchema, studyPackSchema } from "@english-learning/shared";
 import { env } from "../../config/env";
-import { getDb } from "../../db";
-import { aiUsageLogs } from "../../db/schema";
 import {
   type ChatMessage,
   completeChatJson,
   completeJson,
-  MISTRAL_MODEL,
 } from "../../lib/mistral";
-import { captureException } from "../../lib/sentry";
-import {
-  type ActiveProviderConfig,
-  getActiveProviderConfig,
-} from "../providers/providers.service";
+import type { ActiveProviderConfig } from "../providers/providers.service";
 import {
   chatSystemPrompt,
   completeWordSystemPrompt,
@@ -60,33 +53,7 @@ import {
   translateResponseSchema,
   wordExplanationSchema,
 } from "./ai.schemas";
-
-export type AiAction = "word" | "topic" | "chat" | "practice" | "translate";
-
-/**
- * Counts a *successful* generation. Failures are logged, never thrown: a
- * successful explanation must not be lost because the usage row wouldn't insert.
- */
-async function recordUsage(
-  userId: string,
-  action: AiAction,
-  tokens?: number,
-  model: string = MISTRAL_MODEL,
-): Promise<void> {
-  try {
-    await getDb()
-      .insert(aiUsageLogs)
-      .values({
-        userId,
-        action,
-        model,
-        tokensUsed: tokens ?? null,
-      });
-  } catch (err) {
-    captureException(err, { stage: "ai.recordUsage" });
-    console.error("failed to record ai usage:", err);
-  }
-}
+import { generateForUser, generateWithUsage } from "./ai.usage";
 
 export async function generateWordExplanation(input: {
   userId: string;
@@ -99,15 +66,17 @@ export async function generateWordExplanation(input: {
   if (input.translation) parts.push(`Known translation: ${input.translation}`);
   if (input.category) parts.push(`Category: ${input.category}`);
 
-  const provider = await getActiveProviderConfig(input.userId);
-  const { data, tokens } = await completeJson({
-    system: wordSystemPrompt(input.level),
-    user: parts.join("\n"),
-    schema: wordExplanationSchema,
-    provider: provider ?? undefined,
-  });
-
-  await recordUsage(input.userId, "word", tokens, provider?.model);
+  const { data, provider } = await generateForUser(
+    input.userId,
+    "word",
+    (provider) =>
+      completeJson({
+        system: wordSystemPrompt(input.level),
+        user: parts.join("\n"),
+        schema: wordExplanationSchema,
+        provider: provider ?? undefined,
+      }),
+  );
   return { data, providerSource: provider ? "personal" : "server" } as const;
 }
 
@@ -117,15 +86,17 @@ export async function generateTopicExplanation(input: {
   topicLevel: Level;
   userLevel: Level;
 }) {
-  const provider = await getActiveProviderConfig(input.userId);
-  const { data, tokens } = await completeJson({
-    system: topicSystemPrompt(input.userLevel),
-    user: `Tema: ${input.title} (etiquetado como nivel ${input.topicLevel})`,
-    schema: topicContentSchema,
-    provider: provider ?? undefined,
-  });
-
-  await recordUsage(input.userId, "topic", tokens, provider?.model);
+  const { data, provider } = await generateForUser(
+    input.userId,
+    "topic",
+    (provider) =>
+      completeJson({
+        system: topicSystemPrompt(input.userLevel),
+        user: `Tema: ${input.title} (etiquetado como nivel ${input.topicLevel})`,
+        schema: topicContentSchema,
+        provider: provider ?? undefined,
+      }),
+  );
   return { data, providerSource: provider ? "personal" : "server" } as const;
 }
 
@@ -139,15 +110,14 @@ export async function generateTopicDraft(input: {
   title: string;
   userLevel: Level;
 }): Promise<TopicDraft> {
-  const provider = await getActiveProviderConfig(input.userId);
-  const { data, tokens } = await completeJson({
-    system: topicDraftSystemPrompt(input.userLevel),
-    user: `Tema: ${input.title}`,
-    schema: topicDraftSchema,
-    provider: provider ?? undefined,
-  });
-
-  await recordUsage(input.userId, "topic", tokens, provider?.model);
+  const { data } = await generateForUser(input.userId, "topic", (provider) =>
+    completeJson({
+      system: topicDraftSystemPrompt(input.userLevel),
+      user: `Tema: ${input.title}`,
+      schema: topicDraftSchema,
+      provider: provider ?? undefined,
+    }),
+  );
   return data;
 }
 
@@ -165,20 +135,19 @@ export async function practiceChat(input: {
 }): Promise<PracticeChatResponse> {
   const windowed = input.history.slice(-env.AI_CHAT_HISTORY);
 
-  const provider = await getActiveProviderConfig(input.userId);
-  const { data, tokens } = await completeChatJson({
-    system: practiceChatSystemPrompt(
-      input.level,
-      input.term,
-      input.translation,
-    ),
-    messages: windowed,
-    schema: practiceChatResponseSchema,
-    maxTokens: env.AI_CHAT_MAX_TOKENS,
-    provider: provider ?? undefined,
-  });
-
-  await recordUsage(input.userId, "chat", tokens, provider?.model);
+  const { data } = await generateForUser(input.userId, "chat", (provider) =>
+    completeChatJson({
+      system: practiceChatSystemPrompt(
+        input.level,
+        input.term,
+        input.translation,
+      ),
+      messages: windowed,
+      schema: practiceChatResponseSchema,
+      maxTokens: env.AI_CHAT_MAX_TOKENS,
+      provider: provider ?? undefined,
+    }),
+  );
   return data;
 }
 
@@ -191,20 +160,25 @@ export async function completeWord(input: {
   term: string;
   categories?: string[];
 }): Promise<CompleteWordResponse> {
-  const provider = await getActiveProviderConfig(input.userId);
-  const { data, tokens } = await completeJson({
-    system: completeWordSystemPrompt(input.level, input.categories),
-    user: `Completa la ficha de: "${input.term}"`,
-    schema: completeWordResponseSchema,
-    provider: provider ?? undefined,
-  });
-
-  // Guard: a phrasal verb must never be filed under "Essential verbs".
-  if (data.explanation.partOfSpeech.toLowerCase().includes("phrasal")) {
-    data.category = "Phrasal verbs";
-  }
-
-  await recordUsage(input.userId, "practice", tokens, provider?.model);
+  const { data } = await generateForUser(
+    input.userId,
+    "practice",
+    async (provider) => {
+      const result = await completeJson({
+        system: completeWordSystemPrompt(input.level, input.categories),
+        user: `Completa la ficha de: "${input.term}"`,
+        schema: completeWordResponseSchema,
+        provider: provider ?? undefined,
+      });
+      // Guard: a phrasal verb must never be filed under "Essential verbs".
+      if (
+        result.data.explanation.partOfSpeech.toLowerCase().includes("phrasal")
+      ) {
+        result.data.category = "Phrasal verbs";
+      }
+      return result;
+    },
+  );
   return data;
 }
 
@@ -218,15 +192,14 @@ export async function validateMeaning(input: {
   expected: string;
   actual: string;
 }): Promise<CheckMeaningResponse> {
-  const provider = await getActiveProviderConfig(input.userId);
-  const { data, tokens } = await completeJson({
-    system: meaningCheckSystemPrompt(input.level),
-    user: `Palabra: "${input.term}"\nSignificado de referencia: "${input.expected}"\nRespuesta del estudiante: "${input.actual}"`,
-    schema: checkMeaningResponseSchema,
-    provider: provider ?? undefined,
-  });
-
-  await recordUsage(input.userId, "practice", tokens, provider?.model);
+  const { data } = await generateForUser(input.userId, "practice", (provider) =>
+    completeJson({
+      system: meaningCheckSystemPrompt(input.level),
+      user: `Palabra: "${input.term}"\nSignificado de referencia: "${input.expected}"\nRespuesta del estudiante: "${input.actual}"`,
+      schema: checkMeaningResponseSchema,
+      provider: provider ?? undefined,
+    }),
+  );
   return data;
 }
 
@@ -240,20 +213,19 @@ export async function generateWordPracticeSentence(input: {
   term: string;
   translation?: string | null;
 }): Promise<PracticeSentence> {
-  const provider = await getActiveProviderConfig(input.userId);
-  const { data, tokens } = await completeJson({
-    system: wordPracticeSentenceSystemPrompt(
-      input.level,
-      input.term,
-      input.translation,
-    ),
-    user: `Genera una oración de ejemplo NUEVA y DISTINTA cada vez que contenga "${input.term}" (varía el escenario, el vocabulario y el inicio; no repitas oraciones anteriores). Variación: ${Date.now()}`,
-    schema: practiceSentenceSchema,
-    temperature: 1.1,
-    provider: provider ?? undefined,
-  });
-
-  await recordUsage(input.userId, "practice", tokens, provider?.model);
+  const { data } = await generateForUser(input.userId, "practice", (provider) =>
+    completeJson({
+      system: wordPracticeSentenceSystemPrompt(
+        input.level,
+        input.term,
+        input.translation,
+      ),
+      user: `Genera una oración de ejemplo NUEVA y DISTINTA cada vez que contenga "${input.term}" (varía el escenario, el vocabulario y el inicio; no repitas oraciones anteriores). Variación: ${Date.now()}`,
+      schema: practiceSentenceSchema,
+      temperature: 1.1,
+      provider: provider ?? undefined,
+    }),
+  );
   return data;
 }
 
@@ -274,22 +246,21 @@ export async function* streamChat(input: {
   history: ChatMessage[];
 }): AsyncGenerator<ChatStreamEvent> {
   const windowed = input.history.slice(-env.AI_CHAT_HISTORY);
-  const provider = await getActiveProviderConfig(input.userId);
-
-  const { data, tokens } = await completeChatJson({
-    system: chatSystemPrompt(input.level, input.topic),
-    messages: windowed,
-    schema: chatReplySchema,
-    maxTokens: env.AI_CHAT_MAX_TOKENS,
-    // A steady hand: whether to correct this turn should not be a coin flip.
-    temperature: 0.3,
-    provider: provider ?? undefined,
-  });
+  const { data } = await generateForUser(input.userId, "chat", (provider) =>
+    completeChatJson({
+      system: chatSystemPrompt(input.level, input.topic),
+      messages: windowed,
+      schema: chatReplySchema,
+      maxTokens: env.AI_CHAT_MAX_TOKENS,
+      // A steady hand: whether to correct this turn should not be a coin flip.
+      temperature: 0.3,
+      provider: provider ?? undefined,
+    }),
+  );
 
   yield { type: "delta", text: data.reply };
   yield { type: "correction", correction: data.correction };
   yield { type: "done" };
-  await recordUsage(input.userId, "chat", tokens, provider?.model);
 }
 
 /**
@@ -303,17 +274,16 @@ export async function generateRandomTopic(input: {
   level: Level;
   exclude?: string[];
 }): Promise<RandomTopicResponse> {
-  const provider = await getActiveProviderConfig(input.userId);
   const exclude = input.exclude ?? [];
-  const { data, tokens } = await completeJson({
-    system: randomTopicSystemPrompt(input.level, exclude),
-    user: `Propón temas NUEVOS y DISTINTOS cada vez (varía el ámbito: viajes, trabajo, tecnología, comida, etc.). Variación: ${Date.now()}`,
-    schema: randomTopicBatchSchema,
-    temperature: 1.2,
-    provider: provider ?? undefined,
-  });
-
-  await recordUsage(input.userId, "chat", tokens, provider?.model);
+  const { data } = await generateForUser(input.userId, "chat", (provider) =>
+    completeJson({
+      system: randomTopicSystemPrompt(input.level, exclude),
+      user: `Propón temas NUEVOS y DISTINTOS cada vez (varía el ámbito: viajes, trabajo, tecnología, comida, etc.). Variación: ${Date.now()}`,
+      schema: randomTopicBatchSchema,
+      temperature: 1.2,
+      provider: provider ?? undefined,
+    }),
+  );
   return { topic: pickTopic(data.topics, exclude) };
 }
 
@@ -347,21 +317,24 @@ export async function generateStudyPack(input: {
   difficulty?: StudyDifficulty;
   provider: ActiveProviderConfig | null;
 }): Promise<StudyPack> {
-  const { provider } = input;
-  const { data, tokens } = await completeJson({
-    system: studyPackSystemPrompt(
-      input.level,
-      input.term,
-      input.translation,
-      input.direction,
-      input.difficulty,
-    ),
-    user: `Genera el paquete de práctica para "${input.term}" con dirección ${input.direction}.`,
-    schema: studyPackSchema,
-    provider: provider ?? undefined,
+  return generateWithUsage({
+    userId: input.userId,
+    action: "practice",
+    provider: input.provider,
+    run: () =>
+      completeJson({
+        system: studyPackSystemPrompt(
+          input.level,
+          input.term,
+          input.translation,
+          input.direction,
+          input.difficulty,
+        ),
+        user: `Genera el paquete de práctica para "${input.term}" con dirección ${input.direction}.`,
+        schema: studyPackSchema,
+        provider: input.provider ?? undefined,
+      }),
   });
-  await recordUsage(input.userId, "practice", tokens, provider?.model);
-  return data;
 }
 
 /** Grade Tabs 1–3 (definition / translation / dictation) into one shape. */
@@ -402,7 +375,6 @@ export async function evaluateStudyExercise(
     };
   }
 
-  const provider = await getActiveProviderConfig(input.userId);
   const lines = [
     `Palabra: "${input.term}"`,
     ...(input.knownTranslation
@@ -415,21 +387,21 @@ export async function evaluateStudyExercise(
       : []),
     `Respuesta del estudiante: "${input.userAnswer}"`,
   ];
-  const { data, tokens } = await completeJson({
-    system: evaluateExerciseSystemPrompt(
-      input.level,
-      input.mode,
-      input.language,
-      input.difficulty,
-      input.direction,
-    ),
-    user: lines.join("\n"),
-    schema: aiEvaluationSchema,
-    maxTokens: 300,
-    provider: provider ?? undefined,
-  });
-  await recordUsage(input.userId, "practice", tokens, provider?.model);
-  return data;
+  return generateForUser(input.userId, "practice", (provider) =>
+    completeJson({
+      system: evaluateExerciseSystemPrompt(
+        input.level,
+        input.mode,
+        input.language,
+        input.difficulty,
+        input.direction,
+      ),
+      user: lines.join("\n"),
+      schema: aiEvaluationSchema,
+      maxTokens: 300,
+      provider: provider ?? undefined,
+    }),
+  ).then(({ data }) => data);
 }
 
 /** Grade Tab 4: expected sentence vs Whisper transcript (Mistral). */
@@ -441,19 +413,19 @@ export async function evaluateStudySpeech(input: {
   language?: ExplanationLanguage;
   difficulty?: StudyDifficulty;
 }): Promise<AiEvaluation> {
-  const provider = await getActiveProviderConfig(input.userId);
-  const { data, tokens } = await completeJson({
-    system: evaluateSpeechSystemPrompt(
-      input.level,
-      input.language,
-      input.difficulty,
-    ),
-    user: `Oración esperada: "${input.expectedSentence}"\nLo que se escuchó: "${input.transcript}"`,
-    schema: aiEvaluationSchema,
-    maxTokens: 300,
-    provider: provider ?? undefined,
-  });
-  await recordUsage(input.userId, "practice", tokens, provider?.model);
+  const { data } = await generateForUser(input.userId, "practice", (provider) =>
+    completeJson({
+      system: evaluateSpeechSystemPrompt(
+        input.level,
+        input.language,
+        input.difficulty,
+      ),
+      user: `Oración esperada: "${input.expectedSentence}"\nLo que se escuchó: "${input.transcript}"`,
+      schema: aiEvaluationSchema,
+      maxTokens: 300,
+      provider: provider ?? undefined,
+    }),
+  );
   return data;
 }
 
@@ -462,14 +434,17 @@ export async function detectSource(input: {
   userId: string;
   text: string;
 }): Promise<"en" | "es"> {
-  const provider = await getActiveProviderConfig(input.userId);
-  const { data, tokens } = await completeJson({
-    system: detectSourceSystemPrompt(),
-    user: input.text,
-    schema: detectSourceResponseSchema,
-    provider: provider ?? undefined,
-  });
-  await recordUsage(input.userId, "translate", tokens, provider?.model);
+  const { data } = await generateForUser(
+    input.userId,
+    "translate",
+    (provider) =>
+      completeJson({
+        system: detectSourceSystemPrompt(),
+        user: input.text,
+        schema: detectSourceResponseSchema,
+        provider: provider ?? undefined,
+      }),
+  );
   return data.source;
 }
 
@@ -490,19 +465,21 @@ export async function translateText(input: {
       ? await detectSource({ userId: input.userId, text: input.request.text })
       : input.request.source;
 
-  const provider = await getActiveProviderConfig(input.userId);
-  const { data, tokens } = await completeJson({
-    system: translateSystemPrompt({
-      level: input.level,
-      source: detectedSource,
-      target: input.request.target,
-      categories: input.categories,
-    }),
-    user: input.request.text,
-    schema: translateResponseSchema,
-    provider: provider ?? undefined,
-  });
-
-  await recordUsage(input.userId, "translate", tokens, provider?.model);
+  const { data } = await generateForUser(
+    input.userId,
+    "translate",
+    (provider) =>
+      completeJson({
+        system: translateSystemPrompt({
+          level: input.level,
+          source: detectedSource,
+          target: input.request.target,
+          categories: input.categories,
+        }),
+        user: input.request.text,
+        schema: translateResponseSchema,
+        provider: provider ?? undefined,
+      }),
+  );
   return { ...data, detectedSource };
 }

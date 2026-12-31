@@ -5,7 +5,7 @@
 | Layer               | Technology | Version |
 | ------------------- | ---------- | ------- |
 | Package Manager     | pnpm       | 9.15.0  |
-| Build Orchestration | Turborepo  | 2.11.0  |
+| Build Orchestration | Turborepo  | 2.11.14 |
 | Language            | TypeScript | 5.9.3   |
 | Linting/Format      | Biome      | 2.6.9   |
 
@@ -27,19 +27,19 @@
 
 ## Backend (apps/api)
 
-| Concern        | Technology                    | Version        |
-| -------------- | ----------------------------- | -------------- |
-| Framework      | Hono                          | 4.13.23        |
-| Auth           | @hono/clerk-auth              | 3.1.1          |
-| Validation     | @hono/zod-validator           | 0.9.1          |
-| Database       | Neon PostgreSQL + Drizzle ORM | 1.2.2 / 0.45.4 |
-| Object Storage | Neon Object Storage           | —              |
-| AI (Default)   | Mistral AI                    | 4.0.0          |
-| AI (BYOK)      | OpenAI-compatible             | —              |
-| Encryption     | Web Crypto API (AES-256-GCM)  | —              |
-| TTS/STT        | Cloudflare Workers AI         | —              |
-| Error Tracking | @sentry/node                  | 11.21.0        |
-| Rate Limiting  | Custom (fixed-window)         | —              |
+| Concern        | Technology                        | Version        |
+| -------------- | --------------------------------- | -------------- |
+| Framework      | Hono                              | 4.13.23        |
+| Auth           | @hono/clerk-auth                  | 3.1.1          |
+| Validation     | @hono/zod-validator               | 0.9.1          |
+| Database       | Neon PostgreSQL + Drizzle ORM     | 1.2.2 / 0.45.4 |
+| Object Storage | Neon Object Storage (stub upload) | —              |
+| AI (Default)   | Mistral AI                        | 4.0.0          |
+| AI (BYOK)      | OpenAI-compatible                 | —              |
+| Encryption     | Web Crypto API (AES-256-GCM)      | —              |
+| TTS/STT        | Cloudflare Workers AI             | —              |
+| Error Tracking | @sentry/node                      | 11.21.0        |
+| Rate Limiting  | Custom (fixed-window)             | —              |
 
 ## Shared (packages/shared)
 

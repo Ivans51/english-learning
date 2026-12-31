@@ -31,13 +31,13 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { useCategories } from "@/features/categories/hooks/useCategories";
-import { fetchSpeech } from "@/features/practice/practice.api";
 import { StudyFeedbackPanel } from "@/features/study/components/StudyFeedbackPanel";
 import { StudySettingsSheet } from "@/features/study/components/StudySettingsSheet";
 import { StudySummary } from "@/features/study/components/StudySummary";
 import { StudyTopBar } from "@/features/study/components/StudyTopBar";
 import { StudyWordHeader } from "@/features/study/components/StudyWordHeader";
 import { MODES, type Scores } from "@/features/study/constants";
+import { useStudyRecorder } from "@/features/study/hooks/useStudyRecorder";
 import {
   completeStudy,
   evaluateExercise,
@@ -45,6 +45,7 @@ import {
   getRandomStudyWords,
   getStudyPack,
 } from "@/features/study/study.api";
+import { useSpeechAudio } from "@/hooks/useSpeechAudio";
 import type { ApiError } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
@@ -56,13 +57,6 @@ const formatDuration = (totalSeconds: number): string => {
   const seconds = totalSeconds % 60;
   return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
 };
-
-const RECORDING_MIME_CANDIDATES = [
-  "audio/webm;codecs=opus",
-  "audio/webm",
-  "audio/mp4",
-  "audio/ogg;codecs=opus",
-];
 
 /** Compact "New sentence" action tucked inside each exercise card. */
 function StudyRegenerateButton({
@@ -109,6 +103,9 @@ export default function StudyPage() {
     ? "en"
     : "es";
   const { getToken } = useAuth();
+  const { play: playDictationSpeech, stop: stopDictationSpeech } =
+    useSpeechAudio();
+  const { play: playHeaderSpeech, stop: stopHeaderSpeech } = useSpeechAudio();
   const queryClient = useQueryClient();
   const { data: categories = [] } = useCategories();
   const navigate = useNavigate();
@@ -146,12 +143,8 @@ export default function StudyPage() {
   const [playing, setPlaying] = useState(false);
   const [speed, setSpeed] = useState<1 | 0.8>(1);
   const [speakingWord, setSpeakingWord] = useState(false);
-  const [recording, setRecording] = useState(false);
-  const [recordingSeconds, setRecordingSeconds] = useState(0);
   const [speechError, setSpeechError] = useState<string | null>(null);
   const [transcript, setTranscript] = useState<string | null>(null);
-  const recorderRef = useRef<MediaRecorder | null>(null);
-  const chunksRef = useRef<Blob[]>([]);
   const seenRef = useRef<string[]>([]);
   const startedRef = useRef(false);
 
@@ -220,16 +213,6 @@ export default function StudyPage() {
     void startSession(initialCategory, "all", initialWordId);
   }, []);
 
-  // Tick the elapsed-time indicator while a speaking answer is being recorded.
-  useEffect(() => {
-    if (!recording) return;
-    setRecordingSeconds(0);
-    const interval = window.setInterval(() => {
-      setRecordingSeconds((seconds) => seconds + 1);
-    }, 1000);
-    return () => window.clearInterval(interval);
-  }, [recording]);
-
   // Autofocus the active typed answer when the word, step, view or difficulty
   // changes, and whenever a fresh pack arrives (the textarea only renders
   // once the pack is in, so the first focus attempt would miss it).
@@ -269,6 +252,40 @@ export default function StudyPage() {
       cancelled = true;
     };
   }, [word, getToken, t, difficulty]);
+
+  const { recording, recordingSeconds, startRecording, stopRecording } =
+    useStudyRecorder({
+      ready: Boolean(word && pack),
+      onBeforeStart: () => {
+        setPackError(null);
+        setSpeechError(null);
+        setTranscript(null);
+      },
+      onError: setSpeechError,
+      onRecorded: async (blob) => {
+        if (!word || !pack) return;
+        setBusyTab("speaking");
+        try {
+          const res = await evaluateSpeech(
+            word.id,
+            blob,
+            pack.speakingSentence,
+            await getToken(),
+            explanationLanguage,
+            undefined,
+            difficulty,
+          );
+          setTranscript(res.transcript);
+          setResults((r) => ({ ...r, speaking: res }));
+        } catch (err) {
+          setSpeechError(
+            (err as ApiError).message ?? t("study.training.speechCheckError"),
+          );
+        } finally {
+          setBusyTab(null);
+        }
+      },
+    });
 
   const goNext = async () => {
     if (loadingWord) return;
@@ -346,44 +363,24 @@ export default function StudyPage() {
   };
 
   /** TTS via Cloudflare, falling back to browser speechSynthesis. */
-  const playText = async (
+  const playText = (
+    play: typeof playDictationSpeech,
     text: string,
     rate: number,
     onDone: () => void,
-  ): Promise<void> => {
-    try {
-      const blob = await fetchSpeech(text, await getToken());
-      const url = URL.createObjectURL(blob);
-      const audio = new Audio(url);
-      audio.playbackRate = rate;
-      audio.onended = () => {
-        URL.revokeObjectURL(url);
-        onDone();
-      };
-      audio.onerror = () => {
-        URL.revokeObjectURL(url);
-        onDone();
-      };
-      await audio.play();
-    } catch {
-      try {
-        const utterance = new SpeechSynthesisUtterance(text);
-        utterance.lang = "en-US";
-        utterance.rate = rate;
-        utterance.onend = onDone;
-        utterance.onerror = onDone;
-        window.speechSynthesis.cancel();
-        window.speechSynthesis.speak(utterance);
-      } catch {
-        onDone();
-      }
-    }
-  };
+  ): Promise<void> =>
+    play(text, {
+      playbackRate: rate,
+      fallbackToSpeechSynthesis: true,
+      onDone,
+    });
 
   const playDictation = () => {
     if (!pack || playing) return;
+    stopHeaderSpeech();
+    setSpeakingWord(false);
     setPlaying(true);
-    void playText(pack.dictationSentence, speed, () => {
+    void playText(playDictationSpeech, pack.dictationSentence, speed, () => {
       setPlaying(false);
       // Send the focus back to the answer box once the audio ends, so the
       // student can type what they heard without tapping the field.
@@ -507,100 +504,6 @@ export default function StudyPage() {
       e.preventDefault();
       void submitTyped(mode);
     };
-
-  const startRecording = async () => {
-    setPackError(null);
-    setSpeechError(null);
-    setTranscript(null);
-    if (
-      !navigator.mediaDevices?.getUserMedia ||
-      typeof MediaRecorder === "undefined"
-    ) {
-      setSpeechError(t("study.micError"));
-      return;
-    }
-
-    let stream: MediaStream;
-    try {
-      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-    } catch {
-      setSpeechError(t("study.micError"));
-      return;
-    }
-
-    try {
-      const mimeType = RECORDING_MIME_CANDIDATES.find(
-        (type) => MediaRecorder.isTypeSupported?.(type) ?? false,
-      );
-      const recorder = mimeType
-        ? new MediaRecorder(stream, { mimeType })
-        : new MediaRecorder(stream);
-      chunksRef.current = [];
-      recorder.ondataavailable = (e) => {
-        if (e.data.size > 0) chunksRef.current.push(e.data);
-      };
-      recorder.onerror = () => {
-        stream.getTracks().forEach((track) => {
-          track.stop();
-        });
-        setRecording(false);
-        setSpeechError(t("study.training.speechCheckError"));
-      };
-      recorder.onstop = () => {
-        stream.getTracks().forEach((track) => {
-          track.stop();
-        });
-        setRecording(false);
-        void (async () => {
-          if (!word || !pack) return;
-          const blob = new Blob(chunksRef.current, {
-            type: recorder.mimeType || "audio/webm",
-          });
-          if (blob.size === 0) {
-            setSpeechError(t("study.training.noSpeech"));
-            return;
-          }
-          setBusyTab("speaking");
-          try {
-            const res = await evaluateSpeech(
-              word.id,
-              blob,
-              pack.speakingSentence,
-              await getToken(),
-              explanationLanguage,
-              undefined,
-              difficulty,
-            );
-            setTranscript(res.transcript);
-            setResults((r) => ({ ...r, speaking: res }));
-          } catch (err) {
-            setSpeechError(
-              (err as ApiError).message ?? t("study.training.speechCheckError"),
-            );
-          } finally {
-            setBusyTab(null);
-          }
-        })();
-      };
-      recorderRef.current = recorder;
-      recorder.start();
-      setRecording(true);
-    } catch {
-      stream.getTracks().forEach((track) => {
-        track.stop();
-      });
-      setSpeechError(t("study.micError"));
-    }
-  };
-
-  const stopRecording = () => {
-    const recorder = recorderRef.current;
-    if (recorder && recorder.state !== "inactive") {
-      recorder.stop();
-      return;
-    }
-    setRecording(false);
-  };
 
   /** Advance sequentially; after retrying a step from the summary, go back. */
   const continueFlow = () => {
@@ -755,8 +658,12 @@ export default function StudyPage() {
                 label={t(`study.training.tabs.${tab}`)}
                 speakingWord={speakingWord}
                 onListen={() => {
+                  stopDictationSpeech();
+                  setPlaying(false);
                   setSpeakingWord(true);
-                  void playText(word.term, 1, () => setSpeakingWord(false));
+                  void playText(playHeaderSpeech, word.term, 1, () =>
+                    setSpeakingWord(false),
+                  );
                 }}
               />
 

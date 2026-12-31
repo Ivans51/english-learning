@@ -6,7 +6,7 @@ export interface ApiError extends Error {
   code?: string;
 }
 
-async function apiJson(res: Response): Promise<unknown> {
+async function readJsonBody(res: Response): Promise<unknown> {
   try {
     return await res.json();
   } catch {
@@ -34,7 +34,7 @@ export async function apiFetch(
   if (!res.ok) {
     const err = new Error(`${res.status} ${res.statusText}`) as ApiError;
     err.status = res.status;
-    const body = (await apiJson(res)) as {
+    const body = (await readJsonBody(res)) as {
       error?: string;
       code?: string;
     } | null;
@@ -50,4 +50,28 @@ export async function apiFetch(
     throw err;
   }
   return res;
+}
+
+/** JSON request helper: `apiFetch` plus `res.json()` with the expected type. */
+export async function apiJson<T>(
+  path: string,
+  token: string | null,
+  init: RequestInit = {},
+): Promise<T> {
+  const res = await apiFetch(path, token, init);
+  return (await res.json()) as T;
+}
+
+/** JSON-body request helper for POST/PATCH/PUT endpoints. */
+export function apiJsonBody<T>(
+  path: string,
+  token: string | null,
+  method: "POST" | "PATCH" | "PUT",
+  body: unknown,
+): Promise<T> {
+  return apiJson<T>(path, token, {
+    method,
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
 }

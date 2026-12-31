@@ -1,12 +1,11 @@
-import type { Level } from "@english-learning/shared";
 import {
-  levelSchema,
   translateRequestSchema,
   translateResponseSchema,
 } from "@english-learning/shared";
 import { Hono } from "hono";
 import { getDb } from "../../db";
 import { categories } from "../../db/schema";
+import { toLevel } from "../../lib/level";
 import { jsonValidator } from "../../lib/validate";
 import { type AuthEnv, withUser } from "../../middlewares/auth.middleware";
 import { aiRateLimit } from "../../middlewares/rate-limit";
@@ -22,9 +21,7 @@ routes.post(
   withUser,
   async (c) => {
     const request = c.req.valid("json");
-    const level = levelSchema.safeParse(c.var.user.englishLevel).success
-      ? (c.var.user.englishLevel as Level)
-      : "A1";
+    const level = toLevel(c.var.user.englishLevel);
 
     // Existing category names only: the AI picks from this list (or null).
     let categoryNames: string[] = [];
