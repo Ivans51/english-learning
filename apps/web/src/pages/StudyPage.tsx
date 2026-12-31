@@ -31,7 +31,6 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { useCategories } from "@/features/categories/hooks/useCategories";
-import { fetchSpeech } from "@/features/practice/practice.api";
 import { StudyFeedbackPanel } from "@/features/study/components/StudyFeedbackPanel";
 import { StudySettingsSheet } from "@/features/study/components/StudySettingsSheet";
 import { StudySummary } from "@/features/study/components/StudySummary";
@@ -45,6 +44,7 @@ import {
   getRandomStudyWords,
   getStudyPack,
 } from "@/features/study/study.api";
+import { useSpeechAudio } from "@/hooks/useSpeechAudio";
 import type { ApiError } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
@@ -109,6 +109,7 @@ export default function StudyPage() {
     ? "en"
     : "es";
   const { getToken } = useAuth();
+  const { play: playSpeech } = useSpeechAudio();
   const queryClient = useQueryClient();
   const { data: categories = [] } = useCategories();
   const navigate = useNavigate();
@@ -346,39 +347,16 @@ export default function StudyPage() {
   };
 
   /** TTS via Cloudflare, falling back to browser speechSynthesis. */
-  const playText = async (
+  const playText = (
     text: string,
     rate: number,
     onDone: () => void,
-  ): Promise<void> => {
-    try {
-      const blob = await fetchSpeech(text, await getToken());
-      const url = URL.createObjectURL(blob);
-      const audio = new Audio(url);
-      audio.playbackRate = rate;
-      audio.onended = () => {
-        URL.revokeObjectURL(url);
-        onDone();
-      };
-      audio.onerror = () => {
-        URL.revokeObjectURL(url);
-        onDone();
-      };
-      await audio.play();
-    } catch {
-      try {
-        const utterance = new SpeechSynthesisUtterance(text);
-        utterance.lang = "en-US";
-        utterance.rate = rate;
-        utterance.onend = onDone;
-        utterance.onerror = onDone;
-        window.speechSynthesis.cancel();
-        window.speechSynthesis.speak(utterance);
-      } catch {
-        onDone();
-      }
-    }
-  };
+  ): Promise<void> =>
+    playSpeech(text, {
+      playbackRate: rate,
+      fallbackToSpeechSynthesis: true,
+      onDone,
+    });
 
   const playDictation = () => {
     if (!pack || playing) return;

@@ -1,6 +1,5 @@
-import { useAuth } from "@clerk/react";
-import { useCallback, useEffect, useRef, useState } from "react";
-import { fetchSpeech } from "@/features/practice/practice.api";
+import { useCallback, useEffect, useState } from "react";
+import { useSpeechAudio } from "@/hooks/useSpeechAudio";
 
 export interface UseTutorSpeech {
   /** Play `text`, or stop it when the same text is already playing. */
@@ -17,26 +16,13 @@ export interface UseTutorSpeech {
  * previous one instead of overlapping.
  */
 export function useTutorSpeech(): UseTutorSpeech {
-  const { getToken } = useAuth();
+  const { play, stop: stopAudio } = useSpeechAudio();
   const [speakingText, setSpeakingText] = useState<string | null>(null);
-  const audioRef = useRef<HTMLAudioElement | null>(null);
-  const urlRef = useRef<string | null>(null);
-  /** Bumped on every play/stop so a late fetch can't start over a newer tap. */
-  const requestRef = useRef(0);
 
   const stop = useCallback(() => {
-    requestRef.current += 1;
-    audioRef.current?.pause();
-    audioRef.current = null;
-    if (urlRef.current) {
-      URL.revokeObjectURL(urlRef.current);
-      urlRef.current = null;
-    }
-    if (typeof window !== "undefined" && "speechSynthesis" in window) {
-      window.speechSynthesis.cancel();
-    }
+    stopAudio();
     setSpeakingText(null);
-  }, []);
+  }, [stopAudio]);
 
   // Never keep playing (or holding a blob URL) after the chat closes.
   useEffect(() => stop, [stop]);
@@ -49,34 +35,18 @@ export function useTutorSpeech(): UseTutorSpeech {
       }
 
       stop();
-      const request = ++requestRef.current;
       setSpeakingText(text);
 
       try {
-        const blob = await fetchSpeech(text, await getToken());
-        if (request !== requestRef.current) return;
-        const url = URL.createObjectURL(blob);
-        urlRef.current = url;
-        const audio = new Audio(url);
-        audioRef.current = audio;
-        audio.onended = stop;
-        audio.onerror = stop;
-        await audio.play();
+        await play(text, {
+          fallbackToSpeechSynthesis: true,
+          onDone: stop,
+        });
       } catch {
-        if (request !== requestRef.current) return;
-        // TTS unavailable (or blocked): fall back to the browser voice.
-        try {
-          const utterance = new SpeechSynthesisUtterance(text);
-          utterance.lang = "en-US";
-          utterance.onend = stop;
-          utterance.onerror = stop;
-          window.speechSynthesis.speak(utterance);
-        } catch {
-          stop();
-        }
+        stop();
       }
     },
-    [speakingText, stop, getToken],
+    [speakingText, stop, play],
   );
 
   return { speak, speakingText };

@@ -1,4 +1,3 @@
-import { useAuth } from "@clerk/react";
 import {
   ArrowRightLeft,
   Check,
@@ -22,12 +21,12 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { useCategories } from "@/features/categories/hooks/useCategories";
-import { fetchSpeech } from "@/features/practice/practice.api";
 import {
   AddTranslatedWordDialog,
   type TranslatedWordDraft,
 } from "@/features/translate/components/AddTranslatedWordDialog";
 import { useTranslate } from "@/features/translate/hooks/useTranslate";
+import { useSpeechAudio } from "@/hooks/useSpeechAudio";
 import type { ApiError } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
@@ -48,7 +47,7 @@ interface LastTranslation {
 
 export default function TranslatePage() {
   const { t } = useTranslation();
-  const { getToken } = useAuth();
+  const { play: playSpeech } = useSpeechAudio();
   const [source, setSource] = useState<SourceChoice>("auto");
   const [target, setTarget] = useState<Lang>("es");
   const [text, setText] = useState("");
@@ -115,18 +114,7 @@ export default function TranslatePage() {
     setSpeaking(key);
     setAudioError(null);
     try {
-      const blob = await fetchSpeech(value, await getToken());
-      const url = URL.createObjectURL(blob);
-      const audio = new Audio(url);
-      audio.onended = () => {
-        setSpeaking(null);
-        URL.revokeObjectURL(url);
-      };
-      audio.onerror = () => {
-        setSpeaking(null);
-        URL.revokeObjectURL(url);
-      };
-      await audio.play();
+      await playSpeech(value, { onDone: () => setSpeaking(null) });
     } catch (err) {
       setSpeaking(null);
       setAudioError((err as ApiError).message ?? t("words.audioError"));

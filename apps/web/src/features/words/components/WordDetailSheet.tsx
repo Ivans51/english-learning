@@ -1,4 +1,3 @@
-import { useAuth } from "@clerk/react";
 import type { Word } from "@english-learning/shared";
 import { BookOpen, Pencil, Sparkles, Trash2, Volume2 } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -15,9 +14,9 @@ import {
 import { Switch } from "@/components/ui/switch";
 import { categoryLabel } from "@/features/categories/categoryLabels";
 import { useSetStudyStatus } from "@/features/words/hooks/useSetStudyStatus";
+import { useSpeechAudio } from "@/hooks/useSpeechAudio";
 import type { ApiError } from "@/lib/api";
 import { cn } from "@/lib/utils";
-import { fetchSpeech } from "../../practice/practice.api";
 import { WordExplanationBlock } from "./WordExplanationBlock";
 
 /**
@@ -50,7 +49,7 @@ export function WordDetailSheet({
   onDelete?: (word: Word) => void;
 }) {
   const { t } = useTranslation();
-  const { getToken } = useAuth();
+  const { play: playSpeech } = useSpeechAudio();
   const statusMutation = useSetStudyStatus();
   const [speaking, setSpeaking] = useState(false);
   const [speakError, setSpeakError] = useState<string | null>(null);
@@ -100,18 +99,7 @@ export function WordDetailSheet({
     setSpeaking(true);
     setSpeakError(null);
     try {
-      const blob = await fetchSpeech(word.term, await getToken());
-      const url = URL.createObjectURL(blob);
-      const audio = new Audio(url);
-      audio.onended = () => {
-        setSpeaking(false);
-        URL.revokeObjectURL(url);
-      };
-      audio.onerror = () => {
-        setSpeaking(false);
-        URL.revokeObjectURL(url);
-      };
-      await audio.play();
+      await playSpeech(word.term, { onDone: () => setSpeaking(false) });
     } catch (err) {
       setSpeaking(false);
       setSpeakError((err as ApiError).message ?? t("words.audioError"));
