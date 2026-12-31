@@ -426,7 +426,8 @@ keeps its blob response and `streamChat` keeps its incremental SSE reader.
 #### Translate Page (`/translate`)
 
 - Source/target language controls, auto-detect, text input and result card
-  (`TranslateResultCard`) with listen (Cloudflare TTS + browser fallback), copy,
+  (`TranslateResultCard`) with listen (Cloudflare TTS; if playback fails an
+  error is shown, with no browser speechSynthesis fallback), copy,
   and "Add to my words" (`AddTranslatedWordDialog`).
 - `useTranslate` calls `POST /api/translate`.
 
