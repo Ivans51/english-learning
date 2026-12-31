@@ -133,6 +133,16 @@ export default function WordsPage() {
     navigate(`/study?wordId=${word.id}`);
   };
 
+  // Applied to both the first explanation request and its retry so the open
+  // sheet receives the explanation even when the word is no longer in `words`.
+  const applyExplanation = (updated: Word) => {
+    setSelectedWord((current) =>
+      current?.id === updated.id
+        ? { ...current, aiExplanation: updated.aiExplanation }
+        : current,
+    );
+  };
+
   return (
     <div className="space-y-4 pb-24 md:space-y-6 md:pb-0">
       <div className="flex items-end justify-between gap-3">
@@ -198,7 +208,10 @@ export default function WordsPage() {
           error={explainMutation.error as ApiError}
           onRetry={
             explainMutation.variables
-              ? () => explainMutation.mutate(explainMutation.variables)
+              ? () =>
+                  explainMutation.mutate(explainMutation.variables, {
+                    onSuccess: applyExplanation,
+                  })
               : undefined
           }
         />
@@ -268,15 +281,7 @@ export default function WordsPage() {
             : null
         }
         onExplain={(wordId) =>
-          explainMutation.mutate(wordId, {
-            onSuccess: (updated) => {
-              setSelectedWord((current) =>
-                current?.id === updated.id
-                  ? { ...current, aiExplanation: updated.aiExplanation }
-                  : current,
-              );
-            },
-          })
+          explainMutation.mutate(wordId, { onSuccess: applyExplanation })
         }
         onPractice={startPractice}
         onEdit={(word) => {
