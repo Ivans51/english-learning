@@ -1,7 +1,6 @@
 import type {
   CheckType,
   CreateWordInput,
-  Level,
   PracticeChatRequest,
   PracticeChatResponse,
   PracticeSentence,
@@ -13,7 +12,6 @@ import type {
   WordsQuery,
   WordsResponse,
 } from "@english-learning/shared";
-import { levelSchema } from "@english-learning/shared";
 import {
   and,
   asc,
@@ -35,6 +33,7 @@ import {
   words,
 } from "../../db/schema";
 import { HttpError } from "../../lib/errors";
+import { toLevel, toNullableLevel } from "../../lib/level";
 import {
   generateWordExplanation,
   generateWordPracticeSentence,
@@ -45,9 +44,6 @@ import type { UserRow } from "../users/users.service";
 type WordRow = typeof words.$inferSelect;
 type CategoryRow = typeof categories.$inferSelect;
 type ProgressRow = typeof userWordProgress.$inferSelect;
-
-const toLevel = (value: string): Level =>
-  levelSchema.safeParse(value).success ? (value as Level) : "A1";
 
 /** Global words are for everyone; a user's own words are theirs alone. */
 export const canSee = (row: WordRow, userId: string) =>
@@ -93,9 +89,7 @@ export function toPublicWord(
         }
       : null,
     userId: row.userId,
-    level: levelSchema.safeParse(row.level ?? "").success
-      ? (row.level as Level)
-      : null,
+    level: toNullableLevel(row.level),
     sortOrder: row.sortOrder,
     progress: progress
       ? {

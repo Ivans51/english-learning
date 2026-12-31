@@ -1,15 +1,11 @@
 import type { UpdateProfileInput, User } from "@english-learning/shared";
-import { levelSchema } from "@english-learning/shared";
 import { eq } from "drizzle-orm";
 import { getDb } from "../../db";
 import { users } from "../../db/schema";
 import { HttpError } from "../../lib/errors";
+import { toLevel } from "../../lib/level";
 
 export type UserRow = typeof users.$inferSelect;
-
-/** Neon only stores text for the level; map anything unexpected back to A1. */
-const toLevel = (value: string) =>
-  levelSchema.safeParse(value).success ? (value as User["englishLevel"]) : "A1";
 
 /**
  * Get-or-create: Clerk tells us *who* signed in, this row stores what Clerk

@@ -14,7 +14,6 @@ import type {
   Word,
 } from "@english-learning/shared";
 import {
-  levelSchema,
   STUDY_MODE_TO_CHECK,
   STUDY_PASS_AVERAGE,
   studyAverage,
@@ -30,6 +29,7 @@ import {
 } from "../../db/schema";
 import { transcribeAudio } from "../../lib/cloudflare";
 import { HttpError } from "../../lib/errors";
+import { toLevel } from "../../lib/level";
 import {
   evaluateStudyExercise,
   evaluateStudySpeech,
@@ -44,9 +44,6 @@ import {
   toPublicWordForUser,
   visibleWordExplanation,
 } from "../words/words.service";
-
-const toLevel = (value: string): Level =>
-  levelSchema.safeParse(value).success ? (value as Level) : "A1";
 
 /** Load a word the caller may see, or 404 (never confirms others' words). */
 async function requireVisibleWord(userId: string, wordId: string) {

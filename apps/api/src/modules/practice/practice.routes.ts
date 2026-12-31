@@ -1,12 +1,11 @@
-import type { Level } from "@english-learning/shared";
 import {
   checkMeaningRequestSchema,
   checkWritingRequestSchema,
-  levelSchema,
   ttsRequestSchema,
 } from "@english-learning/shared";
 import { Hono } from "hono";
 import { generateSpeech, transcribeAudio } from "../../lib/cloudflare";
+import { toLevel } from "../../lib/level";
 import { jsonValidator } from "../../lib/validate";
 import { type AuthEnv, withUser } from "../../middlewares/auth.middleware";
 import { aiRateLimit } from "../../middlewares/rate-limit";
@@ -61,9 +60,7 @@ routes.post(
   jsonValidator(checkMeaningRequestSchema),
   async (c) => {
     const { term, expected, actual } = c.req.valid("json");
-    const level = levelSchema.safeParse(c.var.user.englishLevel).success
-      ? (c.var.user.englishLevel as Level)
-      : "A1";
+    const level = toLevel(c.var.user.englishLevel);
     return c.json(
       await validateMeaning({
         userId: c.var.user.id,

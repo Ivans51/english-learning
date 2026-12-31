@@ -1,23 +1,17 @@
-import type { Level } from "@english-learning/shared";
 import {
   chatRequestSchema,
-  levelSchema,
   randomTopicRequestSchema,
 } from "@english-learning/shared";
 import { Hono } from "hono";
 import { streamSSE } from "hono/streaming";
 import { HttpError } from "../../lib/errors";
+import { toLevel } from "../../lib/level";
 import { jsonValidator } from "../../lib/validate";
 import { type AuthEnv, withUser } from "../../middlewares/auth.middleware";
 import { aiRateLimit } from "../../middlewares/rate-limit";
 import { generateRandomTopic, streamChat } from "../ai/ai.service";
 
 export const routes = new Hono<AuthEnv>();
-
-/** Coerce the stored level string to a Level, defaulting to A1. */
-function levelOf(value: string): Level {
-  return levelSchema.safeParse(value).success ? (value as Level) : "A1";
-}
 
 const chatRateLimit = aiRateLimit();
 
@@ -39,7 +33,7 @@ routes.post(
       try {
         for await (const event of streamChat({
           userId: user.id,
-          level: levelOf(user.englishLevel),
+          level: toLevel(user.englishLevel),
           topic,
           history: messages,
         })) {
@@ -67,7 +61,7 @@ routes.post(
     return c.json(
       await generateRandomTopic({
         userId: c.var.user.id,
-        level: levelOf(c.var.user.englishLevel),
+        level: toLevel(c.var.user.englishLevel),
         exclude,
       }),
     );
