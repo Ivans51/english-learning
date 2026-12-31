@@ -37,6 +37,7 @@ import { StudySummary } from "@/features/study/components/StudySummary";
 import { StudyTopBar } from "@/features/study/components/StudyTopBar";
 import { StudyWordHeader } from "@/features/study/components/StudyWordHeader";
 import { MODES, type Scores } from "@/features/study/constants";
+import { useStudyRecorder } from "@/features/study/hooks/useStudyRecorder";
 import {
   completeStudy,
   evaluateExercise,
@@ -56,13 +57,6 @@ const formatDuration = (totalSeconds: number): string => {
   const seconds = totalSeconds % 60;
   return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
 };
-
-const RECORDING_MIME_CANDIDATES = [
-  "audio/webm;codecs=opus",
-  "audio/webm",
-  "audio/mp4",
-  "audio/ogg;codecs=opus",
-];
 
 /** Compact "New sentence" action tucked inside each exercise card. */
 function StudyRegenerateButton({
@@ -147,12 +141,8 @@ export default function StudyPage() {
   const [playing, setPlaying] = useState(false);
   const [speed, setSpeed] = useState<1 | 0.8>(1);
   const [speakingWord, setSpeakingWord] = useState(false);
-  const [recording, setRecording] = useState(false);
-  const [recordingSeconds, setRecordingSeconds] = useState(0);
   const [speechError, setSpeechError] = useState<string | null>(null);
   const [transcript, setTranscript] = useState<string | null>(null);
-  const recorderRef = useRef<MediaRecorder | null>(null);
-  const chunksRef = useRef<Blob[]>([]);
   const seenRef = useRef<string[]>([]);
   const startedRef = useRef(false);
 
@@ -221,16 +211,6 @@ export default function StudyPage() {
     void startSession(initialCategory, "all", initialWordId);
   }, []);
 
-  // Tick the elapsed-time indicator while a speaking answer is being recorded.
-  useEffect(() => {
-    if (!recording) return;
-    setRecordingSeconds(0);
-    const interval = window.setInterval(() => {
-      setRecordingSeconds((seconds) => seconds + 1);
-    }, 1000);
-    return () => window.clearInterval(interval);
-  }, [recording]);
-
   // Autofocus the active typed answer when the word, step, view or difficulty
   // changes, and whenever a fresh pack arrives (the textarea only renders
   // once the pack is in, so the first focus attempt would miss it).
@@ -270,6 +250,40 @@ export default function StudyPage() {
       cancelled = true;
     };
   }, [word, getToken, t, difficulty]);
+
+  const { recording, recordingSeconds, startRecording, stopRecording } =
+    useStudyRecorder({
+      ready: Boolean(word && pack),
+      onBeforeStart: () => {
+        setPackError(null);
+        setSpeechError(null);
+        setTranscript(null);
+      },
+      onError: setSpeechError,
+      onRecorded: async (blob) => {
+        if (!word || !pack) return;
+        setBusyTab("speaking");
+        try {
+          const res = await evaluateSpeech(
+            word.id,
+            blob,
+            pack.speakingSentence,
+            await getToken(),
+            explanationLanguage,
+            undefined,
+            difficulty,
+          );
+          setTranscript(res.transcript);
+          setResults((r) => ({ ...r, speaking: res }));
+        } catch (err) {
+          setSpeechError(
+            (err as ApiError).message ?? t("study.training.speechCheckError"),
+          );
+        } finally {
+          setBusyTab(null);
+        }
+      },
+    });
 
   const goNext = async () => {
     if (loadingWord) return;
@@ -485,100 +499,6 @@ export default function StudyPage() {
       e.preventDefault();
       void submitTyped(mode);
     };
-
-  const startRecording = async () => {
-    setPackError(null);
-    setSpeechError(null);
-    setTranscript(null);
-    if (
-      !navigator.mediaDevices?.getUserMedia ||
-      typeof MediaRecorder === "undefined"
-    ) {
-      setSpeechError(t("study.micError"));
-      return;
-    }
-
-    let stream: MediaStream;
-    try {
-      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-    } catch {
-      setSpeechError(t("study.micError"));
-      return;
-    }
-
-    try {
-      const mimeType = RECORDING_MIME_CANDIDATES.find(
-        (type) => MediaRecorder.isTypeSupported?.(type) ?? false,
-      );
-      const recorder = mimeType
-        ? new MediaRecorder(stream, { mimeType })
-        : new MediaRecorder(stream);
-      chunksRef.current = [];
-      recorder.ondataavailable = (e) => {
-        if (e.data.size > 0) chunksRef.current.push(e.data);
-      };
-      recorder.onerror = () => {
-        stream.getTracks().forEach((track) => {
-          track.stop();
-        });
-        setRecording(false);
-        setSpeechError(t("study.training.speechCheckError"));
-      };
-      recorder.onstop = () => {
-        stream.getTracks().forEach((track) => {
-          track.stop();
-        });
-        setRecording(false);
-        void (async () => {
-          if (!word || !pack) return;
-          const blob = new Blob(chunksRef.current, {
-            type: recorder.mimeType || "audio/webm",
-          });
-          if (blob.size === 0) {
-            setSpeechError(t("study.training.noSpeech"));
-            return;
-          }
-          setBusyTab("speaking");
-          try {
-            const res = await evaluateSpeech(
-              word.id,
-              blob,
-              pack.speakingSentence,
-              await getToken(),
-              explanationLanguage,
-              undefined,
-              difficulty,
-            );
-            setTranscript(res.transcript);
-            setResults((r) => ({ ...r, speaking: res }));
-          } catch (err) {
-            setSpeechError(
-              (err as ApiError).message ?? t("study.training.speechCheckError"),
-            );
-          } finally {
-            setBusyTab(null);
-          }
-        })();
-      };
-      recorderRef.current = recorder;
-      recorder.start();
-      setRecording(true);
-    } catch {
-      stream.getTracks().forEach((track) => {
-        track.stop();
-      });
-      setSpeechError(t("study.micError"));
-    }
-  };
-
-  const stopRecording = () => {
-    const recorder = recorderRef.current;
-    if (recorder && recorder.state !== "inactive") {
-      recorder.stop();
-      return;
-    }
-    setRecording(false);
-  };
 
   /** Advance sequentially; after retrying a step from the summary, go back. */
   const continueFlow = () => {
