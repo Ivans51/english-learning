@@ -52,7 +52,7 @@ export function toPublicUser(row: UserRow): User {
     displayName: row.displayName,
     englishLevel: toLevel(row.englishLevel),
     nativeLanguage: row.nativeLanguage,
-    dailyGoalWords: row.dailyGoalWords,
+    dailyReviewLimit: row.dailyReviewLimit,
     streak: row.streak,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),

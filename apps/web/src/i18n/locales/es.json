@@ -402,7 +402,7 @@
     "streak": "Racha actual",
     "streakDays_one": "{{count}} día",
     "streakDays_other": "{{count}} días",
-    "dailyGoal": "Objetivo diario de palabras",
+    "dailyGoal": "Límite diario de repaso (5–20)",
     "displayName": "Nombre visible",
     "englishLevel": "Nivel de inglés",
     "levelHelp": "Las explicaciones se redactan en este nivel.",

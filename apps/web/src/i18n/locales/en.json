@@ -402,7 +402,7 @@
     "streak": "Current streak",
     "streakDays_one": "{{count}} day",
     "streakDays_other": "{{count}} days",
-    "dailyGoal": "Daily word goal",
+    "dailyGoal": "Daily review limit (5–20)",
     "displayName": "Display name",
     "englishLevel": "English level",
     "levelHelp": "Explanations are written at this level.",

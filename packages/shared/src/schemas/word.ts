@@ -1,8 +1,9 @@
+// TEMPORARY COMPILE SHIM: untouched frontend imports this legacy schema until the clean-slate UI phase replaces it. Backend must not import it.
 import { z } from "zod";
 import { wordExplanationSchema } from "./ai";
 import { categorySchema } from "./category";
+import { checkTypeSchema } from "./legacy-study";
 import { levelSchema } from "./level";
-import { checkTypeSchema } from "./study";
 
 /**
  * A word, as the API returns it.

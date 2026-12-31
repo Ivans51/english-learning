@@ -1,7 +1,7 @@
 import { Mistral } from "@mistralai/mistralai";
 import type { z } from "zod";
 import { env } from "../config/env";
-import { aiFailedError, aiNotConfiguredError } from "./errors";
+import { aiFailedError, aiNotConfiguredError, type HttpError } from "./errors";
 import { postProviderCompletion } from "./provider-request";
 import { captureException } from "./sentry";
 
@@ -52,6 +52,11 @@ export interface CompleteJsonInput<T> {
   maxTokens?: number;
   /** When set, used instead of the server's Mistral key. */
   provider?: AiProviderConfig;
+  /**
+   * Number of JSON repair retries after a parse/schema failure. Defaults to 1
+   * and never retries transport/provider errors.
+   */
+  maxRepairAttempts?: number;
 }
 
 export interface ChatMessage {
@@ -181,44 +186,122 @@ async function callOpenAICompatible(
   };
 }
 
+interface ValidationFailure {
+  ok: false;
+  kind: "parse" | "schema";
+  issues: string[];
+}
+
+interface ValidationSuccess<T> {
+  ok: true;
+  data: T;
+}
+
+type ValidationResult<T> = ValidationSuccess<T> | ValidationFailure;
+
+function formatIssues(issues: z.core.$ZodIssue[]): string[] {
+  return issues.slice(0, 10).map((issue) => {
+    const path = issue.path.length > 0 ? issue.path.join(".") : "root";
+    const message =
+      issue.message.length > 200
+        ? `${issue.message.slice(0, 200)}...`
+        : issue.message;
+    return `${path}: ${message}`;
+  });
+}
+
+/** Parse model JSON and validate it without logging raw model/user text. */
+function validateContent<T>(
+  content: string | undefined,
+  schema: z.ZodType<T>,
+): ValidationResult<T> {
+  if (!content) {
+    return { ok: false, kind: "parse", issues: ["response was empty"] };
+  }
+
+  let raw: unknown;
+  try {
+    raw = JSON.parse(content);
+  } catch {
+    return {
+      ok: false,
+      kind: "parse",
+      issues: ["response was not valid JSON"],
+    };
+  }
+
+  const parsed = schema.safeParse(raw);
+  if (!parsed.success) {
+    return {
+      ok: false,
+      kind: "schema",
+      issues: formatIssues(parsed.error.issues),
+    };
+  }
+
+  return { ok: true, data: parsed.data };
+}
+
+function validationError(stage: string, failure: ValidationFailure): HttpError {
+  const error = new Error(
+    failure.kind === "parse"
+      ? "AI returned invalid JSON"
+      : "AI response failed schema validation",
+  );
+  captureException(error, {
+    stage: `${stage}.${failure.kind}`,
+    issues: failure.issues,
+  });
+  console.error(
+    failure.kind === "parse"
+      ? "ai response was not valid JSON"
+      : "ai response failed schema validation:",
+    failure.issues,
+  );
+  return aiFailedError(
+    failure.kind === "parse"
+      ? "AI returned invalid JSON"
+      : "AI response did not match the expected shape",
+  );
+}
+
 /** Parse the model's JSON and validate it against the caller's schema. */
 function parseAndValidate<T>(
   content: string | undefined,
   schema: z.ZodType<T>,
   stage: string,
 ): T {
-  if (!content) throw aiFailedError("AI returned an empty response");
-
-  let raw: unknown;
-  try {
-    raw = JSON.parse(content);
-  } catch {
-    captureException(new Error("AI returned invalid JSON"), {
-      stage: `${stage}.parse`,
-      preview: content.slice(0, 500),
-    });
-    console.error("ai response was not JSON:", content.slice(0, 500));
-    throw aiFailedError("AI returned invalid JSON");
-  }
-
-  const parsed = schema.safeParse(raw);
-  if (!parsed.success) {
-    captureException(new Error("AI response failed schema validation"), {
-      stage: `${stage}.schema`,
-      issues: parsed.error.issues,
-    });
-    console.error("AI response failed schema validation:", parsed.error.issues);
-    throw aiFailedError("AI response did not match the expected shape");
-  }
-
-  return parsed.data;
+  const result = validateContent(content, schema);
+  if (!result.ok) throw validationError(stage, result);
+  return result.data;
 }
 
-export async function completeJson<T>(
-  input: CompleteJsonInput<T>,
-): Promise<JsonCompletion<T>> {
-  const messages: ChatMessage[] = [{ role: "user", content: input.user }];
-  const { content, tokens } = input.provider
+function addTokens(
+  total: number | undefined,
+  next: number | undefined,
+): number | undefined {
+  if (next === undefined) return total;
+  return (total ?? 0) + next;
+}
+
+function repairPrompt(issues: string[]): string {
+  const detail = issues.join("; ").slice(0, 1000);
+  return [
+    "Your previous response could not be validated.",
+    `Validation errors: ${detail}`,
+    "Return corrected JSON only that satisfies the required schema.",
+    "Do not include markdown fences, prose, or explanations.",
+  ].join("\n");
+}
+
+async function callModel(
+  input: Pick<
+    CompleteJsonInput<unknown>,
+    "provider" | "system" | "maxTokens" | "temperature"
+  >,
+  messages: ChatMessage[],
+): Promise<RawCompletion> {
+  return input.provider
     ? await callOpenAICompatible(
         input.provider,
         input.system,
@@ -232,9 +315,38 @@ export async function completeJson<T>(
         input.maxTokens,
         input.temperature,
       );
+}
 
-  const data = parseAndValidate(content, input.schema, "ai.json");
-  return { data, tokens };
+export async function completeJson<T>(
+  input: CompleteJsonInput<T>,
+): Promise<JsonCompletion<T>> {
+  const messages: ChatMessage[] = [{ role: "user", content: input.user }];
+  let aggregateTokens: number | undefined;
+  let raw = await callModel(input, messages);
+  aggregateTokens = addTokens(aggregateTokens, raw.tokens);
+  let validation = validateContent(raw.content, input.schema);
+
+  const maxRepairAttempts = Math.max(
+    0,
+    Math.floor(input.maxRepairAttempts ?? 1),
+  );
+  let repairs = 0;
+  while (!validation.ok && repairs < maxRepairAttempts) {
+    repairs += 1;
+    const repairMessages: ChatMessage[] = [
+      ...messages,
+      { role: "assistant", content: raw.content ?? "" },
+      { role: "user", content: repairPrompt(validation.issues) },
+    ];
+    raw = await callModel(input, repairMessages);
+    aggregateTokens = addTokens(aggregateTokens, raw.tokens);
+    validation = validateContent(raw.content, input.schema);
+  }
+
+  if (!validation.ok) {
+    throw validationError("ai.json", validation);
+  }
+  return { data: validation.data, tokens: aggregateTokens };
 }
 
 /**

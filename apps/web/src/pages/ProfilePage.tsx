@@ -66,7 +66,7 @@ export default function ProfilePage() {
           <p className="text-base text-muted-foreground">
             {t("profile.dailyGoal")}
           </p>
-          <p className="text-3xl font-bold">{user.dailyGoalWords}</p>
+          <p className="text-3xl font-bold">{user.dailyReviewLimit}</p>
         </div>
       </div>
 

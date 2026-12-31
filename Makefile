@@ -1,4 +1,4 @@
-.PHONY: help install dev build check typecheck lint format test test-watch clean clean-web sw-help db-generate db-migrate db-seed smoke dev-web dev-api env-link encryption-key
+.PHONY: help install dev build check typecheck lint format test test-watch clean clean-web sw-help db-generate db-migrate db-push dev-web dev-api env-link encryption-key
 
 # Port for the web dev server. Override to dodge stale service workers that
 # another project may have registered on the default origin (blank screen):
@@ -66,12 +66,6 @@ db-migrate: ## Apply Drizzle migrations
 
 db-push: ## Push schema directly (dev only)
 	pnpm --filter @english-learning/api db:push
-
-db-seed: ## Seed categories, words and topics (idempotent)
-	pnpm --filter @english-learning/api db:seed
-
-smoke: ## Run the API service-layer smoke check
-	pnpm --filter @english-learning/api smoke
 
 clean: ## Remove build artifacts and node_modules
 	rm -rf node_modules apps/*/node_modules packages/*/node_modules

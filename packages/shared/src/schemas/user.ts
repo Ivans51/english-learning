@@ -9,7 +9,7 @@ export const userSchema = z.object({
   displayName: z.string().max(120),
   englishLevel: levelSchema,
   nativeLanguage: z.string().min(2).max(35),
-  dailyGoalWords: z.number().int().positive(),
+  dailyReviewLimit: z.number().int().min(5).max(20),
   streak: z.number().int().nonnegative(),
   createdAt: z.string(),
   updatedAt: z.string(),
@@ -20,7 +20,7 @@ export const updateProfileSchema = z
   .object({
     displayName: z.string().trim().min(1).max(120).optional(),
     englishLevel: levelSchema.optional(),
-    dailyGoalWords: z.number().int().min(1).max(200).optional(),
+    dailyReviewLimit: z.number().int().min(5).max(20).optional(),
   })
   .refine(
     (value) => Object.values(value).some((field) => field !== undefined),

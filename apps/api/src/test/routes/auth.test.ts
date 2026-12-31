@@ -17,11 +17,11 @@ describe("auth guards", () => {
     });
   });
 
-  it("POST /api/words returns 401 without a session", async () => {
-    const res = await app.request("/api/words", {
-      method: "POST",
+  it("PATCH /api/profile returns 401 without a session", async () => {
+    const res = await app.request("/api/profile", {
+      method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ term: "hello" }),
+      body: JSON.stringify({ dailyReviewLimit: 10 }),
     });
     expect(res.status).toBe(401);
     expect(await res.json()).toEqual({

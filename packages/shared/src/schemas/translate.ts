@@ -1,3 +1,4 @@
+// TEMPORARY COMPILE SHIM: untouched frontend imports this legacy schema until the clean-slate UI phase replaces it. Backend must not import it.
 import { z } from "zod";
 
 /** Detects whether a text is English or Spanish. */

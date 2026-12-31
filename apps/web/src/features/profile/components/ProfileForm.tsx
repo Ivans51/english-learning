@@ -37,7 +37,7 @@ export function ProfileForm({
     defaultValues: {
       displayName: user.displayName,
       englishLevel: user.englishLevel,
-      dailyGoalWords: user.dailyGoalWords,
+      dailyReviewLimit: user.dailyReviewLimit,
     },
   });
 
@@ -91,14 +91,14 @@ export function ProfileForm({
         <Input
           id="profile-goal"
           type="number"
-          min={1}
-          max={200}
+          min={5}
+          max={20}
           className="h-12 text-base"
-          {...register("dailyGoalWords", { valueAsNumber: true })}
+          {...register("dailyReviewLimit", { valueAsNumber: true })}
         />
-        {errors.dailyGoalWords && (
+        {errors.dailyReviewLimit && (
           <p className="text-base text-destructive">
-            {errors.dailyGoalWords.message}
+            {errors.dailyReviewLimit.message}
           </p>
         )}
       </div>
