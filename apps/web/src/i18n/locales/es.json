@@ -7,7 +7,7 @@
     "navigation": "Navegación",
     "words": "Baúl",
     "study": "Estudiar",
-    "topics": "Temas",
+    "discover": "Descubrir",
     "translate": "Analizador",
     "chat": "Chat",
     "profile": "Perfil",
@@ -108,6 +108,10 @@
     "AI_UNKNOWN": {
       "title": "Algo salió mal",
       "body": "No se pudo completar la solicitud."
+    },
+    "RATE_LIMITED": {
+      "title": "Demasiadas solicitudes de IA",
+      "body": "Alcanzaste el límite de solicitudes de IA por ahora. Espera un momento e inténtalo de nuevo."
     }
   },
   "study": {
@@ -248,53 +252,6 @@
     "writePlaceholder": "Escribe tu oración…",
     "loadError": "No se pudo cargar una oración.",
     "playError": "No se pudo reproducir el audio."
-  },
-  "topics": {
-    "title": "Temas de gramática",
-    "subtitle": "Explora guías de gramática o genera cualquier tema con IA.",
-    "placeholder": "p. ej. Estilo indirecto",
-    "titleAria": "Título del tema",
-    "generating": "Generando…",
-    "generate": "Generar",
-    "loadError": "No se pudieron cargar los temas.",
-    "loading": "Cargando temas…",
-    "empty": "Aún no hay temas — toca + para generar el primero.",
-    "deleteAria": "Eliminar {{title}}",
-    "aiOnDemand": "✨ IA a demanda",
-    "filterAria": "Filtrar por nivel",
-    "allLevels": "Todos",
-    "scopeAria": "Filtrar por autoría",
-    "scope": {
-      "all": "Todos",
-      "official": "Oficiales",
-      "mine": "Míos"
-    },
-    "searchPlaceholder": "Buscar temas…",
-    "searchAria": "Buscar temas",
-    "filters": "Filtros",
-    "filtersDescription": "Afina la lista de temas.",
-    "filtersAria": "Filtros ({{count}})",
-    "clearFilters": "Limpiar filtros",
-    "noMatches": "Ningún tema coincide con estos filtros.",
-    "open": "Abrir tema →",
-    "openAria": "Abrir {{title}}",
-    "add": "Añadir tema",
-    "addAria": "Añadir tema",
-    "addTitle": "Añadir un tema",
-    "addDescription": "Escribe un título y la IA redactará una guía de gramática.",
-    "deleteTitle": "¿Eliminar tema?",
-    "deleteDescription": "“{{title}}” se eliminará de tu lista. Esto no se puede deshacer.",
-    "rules": "Reglas",
-    "examples": "Ejemplos",
-    "commonMistakes": "Errores comunes"
-  },
-  "topicDetail": {
-    "allTopics": "← Todos los temas",
-    "loading": "Cargando tema…",
-    "notFound": "Tema no encontrado.",
-    "explanation": "Explicación",
-    "generating": "Generando la explicación por primera vez — esto puede tardar unos segundos.",
-    "noExplanation": "Aún no hay explicación."
   },
   "chat": {
     "title": "Chat",
@@ -499,5 +456,67 @@
     "audioError": "No se pudo reproducir el audio.",
     "deleteTitle": "¿Eliminar elemento?",
     "deleteDescription": "“{{term}}” se eliminará permanentemente de tu baúl. Esto no se puede deshacer."
+  },
+  "discovery": {
+    "title": "Descubrir",
+    "subtitle": "Recibe cinco tarjetas nuevas de inglés sobre cualquier tema y conserva solo lo útil.",
+    "form": {
+      "typeLabel": "¿Qué quieres descubrir?",
+      "typeAria": "Tipo lingüístico",
+      "topicLabel": "Tema de interés",
+      "topicPlaceholder": "p. ej. Conversaciones de oficina, cocina, videojuegos…",
+      "topicAria": "Tema de interés",
+      "generate": "Generar 5 tarjetas",
+      "generating": "Generando 5 tarjetas…",
+      "generatingHint": "Eligiendo cinco ejemplos nuevos para ti…"
+    },
+    "typeDescriptions": {
+      "VOCAB": "Palabras sueltas y expresiones cortas que puedes usar de inmediato.",
+      "PHRASAL_VERB": "Expresiones de verbo + partícula como «give up» o «look after».",
+      "IDIOM": "Expresiones fijas con significado no literal, como «break the ice».",
+      "COLLOCATION": "Palabras que suelen ir juntas, como «make a decision».",
+      "SLANG": "Palabras y expresiones informales usadas en conversaciones casuales.",
+      "REDUCTION": "Formas habladas relajadas como «gonna» por «going to».",
+      "CONTRACTION": "Formas abreviadas como «don’t» o «I’ve».",
+      "FALSE_FRIEND": "Palabras que se parecen al español pero significan otra cosa.",
+      "TAG_QUESTION": "Finales breves de pregunta como «isn’t it?» o «right?».",
+      "COMPOUND_OR_BLEND": "Palabras combinadas como «breakfast» o «brunch»."
+    },
+    "quickTopics": {
+      "label": "Temas rápidos",
+      "everyday": "Cotidiano",
+      "work": "Trabajo",
+      "tech": "Tecnología",
+      "movies": "Películas",
+      "travel": "Viajes",
+      "gaming": "Videojuegos"
+    },
+    "deck": {
+      "title": "Tus 5 tarjetas"
+    },
+    "card": {
+      "hintLabel": "Pista",
+      "listenTermAria": "Escuchar {{term}}",
+      "listenContextAria": "Escuchar la oración de ejemplo de {{term}}",
+      "audioError": "No se pudo reproducir el audio.",
+      "save": "Guardar en el Baúl",
+      "saving": "Guardando…",
+      "saved": "Guardado en el Baúl",
+      "known": "Ya lo sabía",
+      "knownStatus": "Ya lo sabía",
+      "skip": "Descartar / Saltar",
+      "skippedStatus": "Descartado",
+      "saveError": "No se pudo guardar esta tarjeta."
+    },
+    "summary": {
+      "title": "Lote completado",
+      "subtitle": "Revisaste las 5 tarjetas.",
+      "saved": "Guardadas en el Baúl",
+      "known": "Ya las sabía",
+      "skipped": "Descartadas",
+      "generateMore": "Generar 5 más",
+      "generating": "Generando…"
+    },
+    "errorTitle": "No se pudieron generar las tarjetas de descubrimiento"
   }
 }

@@ -37,7 +37,7 @@ function addUniqueTermIssues(
     if (seen.has(key)) {
       ctx.addIssue({
         code: "custom",
-        message: `Duplicate normalized term: ${card.term}`,
+        message: "Duplicate normalized term",
         path: ["cards", index, "term"],
       });
     }

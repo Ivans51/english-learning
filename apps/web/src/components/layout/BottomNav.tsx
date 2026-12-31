@@ -1,6 +1,6 @@
 import {
   ArrowRightLeft,
-  FileText,
+  Compass,
   GraduationCap,
   Languages,
   User,
@@ -17,7 +17,7 @@ export const NAV_ITEMS = [
   { to: "/translate", labelKey: "nav.translate", icon: ArrowRightLeft },
   { to: "/words", labelKey: "nav.words", icon: Languages },
   { to: "/study", labelKey: "nav.study", icon: GraduationCap },
-  { to: "/topics", labelKey: "nav.topics", icon: FileText },
+  { to: "/discover", labelKey: "nav.discover", icon: Compass },
   { to: "/profile", labelKey: "nav.profile", icon: User },
 ] as const;
 

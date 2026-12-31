@@ -14,7 +14,7 @@ export * from "./schemas/user";
 // actually uses are exported; the backend must not import this section. These
 // shims go away when the clean-slate frontend phases replace the old pages.
 
-export type { TopicContent, WordExplanation } from "./schemas/ai";
+export type { WordExplanation } from "./schemas/ai";
 export type { Category } from "./schemas/category";
 export { categoriesResponseSchema } from "./schemas/category";
 export type {
@@ -44,13 +44,6 @@ export {
   studyAverage,
   studyPackSchema,
 } from "./schemas/legacy-study";
-export type { GenerateTopicInput, Topic } from "./schemas/topic";
-export {
-  deleteTopicResponseSchema,
-  generateTopicSchema,
-  topicSchema,
-  topicsResponseSchema,
-} from "./schemas/topic";
 export type {
   CompleteWordResponse,
   CreateWordInput,

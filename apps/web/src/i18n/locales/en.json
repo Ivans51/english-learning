@@ -7,7 +7,7 @@
     "navigation": "Navigation",
     "words": "Vault",
     "study": "Study",
-    "topics": "Topics",
+    "discover": "Discover",
     "translate": "Analyzer",
     "chat": "Chat",
     "profile": "Profile",
@@ -108,6 +108,10 @@
     "AI_UNKNOWN": {
       "title": "Something went wrong",
       "body": "The request could not be completed."
+    },
+    "RATE_LIMITED": {
+      "title": "Too many AI requests",
+      "body": "You reached the AI request limit for now. Wait a moment and try again."
     }
   },
   "study": {
@@ -248,53 +252,6 @@
     "writePlaceholder": "Write your sentence…",
     "loadError": "Could not load a sentence.",
     "playError": "Could not play the audio."
-  },
-  "topics": {
-    "title": "Grammar topics",
-    "subtitle": "Explore grammar guides or generate a custom topic with AI.",
-    "placeholder": "e.g. Reported Speech",
-    "titleAria": "Topic title",
-    "generating": "Generating…",
-    "generate": "Generate",
-    "loadError": "Could not load topics.",
-    "loading": "Loading topics…",
-    "empty": "No topics yet — tap + to generate the first one.",
-    "deleteAria": "Delete {{title}}",
-    "aiOnDemand": "✨ AI on demand",
-    "filterAria": "Filter by level",
-    "allLevels": "All",
-    "scopeAria": "Filter by ownership",
-    "scope": {
-      "all": "All",
-      "official": "Official",
-      "mine": "Mine"
-    },
-    "searchPlaceholder": "Search topics…",
-    "searchAria": "Search topics",
-    "filters": "Filters",
-    "filtersDescription": "Narrow down the list of topics.",
-    "filtersAria": "Filters ({{count}})",
-    "clearFilters": "Clear filters",
-    "noMatches": "No topics match these filters.",
-    "open": "Open topic →",
-    "openAria": "Open {{title}}",
-    "add": "Add topic",
-    "addAria": "Add topic",
-    "addTitle": "Add a topic",
-    "addDescription": "Type a title and the AI will draft a grammar guide for it.",
-    "deleteTitle": "Delete topic?",
-    "deleteDescription": "“{{title}}” will be removed from your list. This cannot be undone.",
-    "rules": "Rules",
-    "examples": "Examples",
-    "commonMistakes": "Common mistakes"
-  },
-  "topicDetail": {
-    "allTopics": "← All topics",
-    "loading": "Loading topic…",
-    "notFound": "Topic not found.",
-    "explanation": "Explanation",
-    "generating": "Generating the explanation for the first time — this can take a few seconds.",
-    "noExplanation": "No explanation yet."
   },
   "chat": {
     "title": "Chat",
@@ -499,5 +456,67 @@
     "audioError": "Could not play the audio.",
     "deleteTitle": "Delete item?",
     "deleteDescription": "“{{term}}” will be permanently removed from your vault. This cannot be undone."
+  },
+  "discovery": {
+    "title": "Discover",
+    "subtitle": "Get five fresh English cards on any topic, then keep only what is useful.",
+    "form": {
+      "typeLabel": "What do you want to discover?",
+      "typeAria": "Linguistic type",
+      "topicLabel": "Topic of interest",
+      "topicPlaceholder": "e.g. Office conversations, cooking, gaming…",
+      "topicAria": "Topic of interest",
+      "generate": "Generate 5 cards",
+      "generating": "Generating 5 cards…",
+      "generatingHint": "Picking five fresh examples for you…"
+    },
+    "typeDescriptions": {
+      "VOCAB": "Single words and short expressions you can use right away.",
+      "PHRASAL_VERB": "Verb + particle expressions like “give up” or “look after”.",
+      "IDIOM": "Fixed expressions whose meaning is not literal, like “break the ice”.",
+      "COLLOCATION": "Words that naturally go together, like “make a decision”.",
+      "SLANG": "Informal words and expressions used in casual conversation.",
+      "REDUCTION": "Relaxed spoken forms like “gonna” for “going to”.",
+      "CONTRACTION": "Shortened forms like “don’t” or “I’ve”.",
+      "FALSE_FRIEND": "Words that look like Spanish but mean something different.",
+      "TAG_QUESTION": "Short question endings like “isn’t it?” or “right?”.",
+      "COMPOUND_OR_BLEND": "Combined words such as “breakfast” or “brunch”."
+    },
+    "quickTopics": {
+      "label": "Quick topics",
+      "everyday": "Everyday",
+      "work": "Work",
+      "tech": "Tech",
+      "movies": "Movies",
+      "travel": "Travel",
+      "gaming": "Gaming"
+    },
+    "deck": {
+      "title": "Your 5 cards"
+    },
+    "card": {
+      "hintLabel": "Hint",
+      "listenTermAria": "Listen to {{term}}",
+      "listenContextAria": "Listen to the example sentence for {{term}}",
+      "audioError": "Could not play audio.",
+      "save": "Save to Vault",
+      "saving": "Saving…",
+      "saved": "Saved to Vault",
+      "known": "Already know it",
+      "knownStatus": "Already known",
+      "skip": "Discard / Skip",
+      "skippedStatus": "Skipped",
+      "saveError": "Could not save this card."
+    },
+    "summary": {
+      "title": "Batch complete",
+      "subtitle": "You reviewed all 5 cards.",
+      "saved": "Saved to Vault",
+      "known": "Already known",
+      "skipped": "Skipped",
+      "generateMore": "Generate 5 more",
+      "generating": "Generating…"
+    },
+    "errorTitle": "Could not generate discovery cards"
   }
 }

@@ -23,14 +23,5 @@ export const wordExplanationSchema = z.object({
   commonMistakes: z.array(z.string()),
 });
 
-/** JSONB `topics.content_ai` — the "Has vs Have" card payload. */
-export const topicContentSchema = z.object({
-  summary: z.string(),
-  rules: z.array(z.string()),
-  examples: z.array(aiExampleSchema),
-  commonMistakes: z.array(z.string()),
-});
-
 export type AiExample = z.infer<typeof aiExampleSchema>;
 export type WordExplanation = z.infer<typeof wordExplanationSchema>;
-export type TopicContent = z.infer<typeof topicContentSchema>;

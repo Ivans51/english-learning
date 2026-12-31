@@ -62,6 +62,16 @@ describe("auth guards", () => {
     expect(await res.json()).toEqual(unauthorized);
   });
 
+  it("POST /api/discovery/cards returns 401 without a session", async () => {
+    const res = await app.request("/api/discovery/cards", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ type: "VOCAB", topic: "food" }),
+    });
+    expect(res.status).toBe(401);
+    expect(await res.json()).toEqual(unauthorized);
+  });
+
   it("POST /api/translate returns 401 without a session", async () => {
     const res = await app.request("/api/translate", {
       method: "POST",
