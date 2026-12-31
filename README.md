@@ -4,20 +4,20 @@ English-learning web platform built as a pnpm + Turborepo monorepo.
 
 ## Workspaces
 
-- `apps/web` — React 19 + Vite 6 + TypeScript + Clerk + TanStack Query + React Hook Form + Zod
-- `apps/api` — Hono + Clerk JWT + Zod validation + Drizzle ORM + Neon PostgreSQL + Neon Object Storage
+- `apps/web` — React 19 + Vite 8 + TypeScript + Tailwind CSS v4 + shadcn/ui + Clerk + TanStack Query + React Hook Form + Zod
+- `apps/api` — Hono + Clerk JWT + Zod validation + Drizzle ORM + Neon PostgreSQL (Neon Object Storage adapter is currently a stub)
 - `packages/shared` — Shared Zod schemas consumed by both apps
 
 ## Stack
 
-| Concern  | Choice                                                                                                                                                           |
-| -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Frontend | React 19, Vite 6, TypeScript, Tailwind, shadcn-style components, TanStack Query, React Hook Form + Zod                                                           |
-| Auth     | Clerk (`@clerk/react` on web, `@hono/clerk-auth` on API, JWT verification server-side)                                                                           |
-| Backend  | Hono, `@hono/clerk-auth`, `@hono/zod-validator`, Drizzle ORM, `@neondatabase/serverless` (Neon PostgreSQL), `@neondatabase/object-storage` (Neon Object Storage) |
-| DB       | Neon PostgreSQL (Drizzle migrations via `drizzle-kit`)                                                                                                           |
-| Media    | Neon Object Storage; only URLs stored in Postgres                                                                                                                |
-| Tooling  | pnpm workspaces, Turborepo, Makefile, Biome, TypeScript                                                                                                          |
+| Concern  | Choice                                                                                                                                 |
+| -------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| Frontend | React 19, Vite 8, TypeScript, Tailwind CSS v4, shadcn/ui components, TanStack Query, React Hook Form + Zod                             |
+| Auth     | Clerk (`@clerk/react` on web, `@hono/clerk-auth` on API, JWT verification server-side)                                                 |
+| Backend  | Hono, `@hono/clerk-auth`, `@hono/zod-validator`, Drizzle ORM, `@neondatabase/serverless` (Neon PostgreSQL), Neon Object Storage (stub) |
+| DB       | Neon PostgreSQL (Drizzle migrations via `drizzle-kit`)                                                                                 |
+| Media    | Neon Object Storage (configured but upload is a stub); only URLs stored in Postgres                                                    |
+| Tooling  | pnpm workspaces, Turborepo, Makefile, Biome, TypeScript                                                                                |
 
 ## Getting started
 
@@ -73,7 +73,9 @@ app boots with zero config.
   `HttpError`s are dropped to protect the 5k-error monthly quota.
   `SENTRY_TRACES_SAMPLE_RATE` defaults to `0`.
 - **Uptime**: `GET /api/health` runs `SELECT 1` against Neon and returns
-  `{ status, db }` (`connected` / `not_configured` / `disconnected` → 503).
+  `{ status, db }`: `{ status: "ok", db: "connected" }`,
+  `{ status: "ok", db: "not_configured" }` without `DATABASE_URL`, or 503
+  `{ status: "error", db: "disconnected" }` when the query fails.
   Point a free UptimeRobot monitor at it (expect HTTP 200 + keyword
   `connected`) for downtime alerts.
 - **Mistral cost**: `ai_usage_logs` records `userId, action, model,
@@ -130,35 +132,67 @@ own `MISTRAL_API_KEY`.
 | `pnpm build`                           | Build all workspaces                                         |
 | `pnpm lint`                            | Lint all workspaces                                          |
 | `pnpm typecheck`                       | Typecheck all workspaces                                     |
+| `pnpm test`                            | Run Vitest suites (`shared` and `api`)                       |
 | `make db-generate` / `make db-migrate` | Drizzle migration workflow                                   |
 | `make db-seed`                         | Seed categories, words and topics (idempotent)               |
 | `make smoke`                           | Run the API service-layer smoke check (needs `DATABASE_URL`) |
+
+`pnpm test` runs the shared Zod schema suite and the API Vitest suite. The API
+auth route tests expect a configured Clerk environment; the DB-backed suites
+skip when `DATABASE_URL` is unset.
 
 ## API endpoints
 
 All paths are relative to `/api`. Everything except `/health` requires a Clerk JWT.
 
-| Method | Path                      | Body                                 | Description                                                       |
-| ------ | ------------------------- | ------------------------------------ | ----------------------------------------------------------------- |
-| GET    | `/health`                 | –                                    | Health check, returns `{ status, db }`                            |
-| GET    | `/profile`                | –                                    | Profile: `clerkUserId`, `streak`, level, daily goal               |
-| PATCH  | `/profile`                | `updateProfileSchema`                | Update display name, English level, daily goal                    |
-| GET    | `/categories`             | –                                    | Word categories (Verbos frasales, Viajes…)                        |
-| GET    | `/words?category=&q=`     | –                                    | Words (global + yours), filtered by category slug and search      |
-| POST   | `/words`                  | `createWordSchema`                   | Register a word for the signed-in user                            |
-| POST   | `/words/:id/explain`      | –                                    | AI explanation, cache-first (Neon before Mistral)                 |
-| GET    | `/topics`                 | –                                    | Topic titles only — no explanation generated                      |
-| GET    | `/topics/:slug`           | –                                    | Topic + explanation, generated and cached on first call           |
-| POST   | `/media`                  | multipart: `file` (+ optional `key`) | Upload audio/image to Neon Object Storage, returns `{ key, url }` |
-| GET    | `/providers`              | –                                    | List the user's AI providers (API key never returned)             |
-| POST   | `/providers`              | `createAiProviderSchema`             | Add an OpenAI-compatible provider (first becomes active)          |
-| PATCH  | `/providers/:id`          | `updateAiProviderSchema`             | Update name, base URL, API key or model                           |
-| POST   | `/providers/:id/activate` | –                                    | Make this the active provider for AI calls                        |
-| DELETE | `/providers/:id`          | –                                    | Remove a provider                                                 |
+| Method | Path                                      | Body                                    | Description                                                                           |
+| ------ | ----------------------------------------- | --------------------------------------- | ------------------------------------------------------------------------------------- |
+| GET    | `/health`                                 | –                                       | Health check, returns `{ status, db }`                                                |
+| GET    | `/profile`                                | –                                       | Profile: `clerkUserId`, `streak`, level, daily goal                                   |
+| PATCH  | `/profile`                                | `updateProfileSchema`                   | Update display name, English level, daily goal                                        |
+| GET    | `/categories`                             | –                                       | Word categories with word counts                                                      |
+| GET    | `/words?category=&q=&scope=&page=&limit=` | –                                       | Visible words (global + own), filtered/ordered/paginated server-side                  |
+| POST   | `/words`                                  | `createWordSchema`                      | Register a personal word                                                              |
+| PATCH  | `/words/:id`                              | `updateWordSchema`                      | Edit an owned personal word                                                           |
+| DELETE | `/words/:id`                              | –                                       | Delete an owned personal word                                                         |
+| POST   | `/words/complete`                         | `completeWordRequestSchema`             | AI-complete translation/phonetic for a new word (rate-limited)                        |
+| POST   | `/words/:id/explain`                      | –                                       | AI explanation, cache-first per user (Neon before model)                              |
+| POST   | `/words/:id/check`                        | `progressCheckSchema`                   | Legacy Phase A: record a local challenge result                                       |
+| POST   | `/words/:id/progress`                     | `progressSetSchema`                     | Legacy Phase A: replace persisted check set                                           |
+| POST   | `/words/:id/practice-sentence`            | –                                       | Legacy Phase B: random example sentence (AI)                                          |
+| POST   | `/words/:id/practice-chat`                | `practiceChatRequestSchema`             | Legacy Phase B: validate a student sentence (AI)                                      |
+| GET    | `/topics`                                 | –                                       | Topic titles only — no explanation generated                                          |
+| POST   | `/topics/generate`                        | `generateTopicSchema`                   | Create a personal topic draft with AI (explanation generated lazily)                  |
+| GET    | `/topics/:slug`                           | –                                       | Topic + explanation, generated and cached per user on first call                      |
+| DELETE | `/topics/:slug`                           | –                                       | Delete an owned personal topic                                                        |
+| POST   | `/translate`                              | `translateRequestSchema`                | AI translation between English and Spanish (auto-detect supported)                    |
+| GET    | `/study/random`                           | –                                       | Random visible words for a study session (`category`, `level`, `excludeIds`, `limit`) |
+| POST   | `/study/:wordId/pack`                     | –                                       | AI study pack for the word (in-memory cache per process)                              |
+| POST   | `/study/:wordId/evaluate`                 | `evaluateExerciseSchema`                | AI evaluation for definition/translation/dictation tabs                               |
+| POST   | `/study/:wordId/evaluate-speech`          | multipart: `audio` + `expectedSentence` | Whisper transcription + AI evaluation for speaking                                    |
+| POST   | `/study/:wordId/status`                   | `setStudyStatusSchema`                  | Manual mastered ⇄ new toggle                                                          |
+| POST   | `/study/:wordId/complete`                 | `completeStudySchema`                   | Complete a study session (average >= 60 enforced server-side)                         |
+| POST   | `/practice/tts`                           | `ttsRequestSchema`                      | Text → audio bytes (Cloudflare Deepgram Aura 2)                                       |
+| POST   | `/practice/check-writing`                 | `checkWritingRequestSchema`             | Legacy Phase A: local sentence comparison (no AI)                                     |
+| POST   | `/practice/check-meaning`                 | `checkMeaningRequestSchema`             | Legacy Phase A: AI-graded meaning answer                                              |
+| POST   | `/practice/check-speech`                  | multipart: `audio` + `expectedText`     | Legacy Phase A: Whisper transcript + local comparison                                 |
+| POST   | `/chat`                                   | `chatRequestSchema`                     | Free-form tutor chat (SSE events: `delta`/`correction`/`done`/`error`)                |
+| POST   | `/chat/random-topic`                      | `randomTopicRequestSchema`              | AI-picked conversation starter                                                        |
+| POST   | `/media`                                  | multipart: `file` (+ optional `key`)    | Storage stub: validate and return `{ key, url }` (no bytes uploaded)                  |
+| GET    | `/providers`                              | –                                       | List the user's AI providers (API key never returned)                                 |
+| POST   | `/providers`                              | `createAiProviderSchema`                | Add an OpenAI-compatible provider (first becomes active)                              |
+| PATCH  | `/providers/:id`                          | `updateAiProviderSchema`                | Update name, base URL, API key or model                                               |
+| POST   | `/providers/:id/activate`                 | –                                       | Make this the active provider for AI calls                                            |
+| DELETE | `/providers/:id`                          | –                                       | Remove a provider                                                                     |
 
 Errors always come back as `{ error, code }`. AI failures are `AI_NOT_CONFIGURED` (503, no key) or `AI_FAILED` (502); a failed generation is never cached.
 
-Only media URLs are stored in Postgres (e.g. `words.audio_url`).
+Legacy Phase A/B word and practice endpoints remain mounted and keep their
+existing behavior; no removal/compatibility decision has been made.
+
+Only media URLs are stored in Postgres (e.g. `words.audio_url`). The current
+`/media` implementation is a stub: it validates configuration/type/size and
+returns a constructed URL, but does not upload bytes to object storage.
 
 ## Project layout
 
@@ -172,10 +206,11 @@ english-learning/
 │           ├── index.ts    # composition only: middleware, error contract, mounts
 │           ├── config/     # env.ts (Zod-validated env)
 │           ├── db/         # schema.ts, index.ts (getDb), seed.ts
-│           ├── lib/        # adapters: errors, mistral, storage, validate
+│           ├── lib/        # adapters: cloudflare, errors, level, mistral, storage, validate
 │           ├── middlewares/ # auth (requireAuth, withUser), rate-limit
-│           └── modules/    # health, lessons, progress, media, users,
-│                           # categories, words, topics, ai, providers
+│           └── modules/    # health, media, users, categories, chat, words,
+│                           # topics, practice, providers, translate, study, ai
+│               └── ai/     # ai.service.ts, ai.prompts.ts, ai.schemas.ts, ai.usage.ts
 ├── packages/
 │   └── shared/             # Zod schemas + inferred types (both sides)
 ├── docs/specs/
