@@ -370,6 +370,9 @@
   "discovery": {
     "title": "Discover",
     "subtitle": "Get five fresh English cards on any topic, then keep only what is useful.",
+    "seen": {
+      "reset": "Reset seen"
+    },
     "form": {
       "typeLabel": "What do you want to discover?",
       "typeAria": "Linguistic type",

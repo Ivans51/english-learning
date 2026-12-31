@@ -10,8 +10,9 @@ import {
   Loader2,
   Pencil,
   RefreshCw,
+  RotateCcw,
 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AiErrorNotice } from "@/components/shared/AiErrorNotice";
 import { Button } from "@/components/ui/button";
@@ -20,10 +21,13 @@ import { DiscoveryForm } from "@/features/discovery/components/DiscoveryForm";
 import { DiscoverySummary } from "@/features/discovery/components/DiscoverySummary";
 import { generateDiscoveryCards } from "@/features/discovery/discovery.api";
 import {
+  clearSeenTerms,
   type DiscoveryCardStatus,
   type DiscoveryCardStatuses,
   initialDiscoveryStatuses,
   nextPendingCardIndex,
+  readSeenTerms,
+  rememberSeenTerms,
   summarizeDiscovery,
   triageDiscoveryCard,
 } from "@/features/discovery/discovery.helpers";
@@ -39,7 +43,7 @@ const STANDARD_AI_ERROR_CODES = new Set([
 
 export default function DiscoverPage() {
   const { t } = useTranslation();
-  const { getToken } = useAuth();
+  const { getToken, userId } = useAuth();
 
   const [type, setType] = useState<LinguisticType>("VOCAB");
   const [topic, setTopic] = useState("");
@@ -50,6 +54,11 @@ export default function DiscoverPage() {
   const [isGenerating, setIsGenerating] = useState(false);
   const [error, setError] = useState<ApiError | null>(null);
   const [lastRequest, setLastRequest] = useState<DiscoveryRequest | null>(null);
+  const [seenTerms, setSeenTerms] = useState<string[]>([]);
+
+  useEffect(() => {
+    setSeenTerms(readSeenTerms(userId, type));
+  }, [userId, type]);
 
   const summary = summarizeDiscovery(cards, statuses);
   const trimmedTopic = topic.trim();
@@ -61,19 +70,27 @@ export default function DiscoverPage() {
 
   const runGenerate = async (request: DiscoveryRequest) => {
     if (isGenerating) return;
+    const trimmed = request.topic.trim();
+    if (!trimmed) return;
     const normalized: DiscoveryRequest = {
       type: request.type,
-      topic: request.topic.trim(),
+      topic: trimmed,
+      excludeTerms: readSeenTerms(userId, request.type),
     };
-    if (!normalized.topic) return;
     setIsGenerating(true);
     setError(null);
-    setLastRequest(normalized);
+    setLastRequest({ type: request.type, topic: trimmed });
     try {
       const response = await generateDiscoveryCards(
         normalized,
         await getToken(),
       );
+      const updatedSeen = rememberSeenTerms(
+        userId,
+        request.type,
+        response.cards.map((card) => card.term),
+      );
+      if (request.type === type) setSeenTerms(updatedSeen);
       setCards(response.cards);
       setStatuses(initialDiscoveryStatuses(response.cards));
       setCurrentIndex(0);
@@ -83,6 +100,11 @@ export default function DiscoverPage() {
     } finally {
       setIsGenerating(false);
     }
+  };
+
+  const resetSeen = () => {
+    clearSeenTerms(userId, type);
+    setSeenTerms([]);
   };
 
   const generateFromForm = () => {
@@ -110,13 +132,27 @@ export default function DiscoverPage() {
 
   return (
     <div className="space-y-4 pb-24 md:space-y-5 md:pb-0">
-      <div className="space-y-1">
-        <h2 className="text-3xl font-bold tracking-tight">
-          {t("discovery.title")}
-        </h2>
-        <p className="text-base text-muted-foreground">
-          {t("discovery.subtitle")}
-        </p>
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div className="space-y-1">
+          <h2 className="text-3xl font-bold tracking-tight">
+            {t("discovery.title")}
+          </h2>
+          <p className="text-base text-muted-foreground">
+            {t("discovery.subtitle")}
+          </p>
+        </div>
+        {seenTerms.length > 0 && (
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="h-8 gap-1.5 px-2.5 text-xs text-muted-foreground"
+            onClick={resetSeen}
+          >
+            <RotateCcw className="size-3.5" />
+            {t("discovery.seen.reset")}
+          </Button>
+        )}
       </div>
 
       {showForm ? (

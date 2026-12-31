@@ -35,6 +35,7 @@ const UUID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const EXERCISE_TTL_MINUTES = 30;
+const STUDY_EXERCISE_TEMPERATURE = 0.2;
 
 function isUuid(value: string): boolean {
   return UUID_PATTERN.test(value);
@@ -366,6 +367,7 @@ export async function generateStudyExercise(
         user,
         schema: studyExerciseModelOutputSchemaFor(type),
         provider: provider ?? undefined,
+        temperature: STUDY_EXERCISE_TEMPERATURE,
         maxRepairAttempts: 1,
       });
       return { data: completion.data, tokens: completion.tokens };

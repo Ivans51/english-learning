@@ -50,6 +50,134 @@ export function discoveryTermKey(
   return `${normalizeTerm(card.term)}::${card.type}`;
 }
 
+export const SEEN_TERMS_LIMIT = 80;
+const SEEN_TERMS_STORAGE_PREFIX = "english-learning:discovery:seen";
+
+export interface SeenTermsStorage {
+  getItem(key: string): string | null;
+  setItem(key: string, value: string): void;
+  removeItem(key: string): void;
+}
+
+export function discoverySeenTermsStorageKey(
+  userId: string,
+  type: LinguisticType,
+): string {
+  return `${SEEN_TERMS_STORAGE_PREFIX}:${userId}:${type}`;
+}
+
+function defaultSeenTermsStorage(): SeenTermsStorage | null {
+  if (typeof window === "undefined") return null;
+  try {
+    return window.localStorage;
+  } catch {
+    return null;
+  }
+}
+
+/** Case-insensitive dedupe that keeps the most recent occurrences and caps the list. */
+export function normalizeSeenTerms(
+  terms: readonly string[],
+  limit = SEEN_TERMS_LIMIT,
+): string[] {
+  const cap = Math.max(1, Math.floor(limit));
+  const seen = new Set<string>();
+  const result: string[] = [];
+  for (let index = terms.length - 1; index >= 0; index -= 1) {
+    const term = terms[index]?.trim();
+    if (!term) continue;
+    const key = normalizeTerm(term);
+    if (!key || seen.has(key)) continue;
+    seen.add(key);
+    result.push(term);
+    if (result.length >= cap) break;
+  }
+  return result.reverse();
+}
+
+/** Reads the persisted seen terms for one user and linguistic type. */
+export function readSeenTerms(
+  userId: string | null | undefined,
+  type: LinguisticType,
+  storage?: SeenTermsStorage | null,
+): string[] {
+  if (!userId) return [];
+  const target = storage === undefined ? defaultSeenTermsStorage() : storage;
+  if (!target) return [];
+  try {
+    const raw = target.getItem(discoverySeenTermsStorageKey(userId, type));
+    if (!raw) return [];
+    const parsed: unknown = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return normalizeSeenTerms(
+      parsed.filter((term): term is string => typeof term === "string"),
+    );
+  } catch {
+    return [];
+  }
+}
+
+/** Persists a lightweight seen-terms list, returning the normalized value. */
+export function writeSeenTerms(
+  userId: string | null | undefined,
+  type: LinguisticType,
+  terms: readonly string[],
+  storage?: SeenTermsStorage | null,
+): string[] {
+  const normalized = normalizeSeenTerms(terms);
+  if (!userId) return normalized;
+  const target = storage === undefined ? defaultSeenTermsStorage() : storage;
+  if (!target) return normalized;
+  try {
+    target.setItem(
+      discoverySeenTermsStorageKey(userId, type),
+      JSON.stringify(normalized),
+    );
+  } catch {
+    // Storage can be full or blocked; discovery still works without it.
+  }
+  return normalized;
+}
+
+export function mergeSeenTerms(
+  existing: readonly string[],
+  next: readonly string[],
+  limit = SEEN_TERMS_LIMIT,
+): string[] {
+  return normalizeSeenTerms([...existing, ...next], limit);
+}
+
+/** Appends newly generated terms and persists the capped seen list. */
+export function rememberSeenTerms(
+  userId: string | null | undefined,
+  type: LinguisticType,
+  newTerms: readonly string[],
+  storage?: SeenTermsStorage | null,
+): string[] {
+  const existing = readSeenTerms(userId, type, storage);
+  return writeSeenTerms(
+    userId,
+    type,
+    mergeSeenTerms(existing, newTerms),
+    storage,
+  );
+}
+
+export function clearSeenTerms(
+  userId: string | null | undefined,
+  type: LinguisticType,
+  storage?: SeenTermsStorage | null,
+): void {
+  if (!userId) return;
+  const target = storage === undefined ? defaultSeenTermsStorage() : storage;
+  if (!target) return;
+  try {
+    target.removeItem(discoverySeenTermsStorageKey(userId, type));
+  } catch {
+    // Ignore unavailable storage.
+  }
+}
+
 export function initialDiscoveryStatuses(
   cards: DiscoveryResponseCard[],
 ): DiscoveryCardStatuses {

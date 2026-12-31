@@ -364,6 +364,43 @@ describe("discovery schemas", () => {
     metadata: { partOfSpeech: "noun" },
   });
 
+  it("accepts optional excludeTerms and validates their bounds", () => {
+    const parsed = discoveryRequestSchema.parse({
+      type: "VOCAB",
+      topic: "food",
+      excludeTerms: ["  give up  ", "actual"],
+    });
+    expect(parsed).toEqual({
+      type: "VOCAB",
+      topic: "food",
+      excludeTerms: ["give up", "actual"],
+    });
+    expect(
+      discoveryRequestSchema.safeParse({
+        type: "VOCAB",
+        topic: "food",
+        excludeTerms: ["   "],
+      }).success,
+    ).toBe(false);
+    expect(
+      discoveryRequestSchema.safeParse({
+        type: "VOCAB",
+        topic: "food",
+        excludeTerms: ["x".repeat(121)],
+      }).success,
+    ).toBe(false);
+    expect(
+      discoveryRequestSchema.safeParse({
+        type: "VOCAB",
+        topic: "food",
+        excludeTerms: Array.from(
+          { length: 101 },
+          (_, index) => `term ${index}`,
+        ),
+      }).success,
+    ).toBe(false);
+  });
+
   it("requires exactly five cards and unique normalized terms", () => {
     expect(
       discoveryRequestSchema.safeParse({ type: "VOCAB", topic: "food" })

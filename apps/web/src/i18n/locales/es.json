@@ -370,6 +370,9 @@
   "discovery": {
     "title": "Descubrir",
     "subtitle": "Recibe cinco tarjetas nuevas de inglés sobre cualquier tema y conserva solo lo útil.",
+    "seen": {
+      "reset": "Reiniciar vistos"
+    },
     "form": {
       "typeLabel": "¿Qué quieres descubrir?",
       "typeAria": "Tipo lingüístico",

@@ -39,7 +39,11 @@ describe("generateDiscoveryCards", () => {
     const fetchMock = vi.fn().mockResolvedValue(jsonResponse(response));
     vi.stubGlobal("fetch", fetchMock);
 
-    const input = { type: "COLLOCATION" as const, topic: "work" };
+    const input = {
+      type: "COLLOCATION" as const,
+      topic: "work",
+      excludeTerms: ["make decision 0", "give up"],
+    };
     await expect(
       generateDiscoveryCards(input, "secret-token"),
     ).resolves.toEqual(response);
