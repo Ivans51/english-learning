@@ -66,23 +66,8 @@ export function useSpeechAudio(): SpeechAudio {
         onDone?.();
       };
 
-      try {
-        const blob = await fetchSpeech(text, await getToken());
-        if (request !== requestRef.current) return;
-        const url = URL.createObjectURL(blob);
-        urlRef.current = url;
-        const audio = new Audio(url);
-        audioRef.current = audio;
-        audio.playbackRate = playbackRate;
-        audio.onended = finish;
-        audio.onerror = finish;
-        await audio.play();
-      } catch (error) {
-        if (request !== requestRef.current || settled) return;
+      const playFallback = () => {
         cleanup();
-        if (!fallbackToSpeechSynthesis) {
-          throw error;
-        }
         try {
           if (
             typeof window !== "undefined" &&
@@ -102,6 +87,53 @@ export function useSpeechAudio(): SpeechAudio {
         } catch {
           finish();
         }
+      };
+
+      try {
+        const blob = await fetchSpeech(text, await getToken());
+        if (request !== requestRef.current) return;
+        const url = URL.createObjectURL(blob);
+        urlRef.current = url;
+        const audio = new Audio(url);
+        audioRef.current = audio;
+        audio.playbackRate = playbackRate;
+
+        await new Promise<void>((resolve, reject) => {
+          let handled = false;
+
+          const handleAudioFailure = (error: unknown) => {
+            if (handled) return;
+            handled = true;
+            if (request !== requestRef.current || settled) {
+              resolve();
+              return;
+            }
+            if (!fallbackToSpeechSynthesis) {
+              reject(error);
+              return;
+            }
+            playFallback();
+            resolve();
+          };
+
+          audio.onended = () => {
+            if (handled) return;
+            handled = true;
+            finish();
+            resolve();
+          };
+          audio.onerror = () => {
+            handleAudioFailure(new Error("Audio playback failed"));
+          };
+          audio.play().catch(handleAudioFailure);
+        });
+      } catch (error) {
+        if (request !== requestRef.current || settled) return;
+        if (!fallbackToSpeechSynthesis) {
+          cleanup();
+          throw error;
+        }
+        playFallback();
       }
     },
     [cleanup, getToken, stop],

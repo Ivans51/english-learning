@@ -103,7 +103,9 @@ export default function StudyPage() {
     ? "en"
     : "es";
   const { getToken } = useAuth();
-  const { play: playSpeech } = useSpeechAudio();
+  const { play: playDictationSpeech, stop: stopDictationSpeech } =
+    useSpeechAudio();
+  const { play: playHeaderSpeech, stop: stopHeaderSpeech } = useSpeechAudio();
   const queryClient = useQueryClient();
   const { data: categories = [] } = useCategories();
   const navigate = useNavigate();
@@ -362,11 +364,12 @@ export default function StudyPage() {
 
   /** TTS via Cloudflare, falling back to browser speechSynthesis. */
   const playText = (
+    play: typeof playDictationSpeech,
     text: string,
     rate: number,
     onDone: () => void,
   ): Promise<void> =>
-    playSpeech(text, {
+    play(text, {
       playbackRate: rate,
       fallbackToSpeechSynthesis: true,
       onDone,
@@ -374,8 +377,10 @@ export default function StudyPage() {
 
   const playDictation = () => {
     if (!pack || playing) return;
+    stopHeaderSpeech();
+    setSpeakingWord(false);
     setPlaying(true);
-    void playText(pack.dictationSentence, speed, () => {
+    void playText(playDictationSpeech, pack.dictationSentence, speed, () => {
       setPlaying(false);
       // Send the focus back to the answer box once the audio ends, so the
       // student can type what they heard without tapping the field.
@@ -653,8 +658,12 @@ export default function StudyPage() {
                 label={t(`study.training.tabs.${tab}`)}
                 speakingWord={speakingWord}
                 onListen={() => {
+                  stopDictationSpeech();
+                  setPlaying(false);
                   setSpeakingWord(true);
-                  void playText(word.term, 1, () => setSpeakingWord(false));
+                  void playText(playHeaderSpeech, word.term, 1, () =>
+                    setSpeakingWord(false),
+                  );
                 }}
               />
 
