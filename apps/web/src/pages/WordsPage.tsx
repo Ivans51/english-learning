@@ -53,6 +53,7 @@ export default function WordsPage() {
     total,
     limit,
     isLoading,
+    isFetching,
     error,
   } = useWords({
     category,
@@ -101,12 +102,13 @@ export default function WordsPage() {
 
   // Mastery changes can shrink the filtered result set under the current page
   // (e.g. the last row of page 2 becomes mastered with `hideMastered` on).
-  // Clamp to the last available page once the new response has arrived.
+  // Clamp to the last available page once the new response has arrived, not
+  // while a fetch is in flight with stale page data.
   useEffect(() => {
-    if (!isLoading && !error && page > totalPages) {
+    if (!isLoading && !isFetching && !error && page > totalPages) {
       setPage(totalPages);
     }
-  }, [error, isLoading, page, totalPages]);
+  }, [error, isFetching, isLoading, page, totalPages]);
 
   // Keep the selected word available even when the filtered list drops its
   // row, while still picking up refreshed word data from the list. The effect
