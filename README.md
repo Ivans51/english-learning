@@ -218,7 +218,9 @@ english-learning/
 ## Deployment
 
 Deployment is Vercel-only via the root `vercel.json` (web static service + API
-serverless service). `apps/api` has no standalone `start` script: its `build`
+serverless service). The study pack cache is in-memory per process and accepted
+for this topology (owner decision M-7): each instance regenerates packs
+independently. `apps/api` has no standalone `start` script: its `build`
 is `tsc --noEmit` only and Vercel bundles the Hono app directly.
 
 - Web: Vercel static build (`pnpm --filter @english-learning/web build`), output `apps/web/dist`.

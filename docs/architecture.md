@@ -425,7 +425,7 @@ remaining route under `/api/practice`.
 | Topic Draft       | `POST /topics/generate`               | ❌ (creates topic row)                                                                          | Mistral / User | ✅            |
 | Topic Explanation | `GET /topics/:slug`                   | Shared `topics.shared_explanation` or `personal_topic_explanations`                             | Mistral / User | ✅            |
 | Word Completion   | `POST /words/complete`                | ❌ (dialog helper)                                                                              | Mistral / User | ✅            |
-| Study Pack        | `POST /study/:wordId/pack`            | In-memory per-process `packCache` (tagged by provider revision)                                 | Mistral / User | ✅            |
+| Study Pack        | `POST /study/:wordId/pack`            | In-memory per-process `packCache` (M-7; per instance, tagged by provider revision)              | Mistral / User | ✅            |
 | Study Evaluation  | `POST /study/:wordId/evaluate`        | ❌                                                                                              | Mistral / User | ✅            |
 | Speech Evaluation | `POST /study/:wordId/evaluate-speech` | ❌ (Whisper transcript + AI grade)                                                              | Mistral / User | ✅            |
 | Translate         | `POST /translate`                     | ❌ (auto-detect adds one model call)                                                            | Mistral / User | ✅            |
@@ -439,6 +439,16 @@ error is logged; it is reported to Sentry only when `SENTRY_DSN` is configured.
 
 **Cache-first rule:** Check Neon first → generate only on miss → persist → serve.
 **Failed generations are never cached** (prevents poisoning).
+
+**Study pack cache (accepted decision M-7):** `packCache` in
+`apps/api/src/modules/study/study.service.ts` is an in-memory, per-process
+`Map`. This is accepted for the current Vercel serverless topology: entries are
+not shared across instances, so multiple instances regenerate the same study
+pack independently when each handles a cold request. The cache is keyed by
+user, word, direction, level and difficulty, and each entry is tagged with a
+provider revision (an HMAC of the active provider configuration, without
+retaining the API key). `refresh=1` bypasses and replaces the entry. The cache
+implementation is intentionally unchanged.
 
 ### 5.3 User-Provided Providers (BYOK)
 
@@ -878,6 +888,7 @@ pnpm --filter @english-learning/web build
 | Area                     | Current State                                                                                                                                 | Planned                                         |
 | ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
 | **Neon Object Storage**  | Intentional stub (URL construction only; owner decision M-3)                                                                                  | None — kept as documented stub                  |
+| **Study pack cache**     | In-memory per-process `packCache`; accepted for current topology (owner decision M-7); each instance regenerates independently                  | None — accepted; revisit only if topology changes |
 | **Tests**                | Vitest suites in `shared`/`api`; API clean-env auth tests need Clerk config; DB suites skip without `DATABASE_URL`; CI does not run tests yet | Stabilize env isolation and wire CI tests (R-9) |
 | **Spaced Repetition**    | Basic mastery score (0-100)                                                                                                                   | SM-2 or FSRS scheduler                          |
 | **Offline Support**      | None                                                                                                                                          | Service worker + IndexedDB                      |

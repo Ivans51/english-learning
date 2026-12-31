@@ -35,6 +35,7 @@
 - `apps/api` build is `tsc` only with `noEmit: true`; it does not produce `dist/`. Dev runs via `tsx watch src/dev.ts`. Production is Vercel-only via root `vercel.json`; there is no standalone `start` script.
 - Web build is `tsc --noEmit && vite build`; output `apps/web/dist`.
 - `docs/architecture.md` is the canonical architecture reference; its Mermaid architecture and ERD diagrams replace the removed standalone HTML diagrams (owner decision M-6).
+- The study pack cache (`packCache` in `apps/api/src/modules/study/study.service.ts`) is an accepted in-memory per-process cache (owner decision M-7). It is not shared across instances; each instance regenerates packs independently. Do not treat this as a bug or change the cache code without a new owner decision.
 
 ## Environment
 
