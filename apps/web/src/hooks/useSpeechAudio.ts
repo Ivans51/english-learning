@@ -28,6 +28,8 @@ export function useSpeechAudio(): SpeechAudio {
   const urlRef = useRef<string | null>(null);
   /** Bumped on every play/stop so a late fetch can't start over a newer tap. */
   const requestRef = useRef(0);
+  /** Resolves the pending playback promise when stop() cancels an active play. */
+  const cancelPlaybackRef = useRef<(() => void) | null>(null);
 
   const cleanup = useCallback(() => {
     audioRef.current?.pause();
@@ -40,6 +42,8 @@ export function useSpeechAudio(): SpeechAudio {
 
   const stop = useCallback(() => {
     requestRef.current += 1;
+    cancelPlaybackRef.current?.();
+    cancelPlaybackRef.current = null;
     cleanup();
     if (typeof window !== "undefined" && "speechSynthesis" in window) {
       window.speechSynthesis.cancel();
@@ -101,26 +105,44 @@ export function useSpeechAudio(): SpeechAudio {
         await new Promise<void>((resolve, reject) => {
           let handled = false;
 
+          const cancel = () => {
+            if (handled) return;
+            handled = true;
+            settle();
+          };
+
+          const settle = () => {
+            if (cancelPlaybackRef.current === cancel) {
+              cancelPlaybackRef.current = null;
+            }
+            resolve();
+          };
+
+          cancelPlaybackRef.current = cancel;
+
           const handleAudioFailure = (error: unknown) => {
             if (handled) return;
             handled = true;
             if (request !== requestRef.current || settled) {
-              resolve();
+              settle();
               return;
             }
             if (!fallbackToSpeechSynthesis) {
+              if (cancelPlaybackRef.current === cancel) {
+                cancelPlaybackRef.current = null;
+              }
               reject(error);
               return;
             }
             playFallback();
-            resolve();
+            settle();
           };
 
           audio.onended = () => {
             if (handled) return;
             handled = true;
             finish();
-            resolve();
+            settle();
           };
           audio.onerror = () => {
             handleAudioFailure(new Error("Audio playback failed"));
