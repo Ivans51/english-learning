@@ -14,10 +14,10 @@ export function ExerciseShell({
 }) {
   const { t } = useTranslation();
   return (
-    <section className="space-y-4 rounded-2xl border bg-card p-4">
+    <section className="space-y-4 rounded-2xl border bg-card p-5">
       <div className="flex flex-wrap items-center gap-2">
         <LinguisticTypeBadge type={exercise.type} />
-        <Badge variant="outline">{t(`study.kinds.${exercise.kind}`)}</Badge>
+        <Badge variant="secondary">{t(`study.kinds.${exercise.kind}`)}</Badge>
       </div>
       <div className="space-y-2">
         <p className="text-sm font-medium text-muted-foreground">

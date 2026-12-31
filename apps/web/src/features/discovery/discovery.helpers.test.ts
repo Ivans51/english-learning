@@ -14,6 +14,7 @@ import {
   DISCOVERY_TYPES,
   discoveryTermKey,
   initialDiscoveryStatuses,
+  nextPendingCardIndex,
   summarizeDiscovery,
   triageDiscoveryCard,
 } from "./discovery.helpers";
@@ -95,6 +96,23 @@ describe("triage helpers", () => {
     const statuses = { "card-1": "saved" as const };
     expect(triageDiscoveryCard(statuses, "card-1", "skipped")).toBe(statuses);
     expect(triageDiscoveryCard(statuses, "card-1", "known")).toBe(statuses);
+  });
+
+  it("finds the next pending card and wraps around the deck", () => {
+    const deck = makeDeck();
+    let statuses = initialDiscoveryStatuses(deck);
+    expect(nextPendingCardIndex(deck, statuses, 0)).toBe(1);
+
+    statuses = triageDiscoveryCard(statuses, deck[0]?.id ?? "", "saved");
+    statuses = triageDiscoveryCard(statuses, deck[1]?.id ?? "", "known");
+    expect(nextPendingCardIndex(deck, statuses, 1)).toBe(2);
+    expect(nextPendingCardIndex(deck, statuses, 4)).toBe(2);
+
+    for (const card of deck) {
+      statuses = triageDiscoveryCard(statuses, card.id, "skipped");
+    }
+    expect(nextPendingCardIndex(deck, statuses, 0)).toBeNull();
+    expect(nextPendingCardIndex([], statuses, 0)).toBeNull();
   });
 });
 

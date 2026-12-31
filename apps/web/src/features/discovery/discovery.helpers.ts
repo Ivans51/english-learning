@@ -69,6 +69,26 @@ export function triageDiscoveryCard(
   return { ...statuses, [cardId]: status };
 }
 
+/**
+ * Index of the next pending card after `fromIndex`, wrapping around.
+ * Returns `null` once every card has been triaged.
+ */
+export function nextPendingCardIndex(
+  cards: DiscoveryResponseCard[],
+  statuses: DiscoveryCardStatuses,
+  fromIndex: number,
+): number | null {
+  const total = cards.length;
+  if (total === 0) return null;
+  const normalizedFrom = ((fromIndex % total) + total) % total;
+  for (let offset = 1; offset <= total; offset += 1) {
+    const index = (normalizedFrom + offset) % total;
+    const card = cards[index];
+    if (card && (statuses[card.id] ?? "pending") === "pending") return index;
+  }
+  return null;
+}
+
 export function summarizeDiscovery(
   cards: DiscoveryResponseCard[],
   statuses: DiscoveryCardStatuses,

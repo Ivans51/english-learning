@@ -17,7 +17,7 @@ export function DiscoverySummary({
   const { t } = useTranslation();
 
   return (
-    <section className="space-y-3 rounded-2xl border bg-card p-4">
+    <section className="space-y-4 rounded-2xl border bg-card p-5">
       <div className="space-y-1">
         <h3 className="text-lg font-semibold tracking-tight">
           {t("discovery.summary.title")}
@@ -26,8 +26,8 @@ export function DiscoverySummary({
           {t("discovery.summary.subtitle")}
         </p>
       </div>
-      <dl className="grid grid-cols-3 gap-2">
-        <div className="rounded-xl bg-muted/50 p-3 text-center">
+      <dl className="grid grid-cols-3 divide-x divide-border rounded-xl bg-muted/40 py-3 text-center">
+        <div>
           <dt className="text-xs font-medium text-muted-foreground">
             {t("discovery.summary.saved")}
           </dt>
@@ -35,7 +35,7 @@ export function DiscoverySummary({
             {summary.saved}
           </dd>
         </div>
-        <div className="rounded-xl bg-muted/50 p-3 text-center">
+        <div>
           <dt className="text-xs font-medium text-muted-foreground">
             {t("discovery.summary.known")}
           </dt>
@@ -43,7 +43,7 @@ export function DiscoverySummary({
             {summary.known}
           </dd>
         </div>
-        <div className="rounded-xl bg-muted/50 p-3 text-center">
+        <div>
           <dt className="text-xs font-medium text-muted-foreground">
             {t("discovery.summary.skipped")}
           </dt>
@@ -54,7 +54,7 @@ export function DiscoverySummary({
       </dl>
       <Button
         type="button"
-        className="h-11 w-full text-base"
+        className="h-11 w-full text-base sm:w-auto"
         disabled={!canGenerateMore || isGenerating}
         onClick={onGenerateMore}
       >

@@ -7,16 +7,16 @@ export function AnalyzerResultCard({ result }: { result: AnalyzerResponse }) {
   const { t } = useTranslation();
 
   return (
-    <section className="space-y-3 rounded-2xl border bg-card p-4">
+    <section className="space-y-3 rounded-2xl border bg-card p-5">
       <div className="flex flex-wrap items-center gap-2">
         <span className="inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground">
-          <Languages className="size-4" aria-hidden />
+          <Languages className="size-4 text-primary/80" aria-hidden />
           {t("analyzer.detectedFrom", {
             lang: t(`analyzer.lang.${result.detectedSource}`),
           })}
         </span>
         {result.partOfSpeech && (
-          <Badge variant="outline">{result.partOfSpeech}</Badge>
+          <Badge variant="secondary">{result.partOfSpeech}</Badge>
         )}
       </div>
 

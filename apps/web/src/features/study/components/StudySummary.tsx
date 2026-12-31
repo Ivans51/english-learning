@@ -1,4 +1,4 @@
-import { CheckCircle2 } from "lucide-react";
+import { CheckCircle2, Languages } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
@@ -29,7 +29,7 @@ export function StudySummary({
         </p>
       </div>
 
-      <dl className="grid grid-cols-3 gap-2 rounded-xl bg-muted/50 p-3 text-center">
+      <dl className="grid grid-cols-3 divide-x divide-border rounded-xl bg-muted/40 py-3 text-center">
         <div>
           <dt className="text-xs font-medium text-muted-foreground">
             {t("study.summary.correct")}
@@ -60,7 +60,10 @@ export function StudySummary({
           {t("study.summary.restart")}
         </Button>
         <Button asChild variant="outline" className="h-11 flex-1 text-base">
-          <Link to="/words">{t("study.summary.backToVault")}</Link>
+          <Link to="/words">
+            <Languages className="size-4" />
+            {t("study.summary.backToVault")}
+          </Link>
         </Button>
       </div>
       <Button asChild variant="ghost" className="h-11 text-base">

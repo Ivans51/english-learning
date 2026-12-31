@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { HighlightedText } from "@/components/shared/HighlightedText";
 import { LinguisticTypeBadge } from "@/components/shared/LinguisticTypeBadge";
 import { MetadataList } from "@/components/shared/MetadataList";
 import { Badge } from "@/components/ui/badge";
@@ -77,31 +78,23 @@ export function DiscoveryCard({
     });
   };
 
-  const hasMetadata = Object.keys(card.metadata).length > 0;
-  const isTerminal = status !== "pending";
-
   return (
-    <article
-      className={cn(
-        "space-y-3 rounded-2xl border bg-card p-4",
-        isTerminal && "border-muted",
-      )}
-    >
+    <article className="space-y-4 rounded-2xl border bg-card p-5">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0 flex-1 space-y-1">
           <div className="flex flex-wrap items-center gap-2">
-            <h3 className="text-lg font-semibold tracking-tight">
+            <h3 className="text-xl font-semibold tracking-tight">
               {card.term}
             </h3>
             <LinguisticTypeBadge type={card.type} />
           </div>
-          <p className="text-base text-foreground">{card.translation}</p>
+          <p className="text-base text-muted-foreground">{card.translation}</p>
         </div>
         <Button
           type="button"
           variant="ghost"
           size="icon"
-          className="size-10 shrink-0 text-muted-foreground"
+          className="-mt-1 -mr-1 size-10 shrink-0 text-muted-foreground"
           aria-label={t("discovery.card.listenTermAria", { term: card.term })}
           disabled={speakingKey !== null}
           onClick={() => void playText(card.term, "term")}
@@ -112,16 +105,26 @@ export function DiscoveryCard({
         </Button>
       </div>
 
-      <div className="rounded-xl bg-muted/50 p-3">
+      <div className="border-l-2 border-primary/40 py-0.5 pl-3.5">
         <div className="flex items-start gap-2">
-          <p className="min-w-0 flex-1 text-base text-foreground">
-            {card.context.sentence}
-          </p>
+          <div className="min-w-0 flex-1 space-y-1">
+            <p className="text-base leading-relaxed text-foreground">
+              <HighlightedText
+                text={card.context.sentence}
+                target={card.context.targetSurface}
+              />
+            </p>
+            {card.context.translation && (
+              <p className="text-sm text-muted-foreground">
+                {card.context.translation}
+              </p>
+            )}
+          </div>
           <Button
             type="button"
             variant="ghost"
             size="icon"
-            className="size-9 shrink-0 text-muted-foreground"
+            className="-mt-1 -mr-1 size-9 shrink-0 text-muted-foreground"
             aria-label={t("discovery.card.listenContextAria", {
               term: card.term,
             })}
@@ -136,23 +139,21 @@ export function DiscoveryCard({
             />
           </Button>
         </div>
-        {card.context.translation && (
-          <p className="mt-1 text-sm text-muted-foreground">
-            {card.context.translation}
-          </p>
-        )}
       </div>
 
       {card.hint && (
-        <div className="flex items-start gap-2 rounded-xl border border-dashed p-3 text-sm">
-          <Lightbulb className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
-          <p className="min-w-0 flex-1 text-muted-foreground">
+        <p className="flex items-start gap-2 text-sm text-muted-foreground">
+          <Lightbulb
+            className="mt-0.5 size-4 shrink-0 text-primary/70"
+            aria-hidden
+          />
+          <span className="min-w-0 flex-1">
             <span className="font-medium text-foreground">
               {t("discovery.card.hintLabel")}:
             </span>{" "}
             {card.hint}
-          </p>
-        </div>
+          </span>
+        </p>
       )}
 
       {audioError && (
@@ -161,7 +162,7 @@ export function DiscoveryCard({
         </p>
       )}
 
-      {hasMetadata && <MetadataList metadata={card.metadata} />}
+      <MetadataList type={card.type} metadata={card.metadata} />
 
       {saveMutation.error && (
         <p className="text-sm text-destructive" role="alert">
@@ -171,44 +172,46 @@ export function DiscoveryCard({
       )}
 
       {status === "pending" ? (
-        <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-          <Button
-            type="button"
-            variant="outline"
-            className="h-11 text-base"
-            onClick={() => onStatusChange(card.id, "known")}
-          >
-            <Check className="size-4" />
-            {t("discovery.card.known")}
-          </Button>
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
           <Button
             type="button"
             variant="ghost"
-            className="h-11 text-base"
+            className="h-10 gap-1.5 px-3 text-sm text-muted-foreground"
             onClick={() => onStatusChange(card.id, "skipped")}
           >
             <X className="size-4" />
             {t("discovery.card.skip")}
           </Button>
-          <Button
-            type="button"
-            variant="default"
-            className="h-11 text-base"
-            disabled={saveMutation.isPending}
-            onClick={save}
-          >
-            {saveMutation.isPending ? (
-              <Loader2 className="size-4 animate-spin" />
-            ) : (
-              <Save className="size-4" />
-            )}
-            {saveMutation.isPending
-              ? t("discovery.card.saving")
-              : t("discovery.card.save")}
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              className="h-10 gap-1.5 px-3 text-sm"
+              onClick={() => onStatusChange(card.id, "known")}
+            >
+              <Check className="size-4" />
+              {t("discovery.card.known")}
+            </Button>
+            <Button
+              type="button"
+              variant="default"
+              className="h-10 gap-1.5 px-4 text-sm"
+              disabled={saveMutation.isPending}
+              onClick={save}
+            >
+              {saveMutation.isPending ? (
+                <Loader2 className="size-4 animate-spin" />
+              ) : (
+                <Save className="size-4" />
+              )}
+              {saveMutation.isPending
+                ? t("discovery.card.saving")
+                : t("discovery.card.save")}
+            </Button>
+          </div>
         </div>
       ) : (
-        <div>
+        <div className="pt-1">
           {status === "saved" && (
             <Badge className="h-7 gap-1 px-3 text-sm">
               <BookmarkCheck className="size-4" />
@@ -221,7 +224,10 @@ export function DiscoveryCard({
             </Badge>
           )}
           {status === "skipped" && (
-            <Badge variant="outline" className="h-7 gap-1 px-3 text-sm">
+            <Badge
+              variant="ghost"
+              className="h-7 gap-1 bg-muted/60 px-3 text-sm text-muted-foreground"
+            >
               <SkipForward className="size-4" />
               {t("discovery.card.skippedStatus")}
             </Badge>

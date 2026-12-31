@@ -74,7 +74,19 @@
     "values": {
       "yes": "Sí",
       "no": "No",
-      "unset": "Sin definir"
+      "unset": "Sin definir",
+      "separable": "Separable",
+      "inseparable": "Inseparable"
+    },
+    "highlights": {
+      "literal": "Literal",
+      "figurative": "Figurado",
+      "looksLike": "Parece",
+      "actuallyMeans": "Significa",
+      "fullForm": "Forma completa"
+    },
+    "summary": {
+      "more": "Más detalles"
     }
   },
   "logo": {
@@ -262,6 +274,9 @@
     "loadError": "No se pudo cargar tu baúl.",
     "loading": "Cargando baúl…",
     "empty": "Tu baúl está vacío: analiza algún texto o agrega un elemento.",
+    "emptyTitle": "Empieza a crear tu baúl",
+    "emptyAnalyze": "Analizar",
+    "emptyDiscover": "Descubrir",
     "emptyArchived": "No hay elementos archivados.",
     "previous": "Anterior",
     "next": "Siguiente",
@@ -360,7 +375,10 @@
       "topicAria": "Tema de interés",
       "generate": "Generar 5 tarjetas",
       "generating": "Generando 5 tarjetas…",
-      "generatingHint": "Eligiendo cinco ejemplos nuevos para ti…"
+      "generatingHint": "Eligiendo cinco ejemplos nuevos para ti…",
+      "change": "Cambiar tema",
+      "regenerate": "Regenerar",
+      "cancel": "Cancelar"
     },
     "typeDescriptions": {
       "VOCAB": "Palabras sueltas y expresiones cortas que puedes usar de inmediato.",
@@ -384,7 +402,10 @@
       "gaming": "Videojuegos"
     },
     "deck": {
-      "title": "Tus 5 tarjetas"
+      "title": "Tus 5 tarjetas",
+      "cardOf": "Tarjeta {{current}} de {{total}}",
+      "previous": "Tarjeta anterior",
+      "next": "Tarjeta siguiente"
     },
     "card": {
       "hintLabel": "Pista",
@@ -396,7 +417,7 @@
       "saved": "Guardado en el Baúl",
       "known": "Ya lo sabía",
       "knownStatus": "Ya lo sabía",
-      "skip": "Descartar / Saltar",
+      "skip": "Descartar",
       "skippedStatus": "Descartado",
       "saveError": "No se pudo guardar esta tarjeta."
     },
