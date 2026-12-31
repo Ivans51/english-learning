@@ -313,9 +313,10 @@ the live web UI; removal/compatibility is pending an owner decision.
 | Random Topic      | `POST /chat/random-topic`             | ❌                                                                                              | Mistral / User | ✅            |
 | Free-form Chat    | `POST /chat`                          | ❌ (one JSON turn serialized as SSE; session-only in web)                                       | Mistral / User | ✅            |
 
-All successful generations are recorded once through
-`apps/api/src/modules/ai/ai.usage.ts` (`generateWithUsage` / `generateForUser`);
-logging failures are captured in Sentry and never fail the response.
+All successful generations attempt to record one usage row through
+`apps/api/src/modules/ai/ai.usage.ts` (`generateWithUsage` / `generateForUser`).
+The insert is best-effort: if it fails, the generation still succeeds and the
+error is logged; it is reported to Sentry only when `SENTRY_DSN` is configured.
 
 **Cache-first rule:** Check Neon first → generate only on miss → persist → serve.
 **Failed generations are never cached** (prevents poisoning).
