@@ -3,7 +3,7 @@ import type {
   ChatStreamEvent,
   RandomTopicResponse,
 } from "@english-learning/shared";
-import { apiFetch } from "@/lib/api";
+import { apiFetch, apiJsonBody } from "@/lib/api";
 
 export interface StreamChatHandlers {
   onEvent: (event: ChatStreamEvent) => void;
@@ -69,10 +69,10 @@ export async function getRandomTopic(
   token: string | null,
   exclude: string[] = [],
 ): Promise<RandomTopicResponse> {
-  const res = await apiFetch("/api/chat/random-topic", token, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ exclude }),
-  });
-  return (await res.json()) as RandomTopicResponse;
+  return apiJsonBody<RandomTopicResponse>(
+    "/api/chat/random-topic",
+    token,
+    "POST",
+    { exclude },
+  );
 }
