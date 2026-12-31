@@ -57,11 +57,3 @@ export function mediaUrl(key: string): string {
     config.endpoint ?? `https://${config.bucket}.objects.neon.storage`;
   return `${base.replace(/\/$/, "")}/${encodeURIComponent(key)}`;
 }
-
-export async function deleteMedia(key: string): Promise<void> {
-  if (!isStorageConfigured()) {
-    throw new Error("Neon Object Storage is not configured.");
-  }
-  // Direct DELETE via storage client here when wired to a real S3-compatible endpoint.
-  void key;
-}

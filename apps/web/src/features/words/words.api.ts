@@ -1,11 +1,6 @@
 import type {
-  CheckType,
   CompleteWordResponse,
   CreateWordInput,
-  PracticeChatRequest,
-  PracticeChatResponse,
-  PracticeSentence,
-  ProgressCheckInput,
   UpdateWordInput,
   Word,
   WordsQuery,
@@ -90,57 +85,4 @@ export async function explainWord(
     method: "POST",
   });
   return (await res.json()) as Word;
-}
-
-/** Records a locally-graded challenge result (Phase A — free). */
-export async function checkWord(
-  wordId: string,
-  input: ProgressCheckInput,
-  token: string | null,
-): Promise<Word> {
-  const res = await apiFetch(`/api/words/${wordId}/check`, token, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(input),
-  });
-  return (await res.json()) as Word;
-}
-
-/** Set the persisted check set for one word — used when a study session completes. */
-export async function setProgress(
-  wordId: string,
-  checks: CheckType[],
-  token: string | null,
-): Promise<Word> {
-  const res = await apiFetch(`/api/words/${wordId}/progress`, token, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ checks }),
-  });
-  return (await res.json()) as Word;
-}
-
-/** Phase B — the Mistral practice chat for one word. */
-export async function practiceChat(
-  wordId: string,
-  input: PracticeChatRequest,
-  token: string | null,
-): Promise<PracticeChatResponse> {
-  const res = await apiFetch(`/api/words/${wordId}/practice-chat`, token, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(input),
-  });
-  return (await res.json()) as PracticeChatResponse;
-}
-
-/** A random example sentence that uses the word (Mistral). */
-export async function getPracticeSentence(
-  wordId: string,
-  token: string | null,
-): Promise<PracticeSentence> {
-  const res = await apiFetch(`/api/words/${wordId}/practice-sentence`, token, {
-    method: "POST",
-  });
-  return (await res.json()) as PracticeSentence;
 }
