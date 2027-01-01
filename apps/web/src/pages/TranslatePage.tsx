@@ -203,7 +203,7 @@ export default function TranslatePage() {
               }}
               placeholder={t("analyzer.inputPlaceholder")}
               aria-label={t("analyzer.inputAria")}
-              className="min-h-40 resize-none border-0 bg-transparent p-4 text-lg shadow-none focus-visible:ring-0"
+              className="min-h-40 resize-none border-0 bg-transparent p-4 text-lg shadow-none focus-visible:ring-0 md:text-xl"
               maxLength={5000}
             />
             {text && (
