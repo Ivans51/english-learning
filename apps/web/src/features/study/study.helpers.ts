@@ -69,22 +69,22 @@ export function studyQueueProgress(
 
 export type StudyErrorKind =
   | "ai"
+  | "no_provider"
   | "rate_limited"
   | "expired"
   | "not_found"
   | "unknown";
 
-const AI_ERROR_CODES = new Set([
-  "AI_FAILED",
-  "AI_NOT_CONFIGURED",
-  "AI_UNKNOWN",
-]);
+const AI_ERROR_CODES = new Set(["AI_FAILED", "AI_UNKNOWN"]);
 
 /** Maps API errors to the localized UI states the Study page renders. */
 export function classifyStudyError(
   error: ApiError | null | undefined,
 ): StudyErrorKind {
   if (!error) return "unknown";
+  if (error.code === "NO_AI_PROVIDER" || error.status === 412) {
+    return "no_provider";
+  }
   if (error.code === "RATE_LIMITED" || error.status === 429) {
     return "rate_limited";
   }

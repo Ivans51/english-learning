@@ -24,7 +24,6 @@
     "delete": "Eliminar",
     "deleting": "Eliminando…",
     "edit": "Editar",
-    "use": "Usar",
     "saving": "Guardando…",
     "loading": "Cargando…",
     "check": "Comprobar",
@@ -81,10 +80,6 @@
     "ariaLabel": "Logo de {{name}}"
   },
   "aiError": {
-    "AI_NOT_CONFIGURED": {
-      "title": "La IA no está configurada",
-      "body": "El servidor no tiene MISTRAL_API_KEY, así que todavía no se pueden usar las funciones de IA. Todo lo que ya está guardado sigue funcionando."
-    },
     "AI_FAILED": {
       "title": "No se pudo completar la solicitud de IA",
       "body": "La solicitud a la IA falló y no se guardó nada: puedes intentarlo de nuevo."
@@ -97,6 +92,11 @@
       "title": "Demasiadas solicitudes de IA",
       "body": "Alcanzaste el límite de solicitudes de IA por ahora. Espera un momento e inténtalo de nuevo."
     }
+  },
+  "aiProviderRequired": {
+    "title": "Conecta un proveedor de IA",
+    "body": "Agrega y activa tu propio proveedor compatible con OpenAI en Perfil para usar Analizador, Descubrir y Estudiar. Tus palabras y repasos guardados siguen funcionando sin él.",
+    "cta": "Configurar proveedor de IA"
   },
   "study": {
     "title": "Estudiar",
@@ -185,7 +185,7 @@
   },
   "providers": {
     "title": "Proveedores de IA",
-    "description": "Agrega tu propio proveedor compatible con OpenAI (OpenAI, OpenRouter, Groq, un servidor local…). El activo se usa para todas las explicaciones y prácticas de IA. Si no hay ninguno, la app usa su proveedor integrado.",
+    "description": "Agrega tu propio proveedor compatible con OpenAI (OpenAI, Mistral, OpenRouter, Groq, Ollama, LM Studio…). El activo se usa para todas las explicaciones y prácticas de IA. No hay proveedor integrado de respaldo: las funciones de IA quedan desactivadas hasta que agregues y actives uno.",
     "loadError": "No se pudieron cargar los proveedores.",
     "pleaseTryAgain": "Inténtalo de nuevo.",
     "active": "Activo",
@@ -202,7 +202,18 @@
     "model": "Modelo",
     "modelPlaceholder": "p. ej. gpt-4o-mini",
     "saveChanges": "Guardar cambios",
-    "addProvider": "Agregar proveedor"
+    "addProvider": "Agregar proveedor",
+    "testConnection": "Probar conexión",
+    "testing": "Probando…",
+    "testSuccess": "La conexión funciona.",
+    "testError": "No se pudo conectar con el proveedor.",
+    "activate": "Activar",
+    "keySaved": "Clave guardada",
+    "apiKeySavedHint": "Ya hay una clave guardada. Déjalo en blanco para conservarla.",
+    "apiKeyNeverShown": "Las claves se guardan en el servidor y nunca se vuelven a mostrar.",
+    "quickFill": "Ejemplos para autocompletar",
+    "quickFillHint": "Rellena solo el nombre, la URL y el modelo; pega tú la clave API.",
+    "localHint": "Los servidores locales (Ollama/LM Studio) suelen no necesitar clave real: usa cualquier marcador, p. ej. local."
   },
   "auth": {
     "signIn": "Iniciar sesión",

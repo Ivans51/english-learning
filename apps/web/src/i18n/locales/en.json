@@ -24,7 +24,6 @@
     "delete": "Delete",
     "deleting": "Deleting…",
     "edit": "Edit",
-    "use": "Use",
     "saving": "Saving…",
     "loading": "Loading…",
     "check": "Check",
@@ -81,10 +80,6 @@
     "ariaLabel": "{{name}} logo"
   },
   "aiError": {
-    "AI_NOT_CONFIGURED": {
-      "title": "AI is not configured",
-      "body": "The server has no MISTRAL_API_KEY, so AI features cannot be used yet. Everything already saved still works."
-    },
     "AI_FAILED": {
       "title": "Could not complete the AI request",
       "body": "The AI request failed and nothing was saved — you can try again."
@@ -97,6 +92,11 @@
       "title": "Too many AI requests",
       "body": "You reached the AI request limit for now. Wait a moment and try again."
     }
+  },
+  "aiProviderRequired": {
+    "title": "Connect an AI provider",
+    "body": "Add and activate your own OpenAI-compatible provider in Profile to use Analyze, Discover, and Study. Your saved words and reviews still work without it.",
+    "cta": "Set up AI provider"
   },
   "study": {
     "title": "Study",
@@ -185,7 +185,7 @@
   },
   "providers": {
     "title": "AI providers",
-    "description": "Add your own OpenAI-compatible provider (OpenAI, OpenRouter, Groq, a local server…). The active one is used for all AI explanations and practice. If none is set, the app uses its built-in provider.",
+    "description": "Add your own OpenAI-compatible provider (OpenAI, Mistral, OpenRouter, Groq, Ollama, LM Studio…). The active one is used for all AI explanations and practice. There is no built-in fallback provider, so AI features stay off until you add and activate one.",
     "loadError": "Could not load providers.",
     "pleaseTryAgain": "Please try again.",
     "active": "Active",
@@ -202,7 +202,18 @@
     "model": "Model",
     "modelPlaceholder": "e.g. gpt-4o-mini",
     "saveChanges": "Save changes",
-    "addProvider": "Add provider"
+    "addProvider": "Add provider",
+    "testConnection": "Test connection",
+    "testing": "Testing…",
+    "testSuccess": "Connection works.",
+    "testError": "Could not connect to the provider.",
+    "activate": "Activate",
+    "keySaved": "Key saved",
+    "apiKeySavedHint": "A key is already saved. Leave this blank to keep it.",
+    "apiKeyNeverShown": "Keys are stored on the server and never shown again.",
+    "quickFill": "Quick fill examples",
+    "quickFillHint": "Fills only the name, URL, and model — paste your API key yourself.",
+    "localHint": "Local servers (Ollama/LM Studio) often need no real key; use any placeholder, e.g. local."
   },
   "auth": {
     "signIn": "Sign in",

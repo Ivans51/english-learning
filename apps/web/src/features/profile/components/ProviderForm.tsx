@@ -8,6 +8,7 @@ import { useTranslation } from "react-i18next";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { PROVIDER_PRESETS } from "../providerPresets";
 
 /** Form values for both modes: the API key is optional when editing. */
 export type FormValues = {
@@ -45,6 +46,7 @@ export function ProviderForm({
   const {
     register,
     handleSubmit,
+    setValue,
     formState: { errors },
   } = useForm<FormValues>({
     resolver,
@@ -59,6 +61,12 @@ export function ProviderForm({
         : { name: "", baseUrl: "", apiKey: "", model: "" },
   });
 
+  const applyPreset = (preset: (typeof PROVIDER_PRESETS)[number]) => {
+    setValue("name", preset.name, { shouldValidate: true });
+    setValue("baseUrl", preset.baseUrl, { shouldValidate: true });
+    setValue("model", preset.model, { shouldValidate: true });
+  };
+
   return (
     <form
       onSubmit={handleSubmit(onSubmit)}
@@ -71,6 +79,30 @@ export function ProviderForm({
             })
           : t("providers.addTitle")}
       </p>
+
+      <div className="space-y-2">
+        <p className="text-sm font-medium">{t("providers.quickFill")}</p>
+        <div className="flex flex-wrap gap-2">
+          {PROVIDER_PRESETS.map((preset) => (
+            <Button
+              key={preset.id}
+              type="button"
+              variant="outline"
+              size="sm"
+              className="h-9 text-sm"
+              onClick={() => applyPreset(preset)}
+            >
+              {preset.name}
+            </Button>
+          ))}
+        </div>
+        <p className="text-sm text-muted-foreground">
+          {t("providers.quickFillHint")}
+        </p>
+        <p className="text-sm text-muted-foreground">
+          {t("providers.localHint")}
+        </p>
+      </div>
 
       <div className="space-y-1.5">
         <label
@@ -127,6 +159,14 @@ export function ProviderForm({
           }
           {...register("apiKey")}
         />
+        {mode === "edit" && provider?.hasApiKey && (
+          <p className="text-sm text-muted-foreground">
+            {t("providers.apiKeySavedHint")}
+          </p>
+        )}
+        <p className="text-sm text-muted-foreground">
+          {t("providers.apiKeyNeverShown")}
+        </p>
         {errors.apiKey && (
           <p className="text-base text-destructive">{errors.apiKey.message}</p>
         )}

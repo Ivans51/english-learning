@@ -1,29 +1,21 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { MISTRAL_MODEL } from "../../lib/mistral";
-import { createProxyDb, type ProxyCall } from "../helpers/proxy-db";
+import {
+  createProxyDb,
+  type FakeProviderRow,
+  isProviderSelect,
+  makeProviderRow,
+  OTHER_USER_ID,
+  type ProxyCall,
+  respondProviderSelect,
+  TEST_USER_ID,
+} from "../helpers/proxy-db";
 
 const hoisted = vi.hoisted(() => {
-  process.env.MISTRAL_API_KEY = "test-mistral-key";
   return {
-    mistralComplete: vi.fn(),
-    provider: null as {
-      id: string;
-      updatedAt: Date;
-      baseUrl: string;
-      apiKey: string;
-      model: string;
-    } | null,
     postProviderCompletion: vi.fn(),
     captureException: vi.fn(),
     dbState: { db: null as unknown },
   };
-});
-
-vi.mock("@mistralai/mistralai", () => {
-  class Mistral {
-    chat = { complete: hoisted.mistralComplete };
-  }
-  return { Mistral };
 });
 
 vi.mock("../../lib/provider-request", () => ({
@@ -32,10 +24,6 @@ vi.mock("../../lib/provider-request", () => ({
 
 vi.mock("../../lib/sentry", () => ({
   captureException: hoisted.captureException,
-}));
-
-vi.mock("../../modules/providers/providers.service", () => ({
-  getActiveProviderConfig: vi.fn(async () => hoisted.provider),
 }));
 
 vi.mock("../../db", () => ({
@@ -47,8 +35,14 @@ import {
   listRecentTermsForType,
 } from "../../modules/discovery/discovery.service";
 
-const USER_ID = "11111111-1111-4111-8111-111111111111";
-const OTHER_USER_ID = "22222222-2222-4222-8222-222222222222";
+const USER_ID = TEST_USER_ID;
+const defaultProvider = makeProviderRow({
+  id: "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+  userId: USER_ID,
+  baseUrl: "https://provider.example/v1",
+  apiKey: "secret-key",
+  model: "custom-model",
+});
 
 const validDraft = {
   cards: Array.from({ length: 5 }, (_, index) => ({
@@ -94,6 +88,10 @@ function usageWrites(calls: ProxyCall[]): ProxyCall[] {
   );
 }
 
+function providerQueries(calls: ProxyCall[]): ProxyCall[] {
+  return calls.filter(isProviderSelect);
+}
+
 function contentWrites(calls: ProxyCall[]): ProxyCall[] {
   return calls.filter((call) => {
     if (call.method !== "execute") return false;
@@ -134,15 +132,38 @@ function expectNoSecretsLogged(...secrets: string[]) {
   }
 }
 
-function mockMistralSuccess(output: unknown, tokens = 100) {
-  hoisted.mistralComplete.mockResolvedValueOnce({
-    choices: [{ message: { content: JSON.stringify(output) } }],
-    usage: { totalTokens: tokens },
-  });
+function providerResponse(output: unknown, tokens = 100) {
+  return {
+    status: 200,
+    text: JSON.stringify({
+      choices: [{ message: { content: JSON.stringify(output) } }],
+      usage: { total_tokens: tokens },
+    }),
+  };
 }
 
-function installDb(recentTerms: string[]) {
+function mockProviderSuccess(output: unknown, tokens = 100) {
+  hoisted.postProviderCompletion.mockResolvedValueOnce(
+    providerResponse(output, tokens),
+  );
+}
+
+function requestBody(callIndex = 0): {
+  model: string;
+  response_format: { type: string };
+  messages: Array<{ role: string; content: string }>;
+} {
+  return JSON.parse(
+    hoisted.postProviderCompletion.mock.calls[callIndex]?.[2] as string,
+  );
+}
+
+function installDb(
+  recentTerms: string[],
+  providers: FakeProviderRow[] = [defaultProvider],
+) {
   const proxy = createProxyDb((call) => {
+    if (isProviderSelect(call)) return respondProviderSelect(call, providers);
     if (
       call.method === "all" &&
       call.sql.includes('from "learning_items"') &&
@@ -163,11 +184,8 @@ function installDb(recentTerms: string[]) {
 }
 
 beforeEach(() => {
-  hoisted.mistralComplete.mockReset();
   hoisted.postProviderCompletion.mockReset();
   hoisted.captureException.mockReset();
-  hoisted.provider = null;
-  installDb([]);
   consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
   consoleWarnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
   consoleLogSpy = vi.spyOn(console, "log").mockImplementation(() => {});
@@ -175,7 +193,7 @@ beforeEach(() => {
 
 describe("discovery service", () => {
   it("returns five cards with server-injected requested type and unique UUID ids", async () => {
-    mockMistralSuccess(phrasalDraft(), 123);
+    mockProviderSuccess(phrasalDraft(), 123);
     const proxy = installDb(["give up", "look after"]);
 
     const result = await discoverCards(USER_ID, {
@@ -202,13 +220,13 @@ describe("discovery service", () => {
       metadata: { baseVerb: "give" },
     });
 
-    const request = hoisted.mistralComplete.mock.calls[0]?.[0];
-    expect(request).toMatchObject({
-      model: MISTRAL_MODEL,
-      responseFormat: { type: "json_object" },
+    const body = requestBody();
+    expect(body).toMatchObject({
+      model: "custom-model",
+      response_format: { type: "json_object" },
     });
-    const system = request.messages[0].content as string;
-    const user = request.messages[1].content as string;
+    const system = body.messages[0]?.content as string;
+    const user = body.messages[1]?.content as string;
     expect(system).toContain("PHRASAL_VERB");
     expect(system).toContain("baseVerb");
     expect(system).toContain("exactamente 5 tarjetas");
@@ -217,17 +235,70 @@ describe("discovery service", () => {
     expect(user).toContain("- give up");
     expect(user).toContain("- look after");
 
+    const providerQuery = providerQueries(proxy.calls)[0];
+    expect(providerQuery?.params).toContain(USER_ID);
+
     const writes = usageWrites(proxy.calls);
     expect(writes).toHaveLength(1);
     expect(writes[0]?.params).toEqual([
       USER_ID,
       "discover",
-      MISTRAL_MODEL,
+      "custom-model",
       123,
     ]);
     expect(contentWrites(proxy.calls)).toHaveLength(0);
     expect(hoisted.captureException).not.toHaveBeenCalled();
-    expectNoSecretsLogged("office life", "This is term", "give 1");
+    expectNoSecretsLogged(
+      "office life",
+      "This is term",
+      "give 1",
+      "secret-key",
+    );
+  });
+
+  it("fails fast with 412 NO_AI_PROVIDER before querying or calling a model", async () => {
+    const proxy = installDb([], []);
+
+    await expect(
+      discoverCards(USER_ID, { type: "VOCAB", topic: "food" }),
+    ).rejects.toMatchObject({
+      status: 412,
+      code: "NO_AI_PROVIDER",
+    });
+
+    expect(hoisted.postProviderCompletion).not.toHaveBeenCalled();
+    expect(providerQueries(proxy.calls)).toHaveLength(1);
+    expect(providerQueries(proxy.calls)[0]?.params).toContain(USER_ID);
+    expect(
+      proxy.calls.some((call) => call.sql.includes('from "learning_items"')),
+    ).toBe(false);
+    expect(usageWrites(proxy.calls)).toHaveLength(0);
+  });
+
+  it("never uses another user's active provider", async () => {
+    const proxy = installDb(
+      [],
+      [
+        makeProviderRow({
+          id: "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
+          userId: USER_ID,
+          apiKey: "user-a-secret",
+          model: "model-a",
+        }),
+      ],
+    );
+
+    await expect(
+      discoverCards(OTHER_USER_ID, { type: "VOCAB", topic: "food" }),
+    ).rejects.toMatchObject({
+      status: 412,
+      code: "NO_AI_PROVIDER",
+    });
+
+    expect(hoisted.postProviderCompletion).not.toHaveBeenCalled();
+    expect(providerQueries(proxy.calls)[0]?.params).toContain(OTHER_USER_ID);
+    expect(providerQueries(proxy.calls)[0]?.params).not.toContain(USER_ID);
+    expect(usageWrites(proxy.calls)).toHaveLength(0);
   });
 
   it("scopes recent terms to the requesting user and type with a limit of 30", async () => {
@@ -247,13 +318,12 @@ describe("discovery service", () => {
     expect(query?.params).not.toContain(OTHER_USER_ID);
     expect(query?.params).not.toContain("IDIOM");
 
-    mockMistralSuccess(phrasalDraft(), 20);
+    mockProviderSuccess(phrasalDraft(), 20);
     await discoverCards(USER_ID, {
       type: "PHRASAL_VERB",
       topic: "travel",
     });
-    const user = hoisted.mistralComplete.mock.calls[0]?.[0].messages[1]
-      .content as string;
+    const user = requestBody().messages[1]?.content as string;
     expect(user).toContain("give up");
     expect(user).toContain("look after");
     expect(user).not.toContain("OTHER_USER_TERM");
@@ -262,8 +332,8 @@ describe("discovery service", () => {
 
   it("repairs a duplicate normalized term once and returns valid cards", async () => {
     const duplicate = duplicateOutput("term 1");
-    mockMistralSuccess(duplicate, 30);
-    mockMistralSuccess(validDraft, 20);
+    mockProviderSuccess(duplicate, 30);
+    mockProviderSuccess(validDraft, 20);
     const proxy = installDb([]);
 
     const result = await discoverCards(USER_ID, {
@@ -271,11 +341,10 @@ describe("discovery service", () => {
       topic: "food",
     });
 
-    expect(hoisted.mistralComplete).toHaveBeenCalledTimes(2);
+    expect(hoisted.postProviderCompletion).toHaveBeenCalledTimes(2);
     expect(result.cards).toHaveLength(5);
     expect(new Set(result.cards.map((card) => card.term)).size).toBe(5);
-    const repairMessages = hoisted.mistralComplete.mock.calls[1]?.[0]
-      .messages as Array<{ role: string; content: string }>;
+    const repairMessages = requestBody(1).messages;
     expect(repairMessages).toEqual(
       expect.arrayContaining([
         expect.objectContaining({ role: "assistant" }),
@@ -287,7 +356,12 @@ describe("discovery service", () => {
     );
     const writes = usageWrites(proxy.calls);
     expect(writes).toHaveLength(1);
-    expect(writes[0]?.params).toEqual([USER_ID, "discover", MISTRAL_MODEL, 50]);
+    expect(writes[0]?.params).toEqual([
+      USER_ID,
+      "discover",
+      "custom-model",
+      50,
+    ]);
     expect(contentWrites(proxy.calls)).toHaveLength(0);
   });
 
@@ -296,8 +370,8 @@ describe("discovery service", () => {
     for (const card of invalid.cards) {
       card.metadata = {} as { baseVerb: string };
     }
-    mockMistralSuccess(invalid, 10);
-    mockMistralSuccess(phrasalDraft(), 15);
+    mockProviderSuccess(invalid, 10);
+    mockProviderSuccess(phrasalDraft(), 15);
     installDb([]);
 
     const result = await discoverCards(USER_ID, {
@@ -305,25 +379,24 @@ describe("discovery service", () => {
       topic: "work",
     });
 
-    expect(hoisted.mistralComplete).toHaveBeenCalledTimes(2);
+    expect(hoisted.postProviderCompletion).toHaveBeenCalledTimes(2);
     expect(result.cards).toHaveLength(5);
-    const repairMessages = hoisted.mistralComplete.mock.calls[1]?.[0]
-      .messages as Array<{ role: string; content: string }>;
+    const repairMessages = requestBody(1).messages;
     expect(repairMessages.at(-1)?.content).toContain(
       "metadata.baseVerb is required for PHRASAL_VERB",
     );
   });
 
   it("repairs invalid JSON once without leaking raw model or user text", async () => {
-    hoisted.mistralComplete
+    hoisted.postProviderCompletion
       .mockResolvedValueOnce({
-        choices: [{ message: { content: '{"leak":"MODEL_RAW_SECRET"' } }],
-        usage: { totalTokens: 12 },
+        status: 200,
+        text: JSON.stringify({
+          choices: [{ message: { content: '{"leak":"MODEL_RAW_SECRET"' } }],
+          usage: { total_tokens: 12 },
+        }),
       })
-      .mockResolvedValueOnce({
-        choices: [{ message: { content: JSON.stringify(validDraft) } }],
-        usage: { totalTokens: 18 },
-      });
+      .mockResolvedValueOnce(providerResponse(validDraft, 18));
     installDb([]);
 
     const result = await discoverCards(USER_ID, {
@@ -332,14 +405,14 @@ describe("discovery service", () => {
     });
 
     expect(result.cards).toHaveLength(5);
-    expect(hoisted.mistralComplete).toHaveBeenCalledTimes(2);
+    expect(hoisted.postProviderCompletion).toHaveBeenCalledTimes(2);
     expectNoSecretsLogged("USER_TOPIC_SECRET", "MODEL_RAW_SECRET");
   });
 
   it("fails with clean 502 AI_FAILED after exhausting one repair without usage or content writes", async () => {
     const duplicate = duplicateOutput("MODEL_RAW_SECRET");
-    mockMistralSuccess(duplicate, 10);
-    mockMistralSuccess(duplicate, 20);
+    mockProviderSuccess(duplicate, 10);
+    mockProviderSuccess(duplicate, 20);
     const proxy = installDb([]);
 
     await expect(
@@ -352,7 +425,7 @@ describe("discovery service", () => {
       code: "AI_FAILED",
     });
 
-    expect(hoisted.mistralComplete).toHaveBeenCalledTimes(2);
+    expect(hoisted.postProviderCompletion).toHaveBeenCalledTimes(2);
     expect(usageWrites(proxy.calls)).toHaveLength(0);
     expect(contentWrites(proxy.calls)).toHaveLength(0);
     expect(hoisted.captureException).toHaveBeenCalled();

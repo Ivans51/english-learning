@@ -7,6 +7,7 @@ import type {
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AiErrorNotice } from "@/components/shared/AiErrorNotice";
+import { ProviderRequiredState } from "@/components/shared/ProviderRequiredState";
 import { Button } from "@/components/ui/button";
 import { DiscoveryCard } from "@/features/discovery/components/DiscoveryCard";
 import { DiscoveryForm } from "@/features/discovery/components/DiscoveryForm";
@@ -19,18 +20,20 @@ import {
   summarizeDiscovery,
   triageDiscoveryCard,
 } from "@/features/discovery/discovery.helpers";
+import { useNoActiveProvider } from "@/features/profile/hooks/useProviders";
 import type { ApiError } from "@/lib/api";
 
 const STANDARD_AI_ERROR_CODES = new Set([
   "AI_FAILED",
-  "AI_NOT_CONFIGURED",
   "AI_UNKNOWN",
+  "NO_AI_PROVIDER",
   "RATE_LIMITED",
 ]);
 
 export default function DiscoverPage() {
   const { t } = useTranslation();
   const { getToken } = useAuth();
+  const { noActiveProvider } = useNoActiveProvider();
 
   const [type, setType] = useState<LinguisticType>("VOCAB");
   const [topic, setTopic] = useState("");
@@ -79,6 +82,7 @@ export default function DiscoverPage() {
     setStatuses((current) => triageDiscoveryCard(current, cardId, status));
   };
 
+  const needsProvider = noActiveProvider || error?.code === "NO_AI_PROVIDER";
   const isStandardAiError =
     !error?.code || STANDARD_AI_ERROR_CODES.has(error.code);
 
@@ -93,14 +97,18 @@ export default function DiscoverPage() {
         </p>
       </div>
 
-      <DiscoveryForm
-        type={type}
-        onTypeChange={setType}
-        topic={topic}
-        onTopicChange={setTopic}
-        onGenerate={generateFromForm}
-        isGenerating={isGenerating}
-      />
+      {needsProvider ? (
+        <ProviderRequiredState />
+      ) : (
+        <DiscoveryForm
+          type={type}
+          onTypeChange={setType}
+          topic={topic}
+          onTopicChange={setTopic}
+          onGenerate={generateFromForm}
+          isGenerating={isGenerating}
+        />
+      )}
 
       {isGenerating && (
         <p className="text-base text-muted-foreground">
@@ -109,6 +117,7 @@ export default function DiscoverPage() {
       )}
 
       {error &&
+        !needsProvider &&
         (isStandardAiError ? (
           <AiErrorNotice
             error={error}

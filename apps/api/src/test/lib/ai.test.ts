@@ -8,7 +8,7 @@ import type { AddressInfo } from "node:net";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import { env } from "../../config/env";
-import { completeJson } from "../../lib/mistral";
+import { completeJson } from "../../lib/ai";
 
 const encoder = new TextEncoder();
 const responseBudget = 1024 * 1024;

@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import { ProviderRequiredState } from "@/components/shared/ProviderRequiredState";
 import { Button } from "@/components/ui/button";
 import type { ApiError } from "@/lib/api";
 
@@ -9,7 +10,6 @@ interface Notice {
 }
 
 const NOTICE_CLASS: Record<string, string> = {
-  AI_NOT_CONFIGURED: "border-border bg-secondary/60",
   AI_FAILED: "border-destructive/40 bg-destructive/10",
   AI_UNKNOWN: "border-border bg-muted",
   RATE_LIMITED: "border-border bg-secondary/60",
@@ -30,6 +30,10 @@ export function AiErrorNotice({
   if (!error) return null;
 
   const code = error.code ?? "";
+  if (code === "NO_AI_PROVIDER") {
+    return <ProviderRequiredState />;
+  }
+
   const known = code in NOTICE_CLASS;
   const notice: Notice = {
     title: known ? t(`aiError.${code}.title`) : t("aiError.AI_UNKNOWN.title"),

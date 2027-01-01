@@ -30,7 +30,6 @@ flowchart LR
   end
 
   subgraph External["AI / Media services"]
-    Mistral["Mistral AI<br/>default server AI"]
     BYOK["User AI providers<br/>OpenAI-compatible (BYOK)"]
     Cloudflare["Cloudflare Workers AI<br/>TTS (Deepgram Aura 2)"]
   end
@@ -42,8 +41,7 @@ flowchart LR
   API -->|"verify JWT"| Clerk
   API -->|"Drizzle / SQL"| DB
   API -.->|"returns constructed URL only"| Storage
-  API --> Mistral
-  API -->|"when active provider set"| BYOK
+  API -->|"active user provider"| BYOK
   API -->|"TTS"| Cloudflare
   API -.->|"5xx + unexpected errors"| WebSentry
 ```
@@ -67,7 +65,7 @@ english-learning/
 │       │   ├── index.ts        # App composition (middleware, error contract, routes)
 │       │   ├── config/env.ts   # Zod-validated environment (single source of truth)
 │       │   ├── db/             # Drizzle schema, connection, seed
-│       │   ├── lib/            # External service adapters (Mistral, Cloudflare, storage, errors, level)
+│       │   ├── lib/            # External service adapters (ai, Cloudflare, storage, errors, level)
 │       │   ├── middlewares/    # Auth (requireAuth, withUser), rate-limit
 │       │   ├── modules/        # health, media, users, learning-items, practice, providers, analyzer, discovery, study, ai
 │       │   └── test/           # Vitest suites (routes, modules, auth, rate limits)
@@ -88,35 +86,34 @@ english-learning/
 
 ## 2. Technology Stack
 
-| Layer                   | Technology                          | Version          | Purpose                                              |
-| ----------------------- | ----------------------------------- | ---------------- | ---------------------------------------------------- |
-| **Package Manager**     | pnpm                                | 9.15.0           | Workspace management, fast installs                  |
-| **Build Orchestration** | Turborepo                           | 2.11.14          | Parallel builds, caching                             |
-| **Language**            | TypeScript                          | 5.9.3            | Type safety across stack                             |
-| **Linting/Format**      | Biome                               | 2.6.9            | Fast lint + format (replaced ESLint/Prettier)        |
-| **Frontend Framework**  | React                               | 19.3.1           | UI with concurrent features                          |
-| **Build Tool (Web)**    | Vite                                | 8.4.0            | Dev server, production build                         |
-| **Routing (Web)**       | React Router                        | 7.18.7           | Client-side routing                                  |
-| **State/Data Fetching** | TanStack Query                      | 5.108.4          | Server state, caching, mutations                     |
-| **Forms**               | React Hook Form + Zod               | 7.92.0 / 4.6.7   | Validation, type-safe forms                          |
-| **UI Primitives**       | Radix UI + class-variance-authority | 1.8.1 / 0.7.1    | Accessible, unstyled components                      |
-| **Styling**             | Tailwind CSS                        | 4.3.5            | Utility-first CSS (Vite plugin)                      |
-| **Auth (Client)**       | @clerk/react                        | 6.19.7           | Clerk React SDK                                      |
-| **Auth (Server)**       | @hono/clerk-auth                    | 3.1.1            | JWT verification middleware                          |
-| **Backend Framework**   | Hono                                | 4.13.23          | Lightweight, fast web framework                      |
-| **Validation (API)**    | @hono/zod-validator                 | 0.9.1            | Request validation with Zod                          |
-| **Database**            | Neon PostgreSQL                     | —                | Serverless Postgres                                  |
-| **ORM**                 | Drizzle ORM                         | 0.45.4           | Type-safe SQL, migrations                            |
-| **DB Driver**           | @neondatabase/serverless            | 1.2.2            | Neon HTTP/WebSocket driver                           |
-| **Object Storage**      | Neon Object Storage                 | —                | Configured adapter; upload is a stub                 |
-| **AI (Default)**        | Mistral AI                          | 4.0.0            | `mistral-small-latest` for JSON-mode generations     |
-| **AI (BYOK)**           | OpenAI-compatible                   | —                | User-provided endpoints (OpenAI, Groq, Ollama, etc.) |
-| **Encryption**          | Web Crypto API (AES-256-GCM)        | —                | Provider API keys at rest                            |
-| **TTS**                 | Cloudflare Workers AI               | —                | Deepgram Aura 2 (text-to-speech)                     |
-| **Tests**               | Vitest                              | 4.1.0            | Web helper + API route/cache/unit + shared Zod tests |
-| **Observability**       | Sentry                              | 11.21.0          | Error tracking (free tier)                           |
-| **Analytics**           | Vercel Web Analytics                | 2.0.1            | Page views (free Hobby)                              |
-| **i18n**                | i18next + react-i18next             | 27.2.11 / 18.0.3 | Spanish/English translations                         |
+| Layer                   | Technology                          | Version          | Purpose                                                                             |
+| ----------------------- | ----------------------------------- | ---------------- | ----------------------------------------------------------------------------------- |
+| **Package Manager**     | pnpm                                | 9.15.0           | Workspace management, fast installs                                                 |
+| **Build Orchestration** | Turborepo                           | 2.11.14          | Parallel builds, caching                                                            |
+| **Language**            | TypeScript                          | 5.9.3            | Type safety across stack                                                            |
+| **Linting/Format**      | Biome                               | 2.6.9            | Fast lint + format (replaced ESLint/Prettier)                                       |
+| **Frontend Framework**  | React                               | 19.3.1           | UI with concurrent features                                                         |
+| **Build Tool (Web)**    | Vite                                | 8.4.0            | Dev server, production build                                                        |
+| **Routing (Web)**       | React Router                        | 7.18.7           | Client-side routing                                                                 |
+| **State/Data Fetching** | TanStack Query                      | 5.108.4          | Server state, caching, mutations                                                    |
+| **Forms**               | React Hook Form + Zod               | 7.92.0 / 4.6.7   | Validation, type-safe forms                                                         |
+| **UI Primitives**       | Radix UI + class-variance-authority | 1.8.1 / 0.7.1    | Accessible, unstyled components                                                     |
+| **Styling**             | Tailwind CSS                        | 4.3.5            | Utility-first CSS (Vite plugin)                                                     |
+| **Auth (Client)**       | @clerk/react                        | 6.19.7           | Clerk React SDK                                                                     |
+| **Auth (Server)**       | @hono/clerk-auth                    | 3.1.1            | JWT verification middleware                                                         |
+| **Backend Framework**   | Hono                                | 4.13.23          | Lightweight, fast web framework                                                     |
+| **Validation (API)**    | @hono/zod-validator                 | 0.9.1            | Request validation with Zod                                                         |
+| **Database**            | Neon PostgreSQL                     | —                | Serverless Postgres                                                                 |
+| **ORM**                 | Drizzle ORM                         | 0.45.4           | Type-safe SQL, migrations                                                           |
+| **DB Driver**           | @neondatabase/serverless            | 1.2.2            | Neon HTTP/WebSocket driver                                                          |
+| **Object Storage**      | Neon Object Storage                 | —                | Configured adapter; upload is a stub                                                |
+| **AI (BYOK)**           | OpenAI-compatible                   | —                | User-provided endpoints (OpenAI, Mistral, Groq, Ollama, etc.); no built-in fallback |
+| **Encryption**          | Web Crypto API (AES-256-GCM)        | —                | Provider API keys at rest                                                           |
+| **TTS**                 | Cloudflare Workers AI               | —                | Deepgram Aura 2 (text-to-speech)                                                    |
+| **Tests**               | Vitest                              | 4.1.0            | Web helper + API route/cache/unit + shared Zod tests                                |
+| **Observability**       | Sentry                              | 11.21.0          | Error tracking (free tier)                                                          |
+| **Analytics**           | Vercel Web Analytics                | 2.0.1            | Page views (free Hobby)                                                             |
+| **i18n**                | i18next + react-i18next             | 27.2.11 / 18.0.3 | Spanish/English translations                                                        |
 
 ---
 
@@ -299,7 +296,7 @@ Request
 │   ├─ Zod validation (queryValidator / jsonValidator)           │
 │   ├─ Service layer (business logic)                            │
 │   ├─ Drizzle ORM (database)                                    │
-│   └─ External services (Mistral, Cloudflare, Neon Storage)     │
+│   └─ External services (User AI provider, Cloudflare, Neon Storage) │
 └────────────────────────────────────────────────────────────────┘
   │
   ▼
@@ -341,6 +338,7 @@ a Clerk session (`requireAuth` + `withUser`).
 | POST   | `/api/providers`                          | General     | Add provider (first = active)                                               |
 | PATCH  | `/api/providers/:id`                      | General     | Update provider                                                             |
 | POST   | `/api/providers/:id/activate`             | General     | Set active provider                                                         |
+| POST   | `/api/providers/:id/test`                 | General     | Send a tiny test request through a saved provider                           |
 | DELETE | `/api/providers/:id`                      | General     | Remove provider                                                             |
 
 The only route under `/api/practice` is `/api/practice/tts`.
@@ -359,7 +357,7 @@ The only route under `/api/practice` is `/api/practice/tts`.
 | `ITEM_EXISTS`               | 409  | Duplicate learning item                   |
 | `EXERCISE_EXPIRED`          | 409  | Exercise expired or superseded            |
 | `RATE_LIMITED`              | 429  | Rate limit exceeded                       |
-| `AI_NOT_CONFIGURED`         | 503  | No `MISTRAL_API_KEY` and no user provider |
+| `NO_AI_PROVIDER`            | 412  | No active AI provider for the user        |
 | `ENCRYPTION_NOT_CONFIGURED` | 503  | `AI_PROVIDER_ENCRYPTION_KEY` missing      |
 | `AI_FAILED`                 | 502  | Model error / schema validation failed    |
 | `BODY_TOO_LARGE`            | 413  | Request body > 12 MB                      |
@@ -370,7 +368,7 @@ The only route under `/api/practice` is `/api/practice/tts`.
 
 ## 5. AI Integration Architecture
 
-### 5.1 Dual-Backend Design
+### 5.1 Provider-Only Design
 
 ```
 ┌────────────────────────────────────────────────────────────────────┐
@@ -382,8 +380,8 @@ The only route under `/api/practice` is `/api/practice/tts`.
 │       ├─► User has active provider? ──► Use user's OpenAI-compat  │
 │       │       (baseUrl, apiKey, model)                             │
 │       │                                                            │
-│       └─► No provider? ──► Use server Mistral key                 │
-│               (MISTRAL_API_KEY, mistral-small-latest)              │
+│       └─► No provider? ──► Fail fast with 412 NO_AI_PROVIDER       │
+│               (no built-in fallback, no MISTRAL_API_KEY)           │
 │                                                                    │
 ├────────────────────────────────────────────────────────────────────┤
 │  Complete JSON Mode (all structured generations)                   │
@@ -397,13 +395,13 @@ The only route under `/api/practice` is `/api/practice/tts`.
 
 ### 5.2 AI Actions & Caching Strategy
 
-| Action           | Endpoint                               | Cache / Reuse                                                       | Model          | Tokens Logged |
-| ---------------- | -------------------------------------- | ------------------------------------------------------------------- | -------------- | ------------- |
-| Text Analysis    | `POST /api/translate`                  | ❌                                                                  | Mistral / User | ✅            |
-| Discovery Cards  | `POST /api/discovery/cards`            | ❌ (ephemeral cards)                                                | Mistral / User | ✅            |
-| Study Exercise   | `POST /api/study/:itemId/exercise`     | Active unexpired pending exercise reused; `refresh=1` supersedes it | Mistral / User | ✅            |
-| Study Answer     | `POST /api/study/exercises/:id/answer` | Deterministic grading; stored `result` replays answered requests    | —              | ❌            |
-| Speech Synthesis | `POST /api/practice/tts`               | ❌ (raw audio bytes)                                                | Cloudflare     | ❌            |
+| Action           | Endpoint                               | Cache / Reuse                                                       | Model                | Tokens Logged |
+| ---------------- | -------------------------------------- | ------------------------------------------------------------------- | -------------------- | ------------- |
+| Text Analysis    | `POST /api/translate`                  | ❌                                                                  | Active user provider | ✅            |
+| Discovery Cards  | `POST /api/discovery/cards`            | ❌ (ephemeral cards)                                                | Active user provider | ✅            |
+| Study Exercise   | `POST /api/study/:itemId/exercise`     | Active unexpired pending exercise reused; `refresh=1` supersedes it | Active user provider | ✅            |
+| Study Answer     | `POST /api/study/exercises/:id/answer` | Deterministic grading; stored `result` replays answered requests    | —                    | ❌            |
+| Speech Synthesis | `POST /api/practice/tts`               | ❌ (raw audio bytes)                                                | Cloudflare           | ❌            |
 
 All successful generations attempt to record one usage row through
 `apps/api/src/modules/ai/ai.usage.ts` (`generateWithUsage` / `generateForUser`).
@@ -420,8 +418,8 @@ expiry; answer keys are never included in public responses.
 - **Key derivation:** 64-char hex, base64 32-byte, or passphrase → SHA-256 → 32 bytes
 - **Client exposure:** Never returned; API only exposes `hasApiKey: boolean`
 - **Activation:** Exactly one active per user (`is_active`); first added becomes active
-- **Compatibility:** Any OpenAI Chat Completions compatible endpoint (OpenAI, OpenRouter, Groq, Ollama, LM Studio, etc.)
-- **Fallback:** Server `MISTRAL_API_KEY` used when no active provider
+- **Compatibility:** Any OpenAI Chat Completions compatible endpoint (OpenAI, Mistral, OpenRouter, Groq, Ollama, LM Studio, etc.)
+- **Fallback:** None. Without an active provider, AI routes fail fast with `412 NO_AI_PROVIDER` and the UI links to `/profile#providers`; TTS uses Cloudflare Workers AI independently of user providers.
 
 ---
 
@@ -612,10 +610,10 @@ Returns { key, url }
 
 ### 10.1 Sentry (Free Developer Plan)
 
-| Environment | DSN Variable      | Captures                                                       |
-| ----------- | ----------------- | -------------------------------------------------------------- |
-| API         | `SENTRY_DSN`      | Unhandled errors, Mistral JSON/schema failures, 5xx HttpErrors |
-| Web         | `VITE_SENTRY_DSN` | React render crashes, unhandled promise rejections             |
+| Environment | DSN Variable      | Captures                                                  |
+| ----------- | ----------------- | --------------------------------------------------------- |
+| API         | `SENTRY_DSN`      | Unhandled errors, AI JSON/schema failures, 5xx HttpErrors |
+| Web         | `VITE_SENTRY_DSN` | React render crashes, unhandled promise rejections        |
 
 - **4xx / expected HttpErrors:** Dropped (protects 5k/month quota)
 - **Traces sample rate:** `SENTRY_TRACES_SAMPLE_RATE` (default 0)
@@ -672,8 +670,7 @@ GROUP BY 1,2,3 ORDER BY 1 DESC;
 | `CLERK_SECRET_KEY`                      | Prod only     | —                       | Clerk secret for JWT verification                                                 |
 | `CLERK_PUBLISHABLE_KEY`                 | ❌            | —                       | For reference                                                                     |
 | `DATABASE_URL`                          | Prod only     | —                       | Neon PostgreSQL connection string                                                 |
-| `MISTRAL_API_KEY`                       | ❌            | —                       | Default AI model key                                                              |
-| `AI_PROVIDER_ENCRYPTION_KEY`            | For providers | —                       | AES-256-GCM key (64-char hex / base64 / passphrase)                               |
+| `AI_PROVIDER_ENCRYPTION_KEY`            | For providers | —                       | AES-256-GCM key (64-char hex / base64 / passphrase); user providers only          |
 | `AI_PROVIDER_PRIVATE_ORIGINS`           | ❌            | —                       | Comma-separated allowed private provider origins (literal IPs, no trailing slash) |
 | `NEON_OBJECT_STORAGE_BUCKET`            | ❌            | —                       | Object storage bucket                                                             |
 | `NEON_OBJECT_STORAGE_ACCESS_KEY_ID`     | ❌            | —                       | Object storage access key                                                         |
@@ -833,7 +830,7 @@ pnpm --filter @english-learning/web build
 | `apps/api/src/db/schema.ts`                                     | Drizzle schema + relations                                    |
 | `apps/api/src/middlewares/auth.middleware.ts`                   | `requireAuth`, `withUser`                                     |
 | `apps/api/src/middlewares/rate-limit.ts`                        | Fixed-window per-IP and AI limiter                            |
-| `apps/api/src/lib/mistral.ts`                                   | Dual-backend AI adapter (Mistral + OpenAI-compat)             |
+| `apps/api/src/lib/ai.ts`                                        | OpenAI-compatible JSON adapter (user provider only)           |
 | `apps/api/src/lib/srs.ts`                                       | Pure SRS next-state calculation                               |
 | `apps/api/src/lib/encryption.ts`                                | AES-256-GCM for provider keys                                 |
 | `apps/api/src/lib/storage.ts`                                   | Neon Object Storage adapter (stub upload)                     |
@@ -856,19 +853,19 @@ pnpm --filter @english-learning/web build
 
 ## 18. Glossary
 
-| Term               | Meaning                                                  |
-| ------------------ | -------------------------------------------------------- |
-| **BYOK**           | Bring Your Own Key — user provides their own AI provider |
-| **CEFR**           | Common European Framework of Reference (A1–C2 levels)    |
-| **Clerk**          | Authentication-as-a-service provider                     |
-| **Drizzle**        | Type-safe SQL ORM for TypeScript                         |
-| **Hono**           | Lightweight, fast web framework for edge/serverless      |
-| **Mistral**        | Default AI model provider (`mistral-small-latest`)       |
-| **Neon**           | Serverless PostgreSQL + Object Storage                   |
-| **PER-XX**         | Product Engineering Request (design doc)                 |
-| **SRS**            | Spaced Repetition System (due queue + review scheduling) |
-| **TanStack Query** | Server state management (caching, mutations)             |
-| **Turborepo**      | Monorepo build orchestration                             |
+| Term               | Meaning                                                                            |
+| ------------------ | ---------------------------------------------------------------------------------- |
+| **BYOK**           | Bring Your Own Key — user provides their own AI provider                           |
+| **CEFR**           | Common European Framework of Reference (A1–C2 levels)                              |
+| **Clerk**          | Authentication-as-a-service provider                                               |
+| **Drizzle**        | Type-safe SQL ORM for TypeScript                                                   |
+| **Hono**           | Lightweight, fast web framework for edge/serverless                                |
+| **Mistral**        | One example user-configurable provider (`https://api.mistral.ai/v1`); not built in |
+| **Neon**           | Serverless PostgreSQL + Object Storage                                             |
+| **PER-XX**         | Product Engineering Request (design doc)                                           |
+| **SRS**            | Spaced Repetition System (due queue + review scheduling)                           |
+| **TanStack Query** | Server state management (caching, mutations)                                       |
+| **Turborepo**      | Monorepo build orchestration                                                       |
 
 ---
 

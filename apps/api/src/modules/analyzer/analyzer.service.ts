@@ -3,7 +3,7 @@ import {
   type AnalyzerResponse,
   analyzerModelOutputSchema,
 } from "@english-learning/shared";
-import { completeJson } from "../../lib/mistral";
+import { completeJson } from "../../lib/ai";
 import { generateForUser } from "../ai/ai.usage";
 import { buildAnalyzerPrompt } from "./analyzer.prompt";
 
@@ -22,7 +22,7 @@ export async function analyzeText(
       system,
       user,
       schema: analyzerModelOutputSchema,
-      provider: provider ?? undefined,
+      provider,
       maxRepairAttempts: 1,
     }),
   );

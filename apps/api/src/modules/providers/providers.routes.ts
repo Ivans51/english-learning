@@ -11,6 +11,7 @@ import {
   createProvider,
   deleteProvider,
   listProviders,
+  testProvider,
   updateProvider,
 } from "./providers.service";
 
@@ -60,6 +61,16 @@ routes.post("/providers/:id/activate", withUser, async (c) => {
     return c.json({ error: "Not found", code: "NOT_FOUND" }, 404);
   }
   return c.json(await activateProvider(c.var.user.id, id));
+});
+
+/** POST /api/providers/:id/test — verify the saved endpoint answers. */
+routes.post("/providers/:id/test", withUser, async (c) => {
+  const id = c.req.param("id");
+  if (!providerIdSchema.safeParse(id).success) {
+    return c.json({ error: "Not found", code: "NOT_FOUND" }, 404);
+  }
+  await testProvider(c.var.user.id, id);
+  return c.json({ ok: true });
 });
 
 /** DELETE /api/providers/:id */

@@ -14,7 +14,7 @@ const LEVELS = levelSchema.options;
 
 /**
  * Level + daily goal + display name. The level is what the API passes to
- * Mistral, so explanations get easier or deeper with it.
+ * the active AI provider, so explanations get easier or deeper with it.
  */
 export function ProfileForm({
   user,

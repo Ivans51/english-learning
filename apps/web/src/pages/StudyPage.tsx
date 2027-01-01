@@ -9,7 +9,9 @@ import { Loader2, RefreshCw, SkipForward } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
+import { ProviderRequiredState } from "@/components/shared/ProviderRequiredState";
 import { Button } from "@/components/ui/button";
+import { useNoActiveProvider } from "@/features/profile/hooks/useProviders";
 import { ClozeChoice } from "@/features/study/components/ClozeChoice";
 import { ExerciseFeedback } from "@/features/study/components/ExerciseFeedback";
 import { ExerciseShell } from "@/features/study/components/ExerciseShell";
@@ -52,6 +54,7 @@ export default function StudyPage() {
     refetch,
   } = useStudyQueue();
   const submitMutation = useSubmitStudyAnswer();
+  const { noActiveProvider } = useNoActiveProvider();
 
   const [session, setSession] = useState<StudySessionState | null>(null);
   const [exercise, setExercise] = useState<StudyExercisePublic | null>(null);
@@ -111,16 +114,23 @@ export default function StudyPage() {
   const currentItemId = currentItem?.id;
   useEffect(() => {
     if (!currentItemId) return;
+    if (noActiveProvider) {
+      setExerciseLoading(false);
+      setExerciseError(null);
+      return;
+    }
     void loadExercise(currentItemId, false);
     return () => {
       requestRef.current += 1;
     };
-  }, [currentItemId, loadExercise]);
+  }, [currentItemId, loadExercise, noActiveProvider]);
 
   const errorMessage = (error: ApiError | null) => {
     switch (classifyStudyError(error)) {
       case "ai":
         return t("study.errors.aiFailed");
+      case "no_provider":
+        return t("aiProviderRequired.title");
       case "rate_limited":
         return t("study.errors.rateLimited");
       case "expired":
@@ -308,6 +318,7 @@ export default function StudyPage() {
   const canSubmitChoice = !!selectedOptionId && !submitting && !result;
   const submitErrorKind = classifyStudyError(submitError);
   const exerciseErrorKind = classifyStudyError(exerciseError);
+  const needsProvider = noActiveProvider || exerciseErrorKind === "no_provider";
 
   return (
     <div className="mx-auto w-full max-w-2xl space-y-5 py-2">
@@ -335,7 +346,9 @@ export default function StudyPage() {
         )}
       </div>
 
-      {exerciseLoading && (
+      {needsProvider && <ProviderRequiredState />}
+
+      {exerciseLoading && !needsProvider && (
         <div
           className="flex items-center justify-center gap-2 rounded-2xl border bg-card p-8 text-base text-muted-foreground"
           role="status"
@@ -345,7 +358,7 @@ export default function StudyPage() {
         </div>
       )}
 
-      {!exerciseLoading && exerciseError && (
+      {!exerciseLoading && !needsProvider && exerciseError && (
         <div
           role="alert"
           className="space-y-3 rounded-2xl border border-destructive/40 bg-destructive/10 p-4"
@@ -387,7 +400,7 @@ export default function StudyPage() {
         </div>
       )}
 
-      {!exerciseLoading && exercise && (
+      {!exerciseLoading && !needsProvider && exercise && (
         <>
           <ExerciseShell exercise={exercise}>
             {exercise.kind === "cloze" && (

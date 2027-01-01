@@ -20,10 +20,10 @@ import {
 import { and, asc, eq, isNull, lte, sql } from "drizzle-orm";
 import { getDb } from "../../db";
 import { learningItems } from "../../db/schema";
+import { completeJson } from "../../lib/ai";
 import { HttpError } from "../../lib/errors";
-import { completeJson } from "../../lib/mistral";
 import { applyReview, buildReviewSnapshot } from "../../lib/srs";
-import { generateForUser } from "../ai/ai.usage";
+import { generateWithUsage, requireActiveProvider } from "../ai/ai.usage";
 import {
   fetchContextsByItemIds,
   type LearningItemRow,
@@ -283,6 +283,7 @@ export async function generateStudyExercise(
   const item = await fetchItemRow(userId, itemId, { activeOnly: true });
   if (!item) throw itemNotFound();
 
+  const provider = await requireActiveProvider(userId);
   const db = getDb();
 
   // Stale pending rows would collide with the one-pending-per-item index.
@@ -357,20 +358,21 @@ export async function generateStudyExercise(
     kinds,
   );
 
-  const { data } = await generateForUser(
+  const data = await generateWithUsage({
     userId,
-    "study_exercise",
-    async (provider) => {
+    action: "study_exercise",
+    provider,
+    run: async () => {
       const completion = await completeJson({
         system,
         user,
         schema: studyExerciseModelOutputSchemaFor(type),
-        provider: provider ?? undefined,
+        provider,
         maxRepairAttempts: 1,
       });
       return { data: completion.data, tokens: completion.tokens };
     },
-  );
+  });
 
   const publicPrompt =
     data.kind === "short_answer"

@@ -51,7 +51,7 @@ function createApp() {
     if (err instanceof HttpError) {
       return c.json(
         { error: err.message, code: err.code },
-        err.status as 400 | 502,
+        err.status as 400 | 412 | 502,
       );
     }
     return c.json(
@@ -105,6 +105,22 @@ describe("discovery routes", () => {
     expect(state.discoverCards).toHaveBeenCalledWith(state.userId, {
       type: "VOCAB",
       topic: "food",
+    });
+  });
+
+  it("returns a clean 412 NO_AI_PROVIDER response", async () => {
+    state.discoverCards.mockRejectedValueOnce(
+      new HttpError(412, "NO_AI_PROVIDER", "No active AI provider configured"),
+    );
+    const res = await createApp().request("/api/discovery/cards", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ type: "VOCAB", topic: "food" }),
+    });
+    expect(res.status).toBe(412);
+    expect(await res.json()).toEqual({
+      error: "No active AI provider configured",
+      code: "NO_AI_PROVIDER",
     });
   });
 
