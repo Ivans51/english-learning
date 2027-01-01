@@ -9,6 +9,7 @@ import {
   createProvider,
   deleteProvider,
   getProviders,
+  testProvider,
   updateProvider,
 } from "../providers.api";
 
@@ -23,6 +24,21 @@ export function useProviders() {
     queryFn: async () => getProviders(await getToken()),
     enabled: !!isSignedIn,
   });
+}
+
+/**
+ * True once the provider list has loaded and none of the user's providers is
+ * active. AI features have no built-in fallback, so this drives the CTA state.
+ */
+export function useNoActiveProvider() {
+  const query = useProviders();
+  const providers = query.data;
+  return {
+    isLoading: query.isLoading,
+    noActiveProvider:
+      providers !== undefined &&
+      !providers.some((provider) => provider.isActive),
+  };
 }
 
 /** Shared invalidation so every mutation refreshes the list. */
@@ -62,6 +78,13 @@ export function useActivateProvider() {
   return useMutation({
     mutationFn: async (id: string) => activateProvider(id, await getToken()),
     onSuccess: invalidate,
+  });
+}
+
+export function useTestProvider() {
+  const { getToken } = useAuth();
+  return useMutation({
+    mutationFn: async (id: string) => testProvider(id, await getToken()),
   });
 }
 

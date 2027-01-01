@@ -84,7 +84,7 @@ function createApp() {
     if (err instanceof HttpError) {
       return c.json(
         { error: err.message, code: err.code },
-        err.status as 400 | 404 | 409 | 502,
+        err.status as 400 | 404 | 409 | 412 | 502,
       );
     }
     return c.json(
@@ -137,6 +137,21 @@ describe("study routes", () => {
       ITEM_ID,
       { refresh: true },
     );
+  });
+
+  it("POST /api/study/:itemId/exercise maps 412 NO_AI_PROVIDER", async () => {
+    const app = createApp();
+    state.generateStudyExercise.mockRejectedValueOnce(
+      new HttpError(412, "NO_AI_PROVIDER", "No active AI provider configured"),
+    );
+    const res = await app.request(`/api/study/${ITEM_ID}/exercise`, {
+      method: "POST",
+    });
+    expect(res.status).toBe(412);
+    expect(await res.json()).toEqual({
+      error: "No active AI provider configured",
+      code: "NO_AI_PROVIDER",
+    });
   });
 
   it("POST /api/study/:itemId/exercise maps clean 404 and 502 errors", async () => {

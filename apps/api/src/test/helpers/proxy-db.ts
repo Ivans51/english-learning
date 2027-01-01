@@ -151,3 +151,78 @@ export function contextValues(row: FakeContextRow): unknown[] {
     row.createdAt,
   ];
 }
+
+export const TEST_USER_ID = "11111111-1111-4111-8111-111111111111";
+export const OTHER_USER_ID = "22222222-2222-4222-8222-222222222222";
+
+export interface FakeProviderRow {
+  id: string;
+  userId: string;
+  name: string;
+  baseUrl: string;
+  apiKey: string;
+  model: string;
+  isActive: boolean;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export function makeProviderRow(
+  overrides: Partial<FakeProviderRow> = {},
+): FakeProviderRow {
+  const now = new Date("2026-12-31T12:00:00.000Z");
+  return {
+    id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+    userId: TEST_USER_ID,
+    name: "Custom provider",
+    baseUrl: "https://provider.example/v1",
+    apiKey: "secret-key",
+    model: "custom-model",
+    isActive: true,
+    createdAt: now,
+    updatedAt: now,
+    ...overrides,
+  };
+}
+
+/** Row values in the exact column order Drizzle selects from ai_providers. */
+export function providerValues(row: FakeProviderRow): unknown[] {
+  return [
+    row.id,
+    row.userId,
+    row.name,
+    row.baseUrl,
+    row.apiKey,
+    row.model,
+    row.isActive,
+    row.createdAt,
+    row.updatedAt,
+  ];
+}
+
+export function isProviderSelect(call: ProxyCall): boolean {
+  return (
+    call.method === "all" &&
+    call.sql.toLowerCase().includes('from "ai_providers"')
+  );
+}
+
+/**
+ * Simulates the provider lookup: only rows whose user_id is bound in the query
+ * params and that are active are returned. A query missing the user_id filter
+ * therefore returns nothing and the isolation test fails.
+ */
+export function respondProviderSelect(
+  call: ProxyCall,
+  rows: FakeProviderRow[],
+): unknown[] {
+  const sql = call.sql.toLowerCase();
+  if (!sql.includes('"ai_providers"."user_id"')) return [];
+  const includeInactive = !sql.includes('"ai_providers"."is_active"');
+  return rows
+    .filter(
+      (row) =>
+        call.params.includes(row.userId) && (includeInactive || row.isActive),
+    )
+    .map(providerValues);
+}

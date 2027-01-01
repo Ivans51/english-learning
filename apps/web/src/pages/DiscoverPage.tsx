@@ -15,6 +15,7 @@ import {
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AiErrorNotice } from "@/components/shared/AiErrorNotice";
+import { ProviderRequiredState } from "@/components/shared/ProviderRequiredState";
 import { Button } from "@/components/ui/button";
 import { DiscoveryCard } from "@/features/discovery/components/DiscoveryCard";
 import { DiscoveryForm } from "@/features/discovery/components/DiscoveryForm";
@@ -31,19 +32,21 @@ import {
   summarizeDiscovery,
   triageDiscoveryCard,
 } from "@/features/discovery/discovery.helpers";
+import { useNoActiveProvider } from "@/features/profile/hooks/useProviders";
 import type { ApiError } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
 const STANDARD_AI_ERROR_CODES = new Set([
   "AI_FAILED",
-  "AI_NOT_CONFIGURED",
   "AI_UNKNOWN",
+  "NO_AI_PROVIDER",
   "RATE_LIMITED",
 ]);
 
 export default function DiscoverPage() {
   const { t } = useTranslation();
   const { getToken, userId } = useAuth();
+  const { noActiveProvider } = useNoActiveProvider();
 
   const [type, setType] = useState<LinguisticType>("VOCAB");
   const [topic, setTopic] = useState("");
@@ -59,6 +62,12 @@ export default function DiscoverPage() {
   useEffect(() => {
     setSeenTerms(readSeenTerms(userId, type));
   }, [userId, type]);
+
+  useEffect(() => {
+    if (!noActiveProvider && error?.code === "NO_AI_PROVIDER") {
+      setError(null);
+    }
+  }, [error, noActiveProvider]);
 
   const summary = summarizeDiscovery(cards, statuses);
   const trimmedTopic = topic.trim();
@@ -127,6 +136,7 @@ export default function DiscoverPage() {
     if (nextIndex !== null) setCurrentIndex(nextIndex);
   };
 
+  const needsProvider = noActiveProvider || error?.code === "NO_AI_PROVIDER";
   const isStandardAiError =
     !error?.code || STANDARD_AI_ERROR_CODES.has(error.code);
 
@@ -155,7 +165,9 @@ export default function DiscoverPage() {
         )}
       </div>
 
-      {showForm ? (
+      {needsProvider ? (
+        <ProviderRequiredState />
+      ) : showForm ? (
         <DiscoveryForm
           type={type}
           onTypeChange={setType}
@@ -214,6 +226,7 @@ export default function DiscoverPage() {
       )}
 
       {error &&
+        !needsProvider &&
         (isStandardAiError ? (
           <AiErrorNotice
             error={error}

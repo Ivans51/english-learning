@@ -99,9 +99,11 @@ describe("classifyStudyError", () => {
     return error;
   };
 
-  it("maps AI, rate limit, expiry and not-found failures", () => {
+  it("maps missing-provider, AI, rate limit, expiry and not-found failures", () => {
+    expect(classifyStudyError(apiError(412, "NO_AI_PROVIDER"))).toBe(
+      "no_provider",
+    );
     expect(classifyStudyError(apiError(502, "AI_FAILED"))).toBe("ai");
-    expect(classifyStudyError(apiError(503, "AI_NOT_CONFIGURED"))).toBe("ai");
     expect(classifyStudyError(apiError(429, "RATE_LIMITED"))).toBe(
       "rate_limited",
     );

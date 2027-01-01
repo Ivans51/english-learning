@@ -10,9 +10,9 @@ import {
 import { and, desc, eq, isNotNull } from "drizzle-orm";
 import { getDb } from "../../db";
 import { learningItems } from "../../db/schema";
+import { completeJson } from "../../lib/ai";
 import { aiFailedError } from "../../lib/errors";
-import { completeJson } from "../../lib/mistral";
-import { generateForUser } from "../ai/ai.usage";
+import { generateWithUsage, requireActiveProvider } from "../ai/ai.usage";
 import { buildDiscoveryPrompt } from "./discovery.prompt";
 
 const RECENT_TERMS_LIMIT = 30;
@@ -94,20 +94,22 @@ export async function discoverCards(
   userId: string,
   input: DiscoveryRequest,
 ): Promise<DiscoveryResponse> {
+  const provider = await requireActiveProvider(userId);
   const savedTerms = await listRecentTermsForType(userId, input.type);
   const excludeTerms = mergeExcludedTerms(savedTerms, input.excludeTerms);
   const { system, user } = buildDiscoveryPrompt(input, excludeTerms);
   const schema = buildDiscoveryDraftSchema(input.type, excludeTerms);
 
-  const { data } = await generateForUser(
+  const data = await generateWithUsage({
     userId,
-    "discover",
-    async (provider) => {
+    action: "discover",
+    provider,
+    run: async () => {
       const completion = await completeJson({
         system,
         user,
         schema,
-        provider: provider ?? undefined,
+        provider,
         temperature: DISCOVERY_TEMPERATURE,
         maxRepairAttempts: 1,
       });
@@ -127,7 +129,7 @@ export async function discoverCards(
       }
       return { data: parsed.data, tokens: completion.tokens };
     },
-  );
+  });
 
   return data;
 }

@@ -20,9 +20,9 @@ export class HttpError extends Error {
 export const noDbError = () =>
   new HttpError(503, "NO_DB", "DATABASE_URL not configured");
 
-/** Thrown when a Mistral call is attempted without `MISTRAL_API_KEY`. */
-export const aiNotConfiguredError = () =>
-  new HttpError(503, "AI_NOT_CONFIGURED", "MISTRAL_API_KEY not configured");
+/** Thrown when an AI action runs and the user has no active custom provider. */
+export const noAiProviderError = () =>
+  new HttpError(412, "NO_AI_PROVIDER", "No active AI provider configured");
 
 /** Thrown when a Cloudflare Workers AI call is attempted without credentials. */
 export const cloudflareNotConfiguredError = () =>
@@ -32,6 +32,6 @@ export const cloudflareNotConfiguredError = () =>
     "Cloudflare Workers AI not configured",
   );
 
-/** Mistral answered but the call or its JSON failed — never cached. */
+/** The AI provider answered but the call or its JSON failed — never cached. */
 export const aiFailedError = (message = "AI generation failed") =>
   new HttpError(502, "AI_FAILED", message);

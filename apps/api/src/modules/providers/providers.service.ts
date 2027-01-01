@@ -8,6 +8,7 @@ import { getDb } from "../../db";
 import { aiProviders } from "../../db/schema";
 import { decryptSecret, encryptSecret } from "../../lib/encryption";
 import { HttpError } from "../../lib/errors";
+import { postProviderCompletion } from "../../lib/provider-request";
 
 export type AiProviderRow = typeof aiProviders.$inferSelect;
 
@@ -50,7 +51,7 @@ export async function listProviders(userId: string): Promise<AiProvider[]> {
 
 /**
  * The active provider for a user, or `null` when they haven't configured one
- * (callers then fall back to the server's Mistral key).
+ * (AI actions then fail with `412 NO_AI_PROVIDER`).
  */
 export async function getActiveProviderConfig(
   userId: string,
@@ -165,4 +166,58 @@ export async function activateProvider(
     .where(eq(aiProviders.id, id))
     .returning();
   return toPublic(updated);
+}
+
+/** Verify the saved provider answers an OpenAI-compatible completion request. */
+export async function testProvider(userId: string, id: string): Promise<void> {
+  const [row] = await getDb()
+    .select()
+    .from(aiProviders)
+    .where(and(eq(aiProviders.id, id), eq(aiProviders.userId, userId)))
+    .limit(1);
+  if (!row) throw new HttpError(404, "NOT_FOUND", "Provider not found");
+
+  const body = JSON.stringify({
+    model: row.model,
+    messages: [{ role: "user", content: "Reply with OK." }],
+    max_tokens: 5,
+    temperature: 0,
+  });
+
+  let response: { status: number; text: string };
+  try {
+    response = await postProviderCompletion(
+      normalizeBaseUrl(row.baseUrl),
+      decryptSecret(row.apiKey),
+      body,
+    );
+  } catch {
+    throw new HttpError(502, "AI_FAILED", "Provider connection failed");
+  }
+
+  if (response.status < 200 || response.status >= 300) {
+    throw new HttpError(
+      502,
+      "AI_FAILED",
+      `Provider connection failed (${response.status})`,
+    );
+  }
+
+  try {
+    const parsed = JSON.parse(response.text) as {
+      choices?: Array<{ message?: { content?: unknown } }>;
+    };
+    if (
+      !Array.isArray(parsed.choices) ||
+      typeof parsed.choices[0]?.message?.content !== "string"
+    ) {
+      throw new Error("missing completion choices");
+    }
+  } catch {
+    throw new HttpError(
+      502,
+      "AI_FAILED",
+      "Provider returned an invalid completion response",
+    );
+  }
 }

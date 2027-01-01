@@ -1,37 +1,26 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { MISTRAL_MODEL } from "../../lib/mistral";
 import {
   contextValues,
   createProxyDb,
   type FakeItemRow,
+  type FakeProviderRow,
+  isProviderSelect,
   itemValues,
   makeContextRow,
   makeItemRow,
+  makeProviderRow,
+  OTHER_USER_ID,
   type ProxyCall,
+  respondProviderSelect,
+  TEST_USER_ID,
 } from "../helpers/proxy-db";
 
 const hoisted = vi.hoisted(() => {
-  process.env.MISTRAL_API_KEY = "test-mistral-key";
   return {
-    mistralComplete: vi.fn(),
     postProviderCompletion: vi.fn(),
     captureException: vi.fn(),
-    provider: null as {
-      id: string;
-      updatedAt: Date;
-      baseUrl: string;
-      apiKey: string;
-      model: string;
-    } | null,
     dbState: { db: null as unknown },
   };
-});
-
-vi.mock("@mistralai/mistralai", () => {
-  class Mistral {
-    chat = { complete: hoisted.mistralComplete };
-  }
-  return { Mistral };
 });
 
 vi.mock("../../lib/provider-request", () => ({
@@ -40,10 +29,6 @@ vi.mock("../../lib/provider-request", () => ({
 
 vi.mock("../../lib/sentry", () => ({
   captureException: hoisted.captureException,
-}));
-
-vi.mock("../../modules/providers/providers.service", () => ({
-  getActiveProviderConfig: vi.fn(async () => hoisted.provider),
 }));
 
 vi.mock("../../db", () => ({
@@ -56,7 +41,7 @@ import {
   getStudyQueue,
 } from "../../modules/study/study.service";
 
-const USER_ID = "11111111-1111-4111-8111-111111111111";
+const USER_ID = TEST_USER_ID;
 const ITEM_ID = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const EXERCISE_ID = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
 
@@ -87,12 +72,43 @@ function expectNoSecretsLogged(...secrets: string[]) {
   }
 }
 
-function mockMistralSuccess(output: unknown, tokens = 100) {
-  hoisted.mistralComplete.mockResolvedValueOnce({
-    choices: [{ message: { content: JSON.stringify(output) } }],
-    usage: { totalTokens: tokens },
-  });
+function providerResponse(output: unknown, tokens = 100) {
+  return {
+    status: 200,
+    text: JSON.stringify({
+      choices: [{ message: { content: JSON.stringify(output) } }],
+      usage: { total_tokens: tokens },
+    }),
+  };
 }
+
+function mockProviderSuccess(output: unknown, tokens = 100) {
+  hoisted.postProviderCompletion.mockResolvedValueOnce(
+    providerResponse(output, tokens),
+  );
+}
+
+function requestBody(callIndex = 0): {
+  model: string;
+  response_format: { type: string };
+  messages: Array<{ role: string; content: string }>;
+} {
+  return JSON.parse(
+    hoisted.postProviderCompletion.mock.calls[callIndex]?.[2] as string,
+  );
+}
+
+function providerQueries(calls: ProxyCall[]): ProxyCall[] {
+  return calls.filter(isProviderSelect);
+}
+
+const defaultProvider = makeProviderRow({
+  id: "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+  userId: USER_ID,
+  baseUrl: "https://provider.example/v1",
+  apiKey: "secret-key",
+  model: "custom-model",
+});
 
 function usageWrites(calls: ProxyCall[]): ProxyCall[] {
   return calls.filter(
@@ -205,11 +221,14 @@ function installGenerationDb(
     pendingRow?: Record<string, unknown> | null;
     insertedId?: string;
     expiresAt?: string;
+    providers?: FakeProviderRow[];
   } = {},
 ) {
   let pendingConsumed = false;
+  const providers = options.providers ?? [defaultProvider];
   const proxy = createProxyDb((call) => {
     if (isItemSelect(call)) return [itemValues(item)];
+    if (isProviderSelect(call)) return respondProviderSelect(call, providers);
     if (isExpireUpdate(call)) return [];
     if (isSupersedeUpdate(call)) return [];
     if (isPendingSelect(call)) {
@@ -243,10 +262,8 @@ const pendingPrompt = {
 };
 
 beforeEach(() => {
-  hoisted.mistralComplete.mockReset();
   hoisted.postProviderCompletion.mockReset();
   hoisted.captureException.mockReset();
-  hoisted.provider = null;
   hoisted.dbState.db = null;
   consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
   consoleWarnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
@@ -402,15 +419,57 @@ describe("study exercise generation", () => {
       ...pendingPrompt,
       expiresAt: "2027-01-01T00:30:00.000Z",
     });
-    expect(hoisted.mistralComplete).not.toHaveBeenCalled();
+    expect(hoisted.postProviderCompletion).not.toHaveBeenCalled();
     expect(usageWrites(proxy.calls)).toHaveLength(0);
     expect(insertExerciseWrites(proxy.calls)).toHaveLength(0);
     expect(proxy.calls.some(isExpireUpdate)).toBe(true);
   });
 
+  it("fails with 412 NO_AI_PROVIDER when the user has no active provider", async () => {
+    const proxy = installGenerationDb(collocationItem, { providers: [] });
+
+    await expect(generateStudyExercise(USER_ID, ITEM_ID)).rejects.toMatchObject(
+      {
+        status: 412,
+        code: "NO_AI_PROVIDER",
+      },
+    );
+
+    expect(hoisted.postProviderCompletion).not.toHaveBeenCalled();
+    expect(providerQueries(proxy.calls)).toHaveLength(1);
+    expect(providerQueries(proxy.calls)[0]?.params).toContain(USER_ID);
+    expect(usageWrites(proxy.calls)).toHaveLength(0);
+    expect(insertExerciseWrites(proxy.calls)).toHaveLength(0);
+  });
+
+  it("never uses another user's active provider", async () => {
+    const proxy = installGenerationDb(collocationItem, {
+      providers: [
+        makeProviderRow({
+          id: "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
+          userId: USER_ID,
+          apiKey: "user-a-secret",
+          model: "model-a",
+        }),
+      ],
+    });
+
+    await expect(
+      generateStudyExercise(OTHER_USER_ID, ITEM_ID),
+    ).rejects.toMatchObject({
+      status: 412,
+      code: "NO_AI_PROVIDER",
+    });
+
+    expect(hoisted.postProviderCompletion).not.toHaveBeenCalled();
+    expect(providerQueries(proxy.calls)[0]?.params).toContain(OTHER_USER_ID);
+    expect(providerQueries(proxy.calls)[0]?.params).not.toContain(USER_ID);
+    expect(usageWrites(proxy.calls)).toHaveLength(0);
+  });
+
   it("expires stale pending rows, generates once and stores prompt/answer key separately", async () => {
     const proxy = installGenerationDb(collocationItem);
-    mockMistralSuccess(collocationOutput, 77);
+    mockProviderSuccess(collocationOutput, 77);
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-12-31T12:00:00.000Z"));
     try {
@@ -437,15 +496,15 @@ describe("study exercise generation", () => {
       expect(expire?.sql.toLowerCase()).toContain("expires_at <= now()");
       expect(expire?.params).toEqual([USER_ID, ITEM_ID]);
 
-      expect(hoisted.mistralComplete).toHaveBeenCalledTimes(1);
-      const request = hoisted.mistralComplete.mock.calls[0]?.[0];
+      expect(hoisted.postProviderCompletion).toHaveBeenCalledTimes(1);
+      const request = requestBody();
       expect(request).toMatchObject({
-        model: MISTRAL_MODEL,
-        responseFormat: { type: "json_object" },
+        model: "custom-model",
+        response_format: { type: "json_object" },
         temperature: 0.2,
       });
-      const system = request.messages[0].content as string;
-      const user = request.messages[1].content as string;
+      const system = request.messages[0]?.content as string;
+      const user = request.messages[1]?.content as string;
       expect(system).toContain("COLLOCATION");
       expect(system).toContain("collocation_cloze");
       expect(system).toContain("kind obligatorio: cloze");
@@ -483,7 +542,7 @@ describe("study exercise generation", () => {
       expect(writes[0]?.params).toEqual([
         USER_ID,
         "study_exercise",
-        MISTRAL_MODEL,
+        "custom-model",
         77,
       ]);
       expect(hoisted.captureException).not.toHaveBeenCalled();
@@ -504,7 +563,7 @@ describe("study exercise generation", () => {
         expiresAt: new Date("2027-01-01T00:30:00.000Z"),
       },
     });
-    mockMistralSuccess(collocationOutput, 40);
+    mockProviderSuccess(collocationOutput, 40);
 
     const exercise = await generateStudyExercise(USER_ID, ITEM_ID, {
       refresh: true,
@@ -515,7 +574,7 @@ describe("study exercise generation", () => {
     expect(proxy.calls.some(isPendingSelect)).toBe(false);
     const supersede = proxy.calls.find(isSupersedeUpdate);
     expect(supersede?.sql.toLowerCase()).toContain("set status = 'superseded'");
-    expect(hoisted.mistralComplete).toHaveBeenCalledTimes(1);
+    expect(hoisted.postProviderCompletion).toHaveBeenCalledTimes(1);
   });
 
   it("maps every linguistic type to its exercise format and allowed kind", async () => {
@@ -699,9 +758,9 @@ describe("study exercise generation", () => {
     ];
 
     for (const testCase of cases) {
-      hoisted.mistralComplete.mockReset();
+      hoisted.postProviderCompletion.mockReset();
       const proxy = installGenerationDb(testCase.item);
-      mockMistralSuccess(testCase.output, 20);
+      mockProviderSuccess(testCase.output, 20);
       const exercise = await generateStudyExercise(USER_ID, ITEM_ID);
       expect(exercise.type).toBe(testCase.item.type);
       expect(exercise.format).toBe(testCase.format);
@@ -717,7 +776,7 @@ describe("study exercise generation", () => {
 
   it("repairs a wrong requested kind once and aggregates token usage", async () => {
     const proxy = installGenerationDb(collocationItem);
-    mockMistralSuccess(
+    mockProviderSuccess(
       {
         kind: "multiple_choice",
         prompt: "Choose.",
@@ -731,14 +790,13 @@ describe("study exercise generation", () => {
       },
       12,
     );
-    mockMistralSuccess(collocationOutput, 18);
+    mockProviderSuccess(collocationOutput, 18);
 
     const exercise = await generateStudyExercise(USER_ID, ITEM_ID);
 
     expect(exercise.kind).toBe("cloze");
-    expect(hoisted.mistralComplete).toHaveBeenCalledTimes(2);
-    const repair = hoisted.mistralComplete.mock.calls[1]?.[0]
-      .messages as Array<{
+    expect(hoisted.postProviderCompletion).toHaveBeenCalledTimes(2);
+    const repair = requestBody(1).messages as Array<{
       role: string;
       content: string;
     }>;
@@ -748,7 +806,7 @@ describe("study exercise generation", () => {
     expect(writes[0]?.params).toEqual([
       USER_ID,
       "study_exercise",
-      MISTRAL_MODEL,
+      "custom-model",
       30,
     ]);
   });
@@ -766,8 +824,8 @@ describe("study exercise generation", () => {
       correctOptionId: "A",
       explanation: "Wrong kind.",
     };
-    mockMistralSuccess(secretOutput, 10);
-    mockMistralSuccess(secretOutput, 20);
+    mockProviderSuccess(secretOutput, 10);
+    mockProviderSuccess(secretOutput, 20);
 
     await expect(generateStudyExercise(USER_ID, ITEM_ID)).rejects.toMatchObject(
       {
@@ -776,7 +834,7 @@ describe("study exercise generation", () => {
       },
     );
 
-    expect(hoisted.mistralComplete).toHaveBeenCalledTimes(2);
+    expect(hoisted.postProviderCompletion).toHaveBeenCalledTimes(2);
     expect(usageWrites(proxy.calls)).toHaveLength(0);
     expect(insertExerciseWrites(proxy.calls)).toHaveLength(0);
     expect(hoisted.captureException).toHaveBeenCalled();
@@ -795,14 +853,14 @@ describe("study exercise generation", () => {
     await expect(generateStudyExercise(USER_ID, ITEM_ID)).rejects.toMatchObject(
       { status: 404, code: "NOT_FOUND" },
     );
-    expect(hoisted.mistralComplete).not.toHaveBeenCalled();
+    expect(hoisted.postProviderCompletion).not.toHaveBeenCalled();
     expect(proxy.calls).toHaveLength(1);
 
-    hoisted.mistralComplete.mockReset();
+    hoisted.postProviderCompletion.mockReset();
     await expect(
       generateStudyExercise(USER_ID, "not-a-uuid"),
     ).rejects.toMatchObject({ status: 404, code: "NOT_FOUND" });
-    expect(hoisted.mistralComplete).not.toHaveBeenCalled();
+    expect(hoisted.postProviderCompletion).not.toHaveBeenCalled();
   });
 });
 

@@ -72,10 +72,18 @@ export const deleteAiProviderResponseSchema = z.object({
   ok: z.literal(true),
 });
 
+/** POST /api/providers/:id/test */
+export const testAiProviderResponseSchema = z.object({
+  ok: z.literal(true),
+});
+
 export type AiProvider = z.infer<typeof aiProviderSchema>;
 export type AiProvidersResponse = z.infer<typeof aiProvidersResponseSchema>;
 export type DeleteAiProviderResponse = z.infer<
   typeof deleteAiProviderResponseSchema
+>;
+export type TestAiProviderResponse = z.infer<
+  typeof testAiProviderResponseSchema
 >;
 export type CreateAiProviderInput = z.infer<typeof createAiProviderSchema>;
 export type UpdateAiProviderInput = z.infer<typeof updateAiProviderSchema>;

@@ -53,8 +53,8 @@ make db-migrate
 - `DATABASE_URL` — Neon PostgreSQL connection string (PostgreSQL + Neon serverless driver)
 - `NEON_OBJECT_STORAGE_BUCKET`, `NEON_OBJECT_STORAGE_ACCESS_KEY_ID`, `NEON_OBJECT_STORAGE_SECRET_ACCESS_KEY` — Neon Object Storage credentials
 - `CORS_ORIGIN` — Web origin allowed by the API (default `http://localhost:5173`)
-- `MISTRAL_API_KEY` — Mistral key for AI explanations. Optional: without it the API boots and cached content still works, but explain endpoints answer `503 AI_NOT_CONFIGURED`
-- `AI_PROVIDER_ENCRYPTION_KEY` — encrypts user AI provider API keys at rest (AES-256-GCM). Required to save a provider; generate with `openssl rand -hex 32`
+- `AI_PROVIDER_ENCRYPTION_KEY` — encrypts user AI provider API keys at rest (AES-256-GCM). Required to save a provider; generate with `openssl rand -hex 32`. There is no built-in AI provider key: AI routes return `412 NO_AI_PROVIDER` until a user saves and activates a provider in Profile.
+- `CLOUDFLARE_ACCOUNT_ID` / `CLOUDFLARE_API_TOKEN` — Cloudflare Workers AI credentials for text-to-speech (`POST /api/practice/tts`, Deepgram Aura 2). Optional; without them TTS returns `503 CLOUDFLARE_NOT_CONFIGURED`.
 - `RATE_LIMIT_WINDOW_MS` / `RATE_LIMIT_MAX` — per-IP rate limit window and cap (default `60000` / `60`; set `RATE_LIMIT_MAX=0` to disable)
 
 **apps/web/.env** (see `apps/web/.env.example`):
@@ -68,7 +68,7 @@ Free-tier tooling only; every piece is optional and gated on env vars, so the
 app boots with zero config.
 
 - **Sentry** (free Developer plan): set `SENTRY_DSN` (API) and
-  `VITE_SENTRY_DSN` (web). Unhandled errors, React render crashes and Mistral
+  `VITE_SENTRY_DSN` (web). Unhandled errors, React render crashes and AI
   JSON/schema failures are captured with file/line and emailed; 4xx/expected
   `HttpError`s are dropped to protect the 5k-error monthly quota.
   `SENTRY_TRACES_SAMPLE_RATE` defaults to `0`.
@@ -78,7 +78,7 @@ app boots with zero config.
   `{ status: "error", db: "disconnected" }` when the query fails.
   Point a free UptimeRobot monitor at it (expect HTTP 200 + keyword
   `connected`) for downtime alerts.
-- **Mistral cost**: `ai_usage_logs` records `userId, action, model,
+- **AI usage**: `ai_usage_logs` records `userId, action, model,
   tokensUsed` per generation (observability only — the daily quota was removed
   in PER-108). Query Neon directly, e.g.
   `SELECT date_trunc('day', created_at) AS day, action, model, count(*) AS
@@ -92,9 +92,11 @@ app boots with zero config.
 Users can bring their own OpenAI-compatible model. On the **Profile** (settings)
 page, the **AI providers** panel lets a user add one or more providers — name,
 base URL, API key and model — and pick which one is **active**. The active
-provider is used for every AI generation (text analysis, discovery cards,
-study exercises and TTS); with none configured, the server falls back to
-its own `MISTRAL_API_KEY`.
+provider is used for every AI generation (text analysis, discovery cards and
+study exercises). There is no built-in fallback and no `MISTRAL_API_KEY`: with
+no active provider those routes return `412 NO_AI_PROVIDER`, and Analyze,
+Discover and Study show a CTA linking to `/profile#providers`. TTS is separate
+and uses Cloudflare Workers AI (see `CLOUDFLARE_*`), not the custom provider.
 
 - Keys are stored server-side in Neon, **encrypted at rest** with AES-256-GCM
   (`AI_PROVIDER_ENCRYPTION_KEY`), and **never** returned to the client (the API
@@ -105,7 +107,7 @@ its own `MISTRAL_API_KEY`.
 <!-- coderabbit-ai-generated-section:v1:f6425e3bb48ef077f857e36613b7606201f15d349dd9d8571ca0183977a2184a -->
 
 - Public HTTPS endpoints that speak the OpenAI Chat Completions API work (OpenAI,
-  OpenRouter, Groq, and others). Plaintext HTTP is rejected for non-private
+  Mistral, OpenRouter, Groq, and others). Plaintext HTTP is rejected for non-private
   origins because provider API keys are sent in the `Authorization` header. The
   base URL can include a path prefix such as `/v1`, but cannot include
   credentials, a query, or a fragment. Use the final URL for the provider; the
@@ -165,9 +167,10 @@ All paths are relative to `/api`. Everything except `/health` requires a Clerk J
 | POST   | `/providers`                          | `createAiProviderSchema`             | Add an OpenAI-compatible provider (first becomes active)                                 |
 | PATCH  | `/providers/:id`                      | `updateAiProviderSchema`             | Update name, base URL, API key or model                                                  |
 | POST   | `/providers/:id/activate`             | –                                    | Make this the active provider for AI calls                                               |
+| POST   | `/providers/:id/test`                 | –                                    | Send a tiny test request through a saved provider (`{ ok: true }`)                       |
 | DELETE | `/providers/:id`                      | –                                    | Remove a provider                                                                        |
 
-Errors always come back as `{ error, code }`. AI failures are `AI_NOT_CONFIGURED` (503, no key) or `AI_FAILED` (502); a failed generation is never cached.
+Errors always come back as `{ error, code }`. AI failures are `NO_AI_PROVIDER` (412, no active provider) or `AI_FAILED` (502); a failed generation is never cached.
 
 The only route under `/practice` is `/practice/tts`.
 
@@ -187,7 +190,7 @@ english-learning/
 │           ├── index.ts    # composition only: middleware, error contract, mounts
 │           ├── config/     # env.ts (Zod-validated env)
 │           ├── db/         # schema.ts, index.ts (getDb), seed.ts
-│           ├── lib/        # adapters: cloudflare, errors, level, mistral, storage, validate
+│           ├── lib/        # adapters: ai, cloudflare, errors, level, storage, validate
 │           ├── middlewares/ # auth (requireAuth, withUser), rate-limit
 │           └── modules/    # health, media, users, learning-items, practice,
 │                           # providers, analyzer, discovery, study, ai

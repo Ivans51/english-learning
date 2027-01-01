@@ -4,6 +4,8 @@ import {
   aiProvidersResponseSchema,
   type CreateAiProviderInput,
   deleteAiProviderResponseSchema,
+  type TestAiProviderResponse,
+  testAiProviderResponseSchema,
   type UpdateAiProviderInput,
 } from "@english-learning/shared";
 import { apiJson, apiJsonBody } from "@/lib/api";
@@ -46,6 +48,21 @@ export async function activateProvider(
   return apiJson(`/api/providers/${id}/activate`, token, aiProviderSchema, {
     method: "POST",
   });
+}
+
+/** Send a tiny test request through a saved provider. */
+export async function testProvider(
+  id: string,
+  token: string | null,
+): Promise<TestAiProviderResponse> {
+  return apiJson(
+    `/api/providers/${id}/test`,
+    token,
+    testAiProviderResponseSchema,
+    {
+      method: "POST",
+    },
+  );
 }
 
 /** Remove a provider. */

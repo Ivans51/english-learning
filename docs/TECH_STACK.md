@@ -34,8 +34,7 @@
 | Validation     | @hono/zod-validator               | 0.9.1          |
 | Database       | Neon PostgreSQL + Drizzle ORM     | 1.2.2 / 0.45.4 |
 | Object Storage | Neon Object Storage (stub upload) | —              |
-| AI (Default)   | Mistral AI                        | 4.0.0          |
-| AI (BYOK)      | OpenAI-compatible                 | —              |
+| AI (BYOK only) | OpenAI-compatible                 | —              |
 | Encryption     | Web Crypto API (AES-256-GCM)      | —              |
 | TTS/STT        | Cloudflare Workers AI             | —              |
 | Error Tracking | @sentry/node                      | 11.21.0        |
@@ -53,7 +52,6 @@
 | ---------------- | ----------------------------------------- |
 | Clerk            | Authentication (Identity, Sessions, JWT)  |
 | Neon             | Serverless PostgreSQL + Object Storage    |
-| Mistral          | Default AI model (mistral-small-latest)   |
 | Vercel           | Deployment (Web: static, API: serverless) |
 | Sentry           | Error tracking (free tier)                |
 | UptimeRobot      | Health monitoring                         |

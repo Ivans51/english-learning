@@ -1,6 +1,6 @@
 import { getDb } from "../../db";
 import { aiUsageLogs } from "../../db/schema";
-import { MISTRAL_MODEL } from "../../lib/mistral";
+import { noAiProviderError } from "../../lib/errors";
 import { captureException } from "../../lib/sentry";
 import {
   type ActiveProviderConfig,
@@ -16,8 +16,8 @@ export type AiAction = "analyze" | "discover" | "study_exercise" | "tts";
 async function recordUsage(
   userId: string,
   action: AiAction,
+  model: string,
   tokens?: number,
-  model: string = MISTRAL_MODEL,
 ): Promise<void> {
   try {
     await getDb()
@@ -37,7 +37,7 @@ async function recordUsage(
 type UsageGeneration<T> = {
   userId: string;
   action: AiAction;
-  provider: ActiveProviderConfig | null;
+  provider: ActiveProviderConfig;
   run: () => Promise<{ data: T; tokens?: number }>;
 };
 
@@ -49,8 +49,17 @@ export async function generateWithUsage<T>({
   run,
 }: UsageGeneration<T>): Promise<T> {
   const { data, tokens } = await run();
-  await recordUsage(userId, action, tokens, provider?.model);
+  await recordUsage(userId, action, provider.model, tokens);
   return data;
+}
+
+/** Resolves the user's active provider or fails fast with NO_AI_PROVIDER. */
+export async function requireActiveProvider(
+  userId: string,
+): Promise<ActiveProviderConfig> {
+  const provider = await getActiveProviderConfig(userId);
+  if (!provider) throw noAiProviderError();
+  return provider;
 }
 
 /** Resolves the user's active provider, generates once, and records usage. */
@@ -58,10 +67,10 @@ export async function generateForUser<T>(
   userId: string,
   action: AiAction,
   run: (
-    provider: ActiveProviderConfig | null,
+    provider: ActiveProviderConfig,
   ) => Promise<{ data: T; tokens?: number }>,
-): Promise<{ data: T; provider: ActiveProviderConfig | null }> {
-  const provider = await getActiveProviderConfig(userId);
+): Promise<{ data: T; provider: ActiveProviderConfig }> {
+  const provider = await requireActiveProvider(userId);
   const data = await generateWithUsage({
     userId,
     action,
