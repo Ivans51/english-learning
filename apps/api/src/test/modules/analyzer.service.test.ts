@@ -204,6 +204,7 @@ describe("analyzer service", () => {
     expect(body).toMatchObject({
       model: "custom-model",
       response_format: { type: "json_object" },
+      temperature: 0.2,
     });
     expect(body.messages[0]?.role).toBe("system");
     expect(body.messages[0]?.content).toContain("detectedSource");

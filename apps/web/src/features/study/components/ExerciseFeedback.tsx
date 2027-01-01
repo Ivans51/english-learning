@@ -42,10 +42,10 @@ export function ExerciseFeedback({
   return (
     <section
       className={cn(
-        "space-y-4 rounded-2xl border p-4",
+        "space-y-4 rounded-2xl border p-5",
         result.correct
-          ? "border-primary/40 bg-primary/5"
-          : "border-destructive/40 bg-destructive/10",
+          ? "border-primary/30 bg-primary/5"
+          : "border-destructive/30 bg-destructive/10",
       )}
       role="status"
     >
@@ -89,7 +89,7 @@ export function ExerciseFeedback({
         <p className="text-base">{result.explanation}</p>
       </div>
 
-      <div className="rounded-xl bg-background/70 p-3 text-sm">
+      <div className="border-t border-border/60 pt-3 text-sm">
         <span className="text-muted-foreground">
           {t("study.feedback.nextReview")}:{" "}
         </span>

@@ -99,6 +99,88 @@ export function metadataEntries(metadata: LinguisticMetadata): MetadataEntry[] {
   return entries;
 }
 
+/** Type-specific prose that gets an emphasized stacked-text treatment. */
+const HIGHLIGHT_METADATA_KEYS: Partial<
+  Record<LinguisticType, RequiredMetadataKey[]>
+> = {
+  IDIOM: ["literalMeaning", "figurativeMeaning"],
+  FALSE_FRIEND: ["trapMeaning", "actualMeaning"],
+  REDUCTION: ["fullForm"],
+  CONTRACTION: ["fullForm"],
+};
+
+/** Compact inline fields that are actually relevant for each type. */
+const INLINE_METADATA_KEYS: Record<LinguisticType, RequiredMetadataKey[]> = {
+  VOCAB: ["partOfSpeech", "register", "pronunciation"],
+  PHRASAL_VERB: ["baseVerb", "separable", "formalEquivalent", "pronunciation"],
+  IDIOM: ["register", "pronunciation"],
+  COLLOCATION: ["pattern", "register", "pronunciation"],
+  SLANG: ["register", "pronunciation"],
+  REDUCTION: ["pronunciation"],
+  CONTRACTION: ["pronunciation"],
+  FALSE_FRIEND: ["pronunciation"],
+  TAG_QUESTION: ["anchorAuxiliary", "polarity", "pronunciation"],
+  COMPOUND_OR_BLEND: ["components", "formation", "pronunciation"],
+};
+
+/** Fields that only make sense for one family of linguistic types. */
+const TYPE_EXCLUSIVE_METADATA_KEYS = new Set<RequiredMetadataKey>([
+  "partOfSpeech",
+  "literalMeaning",
+  "figurativeMeaning",
+  "fullForm",
+  "baseVerb",
+  "formalEquivalent",
+  "separable",
+  "pattern",
+  "trapMeaning",
+  "actualMeaning",
+  "components",
+  "formation",
+  "anchorAuxiliary",
+  "polarity",
+]);
+
+export interface MetadataSummary {
+  /** Emphasized meanings / contrast lines for the type. */
+  highlights: MetadataEntry[];
+  /** Compact inline chips shown next to a divider row. */
+  inline: MetadataEntry[];
+  /** Notes and leftovers, kept behind a collapsed toggle. */
+  extras: MetadataEntry[];
+}
+
+/**
+ * Filters metadata to the fields relevant for an item's linguistic type.
+ * Redundant fields (e.g. `partOfSpeech` on a phrasal verb badge) and fields
+ * belonging to another type are dropped instead of rendered as a box grid.
+ */
+export function summarizeMetadata(
+  type: LinguisticType,
+  metadata: LinguisticMetadata,
+): MetadataSummary {
+  const entries = metadataEntries(metadata);
+  const byKey = new Map(entries.map((entry) => [entry.key, entry]));
+  const take = (keys: RequiredMetadataKey[] = []) =>
+    keys.flatMap((key) => {
+      const entry = byKey.get(key);
+      return entry ? [entry] : [];
+    });
+
+  const highlightKeys = HIGHLIGHT_METADATA_KEYS[type] ?? [];
+  const inlineKeys = INLINE_METADATA_KEYS[type] ?? [];
+  const highlights = take(highlightKeys);
+  const inline = take(inlineKeys);
+  const shown = new Set<RequiredMetadataKey>([...highlightKeys, ...inlineKeys]);
+  const extras = entries.filter(
+    (entry) =>
+      !shown.has(entry.key) &&
+      (entry.key === "notes" || !TYPE_EXCLUSIVE_METADATA_KEYS.has(entry.key)),
+  );
+
+  return { highlights, inline, extras };
+}
+
 /** Form state is string-only so every input stays controlled and simple. */
 export type MetadataDraft = Partial<Record<RequiredMetadataKey, string>>;
 

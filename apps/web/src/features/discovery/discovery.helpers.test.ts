@@ -11,11 +11,21 @@ import {
 } from "@/features/vault/hooks/useVault";
 import {
   buildDiscoverySaveInput,
+  clearSeenTerms,
   DISCOVERY_TYPES,
+  discoverySeenTermsStorageKey,
   discoveryTermKey,
   initialDiscoveryStatuses,
+  mergeSeenTerms,
+  nextPendingCardIndex,
+  normalizeSeenTerms,
+  readSeenTerms,
+  rememberSeenTerms,
+  SEEN_TERMS_LIMIT,
+  type SeenTermsStorage,
   summarizeDiscovery,
   triageDiscoveryCard,
+  writeSeenTerms,
 } from "./discovery.helpers";
 
 const card: DiscoveryResponseCard = {
@@ -96,6 +106,23 @@ describe("triage helpers", () => {
     expect(triageDiscoveryCard(statuses, "card-1", "skipped")).toBe(statuses);
     expect(triageDiscoveryCard(statuses, "card-1", "known")).toBe(statuses);
   });
+
+  it("finds the next pending card and wraps around the deck", () => {
+    const deck = makeDeck();
+    let statuses = initialDiscoveryStatuses(deck);
+    expect(nextPendingCardIndex(deck, statuses, 0)).toBe(1);
+
+    statuses = triageDiscoveryCard(statuses, deck[0]?.id ?? "", "saved");
+    statuses = triageDiscoveryCard(statuses, deck[1]?.id ?? "", "known");
+    expect(nextPendingCardIndex(deck, statuses, 1)).toBe(2);
+    expect(nextPendingCardIndex(deck, statuses, 4)).toBe(2);
+
+    for (const card of deck) {
+      statuses = triageDiscoveryCard(statuses, card.id, "skipped");
+    }
+    expect(nextPendingCardIndex(deck, statuses, 0)).toBeNull();
+    expect(nextPendingCardIndex([], statuses, 0)).toBeNull();
+  });
 });
 
 describe("buildDiscoverySaveInput", () => {
@@ -119,6 +146,86 @@ describe("buildDiscoverySaveInput", () => {
     const input = buildDiscoverySaveInput(withoutPronunciation);
     expect(input.phonetic).toBeNull();
     expect(input).not.toHaveProperty("hint");
+  });
+});
+
+function memoryStorage(): SeenTermsStorage {
+  const values = new Map<string, string>();
+  return {
+    getItem: (key) => values.get(key) ?? null,
+    setItem: (key, value) => {
+      values.set(key, value);
+    },
+    removeItem: (key) => {
+      values.delete(key);
+    },
+  };
+}
+
+describe("seen terms persistence", () => {
+  it("dedupes case-insensitively, keeps recent terms and caps at 80", () => {
+    expect(
+      normalizeSeenTerms([" Give Up ", "give up", "actual", "ACTUAL", ""]),
+    ).toEqual(["give up", "ACTUAL"]);
+    const many = Array.from({ length: 100 }, (_, index) => `term ${index}`);
+    const capped = normalizeSeenTerms(many);
+    expect(capped).toHaveLength(SEEN_TERMS_LIMIT);
+    expect(capped[0]).toBe("term 20");
+    expect(capped.at(-1)).toBe("term 99");
+    expect(mergeSeenTerms(["give up"], ["GIVE UP", "actual"])).toEqual([
+      "GIVE UP",
+      "actual",
+    ]);
+  });
+
+  it("stores seen terms per user and type without persisting card content", () => {
+    const storage = memoryStorage();
+    expect(readSeenTerms("user-1", "VOCAB", storage)).toEqual([]);
+    expect(readSeenTerms("", "VOCAB", storage)).toEqual([]);
+
+    expect(
+      rememberSeenTerms("user-1", "VOCAB", ["give up", "actual"], storage),
+    ).toEqual(["give up", "actual"]);
+    expect(
+      rememberSeenTerms("user-1", "VOCAB", ["GIVE UP", "new term"], storage),
+    ).toEqual(["actual", "GIVE UP", "new term"]);
+    expect(readSeenTerms("user-1", "VOCAB", storage)).toEqual([
+      "actual",
+      "GIVE UP",
+      "new term",
+    ]);
+    expect(readSeenTerms("user-1", "IDIOM", storage)).toEqual([]);
+    expect(readSeenTerms("user-2", "VOCAB", storage)).toEqual([]);
+
+    const key = discoverySeenTermsStorageKey("user-1", "VOCAB");
+    expect(key).toContain("user-1");
+    expect(key).toContain("VOCAB");
+    expect(storage.getItem(key)).toBe(
+      JSON.stringify(["actual", "GIVE UP", "new term"]),
+    );
+
+    writeSeenTerms("user-1", "IDIOM", ["break the ice"], storage);
+    expect(readSeenTerms("user-1", "IDIOM", storage)).toEqual([
+      "break the ice",
+    ]);
+
+    clearSeenTerms("user-1", "VOCAB", storage);
+    expect(readSeenTerms("user-1", "VOCAB", storage)).toEqual([]);
+    expect(readSeenTerms("user-1", "IDIOM", storage)).toEqual([
+      "break the ice",
+    ]);
+  });
+
+  it("ignores malformed or unavailable storage", () => {
+    const storage = memoryStorage();
+    storage.setItem(discoverySeenTermsStorageKey("user-1", "VOCAB"), "{bad");
+    expect(readSeenTerms("user-1", "VOCAB", storage)).toEqual([]);
+    storage.setItem(
+      discoverySeenTermsStorageKey("user-1", "VOCAB"),
+      JSON.stringify(["ok", 42, null]),
+    );
+    expect(readSeenTerms("user-1", "VOCAB", storage)).toEqual(["ok"]);
+    expect(readSeenTerms("user-1", "VOCAB", null)).toEqual([]);
   });
 });
 

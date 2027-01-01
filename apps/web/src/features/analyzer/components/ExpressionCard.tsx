@@ -2,6 +2,7 @@ import type { AnalyzerExpression } from "@english-learning/shared";
 import { Check, Loader2, Save, Volume2 } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { HighlightedText } from "@/components/shared/HighlightedText";
 import { LinguisticTypeBadge } from "@/components/shared/LinguisticTypeBadge";
 import { MetadataList } from "@/components/shared/MetadataList";
 import { Button } from "@/components/ui/button";
@@ -53,7 +54,7 @@ export function ExpressionCard({
       : t("analyzer.save");
 
   return (
-    <article className="space-y-3 rounded-2xl border bg-card p-4">
+    <article className="space-y-4 rounded-2xl border bg-card p-5">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0 space-y-1">
           <div className="flex flex-wrap items-center gap-2">
@@ -62,12 +63,14 @@ export function ExpressionCard({
             </h3>
             <LinguisticTypeBadge type={expression.type} />
           </div>
-          <p className="text-base text-foreground">{expression.translation}</p>
+          <p className="text-base text-muted-foreground">
+            {expression.translation}
+          </p>
         </div>
         <Button
           type="button"
           variant={saved ? "secondary" : "default"}
-          className="h-10 shrink-0 px-3 text-sm"
+          className="h-10 shrink-0 gap-1.5 px-3.5 text-sm"
           disabled={saved || saveMutation.isPending}
           onClick={save}
         >
@@ -88,16 +91,26 @@ export function ExpressionCard({
         </p>
       )}
 
-      <div className="rounded-xl bg-muted/50 p-3">
+      <div className="border-l-2 border-primary/40 py-0.5 pl-3.5">
         <div className="flex items-start gap-2">
-          <p className="min-w-0 flex-1 text-base text-foreground">
-            {expression.context.sentence}
-          </p>
+          <div className="min-w-0 flex-1 space-y-1">
+            <p className="text-base leading-relaxed text-foreground">
+              <HighlightedText
+                text={expression.context.sentence}
+                target={expression.context.targetSurface}
+              />
+            </p>
+            {expression.context.translation && (
+              <p className="text-sm text-muted-foreground">
+                {expression.context.translation}
+              </p>
+            )}
+          </div>
           <Button
             type="button"
             variant="ghost"
             size="icon"
-            className="size-9 shrink-0 text-muted-foreground"
+            className="-mt-1 -mr-1 size-9 shrink-0 text-muted-foreground"
             aria-label={t("analyzer.listenContextAria", {
               term: expression.term,
             })}
@@ -107,18 +120,11 @@ export function ExpressionCard({
             <Volume2 className={cn("size-4", speaking && "animate-pulse")} />
           </Button>
         </div>
-        {expression.context.translation && (
-          <p className="mt-1 text-sm text-muted-foreground">
-            {expression.context.translation}
-          </p>
-        )}
       </div>
 
       {audioError && <p className="text-sm text-destructive">{audioError}</p>}
 
-      {Object.keys(expression.metadata).length > 0 && (
-        <MetadataList metadata={expression.metadata} />
-      )}
+      <MetadataList type={expression.type} metadata={expression.metadata} />
     </article>
   );
 }

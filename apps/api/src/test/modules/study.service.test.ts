@@ -501,6 +501,7 @@ describe("study exercise generation", () => {
       expect(request).toMatchObject({
         model: "custom-model",
         response_format: { type: "json_object" },
+        temperature: 0.2,
       });
       const system = request.messages[0]?.content as string;
       const user = request.messages[1]?.content as string;

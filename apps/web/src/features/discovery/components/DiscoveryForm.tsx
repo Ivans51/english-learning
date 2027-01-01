@@ -20,6 +20,7 @@ export function DiscoveryForm({
   onTopicChange,
   onGenerate,
   isGenerating,
+  onCancel,
 }: {
   type: LinguisticType;
   onTypeChange: (type: LinguisticType) => void;
@@ -27,6 +28,7 @@ export function DiscoveryForm({
   onTopicChange: (topic: string) => void;
   onGenerate: () => void;
   isGenerating: boolean;
+  onCancel?: () => void;
 }) {
   const { t } = useTranslation();
   const trimmedTopic = topic.trim();
@@ -34,7 +36,7 @@ export function DiscoveryForm({
 
   return (
     <form
-      className="space-y-4 rounded-2xl border bg-card p-4"
+      className="space-y-5 rounded-2xl border bg-card p-4 sm:p-5"
       onSubmit={(event) => {
         event.preventDefault();
         if (canGenerate) onGenerate();
@@ -43,7 +45,7 @@ export function DiscoveryForm({
       <div className="space-y-2">
         <label
           htmlFor="discovery-type"
-          className="text-base font-semibold text-foreground"
+          className="text-sm font-semibold text-foreground"
         >
           {t("discovery.form.typeLabel")}
         </label>
@@ -74,7 +76,7 @@ export function DiscoveryForm({
       <div className="space-y-2">
         <label
           htmlFor="discovery-topic"
-          className="text-base font-semibold text-foreground"
+          className="text-sm font-semibold text-foreground"
         >
           {t("discovery.form.topicLabel")}
         </label>
@@ -103,10 +105,10 @@ export function DiscoveryForm({
                   aria-pressed={selected}
                   onClick={() => onTopicChange(label)}
                   className={cn(
-                    "min-h-9 rounded-full border px-3 text-sm font-medium transition",
+                    "min-h-9 rounded-full px-3 text-sm font-medium transition",
                     selected
-                      ? "border-primary bg-primary text-primary-foreground"
-                      : "border-border bg-background text-muted-foreground hover:bg-muted hover:text-foreground",
+                      ? "bg-primary text-primary-foreground shadow-xs"
+                      : "bg-muted/60 text-muted-foreground hover:bg-muted hover:text-foreground",
                   )}
                 >
                   {label}
@@ -117,20 +119,33 @@ export function DiscoveryForm({
         </div>
       </div>
 
-      <Button
-        type="submit"
-        className="h-12 w-full rounded-xl px-5 text-base"
-        disabled={!canGenerate}
-      >
-        {isGenerating ? (
-          <Loader2 className="size-5 animate-spin" />
-        ) : (
-          <Sparkles className="size-5" />
+      <div className="flex items-center gap-2">
+        {onCancel && (
+          <Button
+            type="button"
+            variant="ghost"
+            className="h-12 px-4 text-base"
+            disabled={isGenerating}
+            onClick={onCancel}
+          >
+            {t("discovery.form.cancel")}
+          </Button>
         )}
-        {isGenerating
-          ? t("discovery.form.generating")
-          : t("discovery.form.generate")}
-      </Button>
+        <Button
+          type="submit"
+          className="h-12 flex-1 rounded-xl px-5 text-base"
+          disabled={!canGenerate}
+        >
+          {isGenerating ? (
+            <Loader2 className="size-5 animate-spin" />
+          ) : (
+            <Sparkles className="size-5" />
+          )}
+          {isGenerating
+            ? t("discovery.form.generating")
+            : t("discovery.form.generate")}
+        </Button>
+      </div>
     </form>
   );
 }

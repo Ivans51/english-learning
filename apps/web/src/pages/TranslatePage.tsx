@@ -65,6 +65,7 @@ export default function TranslatePage() {
   };
 
   const result = analyzeMutation.isPending ? null : analyzeMutation.data;
+  const isLongInput = text.length > 120;
   const error = analyzeMutation.error as ApiError | null;
   const needsProvider = noActiveProvider || error?.code === "NO_AI_PROVIDER";
   const isStandardAiError =
@@ -150,7 +151,7 @@ export default function TranslatePage() {
                   className={cn(
                     "flex-1 rounded-full px-2 py-2 text-sm font-medium whitespace-nowrap transition",
                     source === option
-                      ? "bg-primary text-primary-foreground"
+                      ? "bg-primary text-primary-foreground shadow-xs"
                       : "text-muted-foreground hover:bg-muted",
                   )}
                 >
@@ -179,7 +180,7 @@ export default function TranslatePage() {
                   className={cn(
                     "flex-1 rounded-full px-2 py-2 text-sm font-medium whitespace-nowrap transition",
                     target === option
-                      ? "bg-primary text-primary-foreground"
+                      ? "bg-primary text-primary-foreground shadow-xs"
                       : "text-muted-foreground hover:bg-muted",
                   )}
                 >
@@ -203,7 +204,14 @@ export default function TranslatePage() {
               }}
               placeholder={t("analyzer.inputPlaceholder")}
               aria-label={t("analyzer.inputAria")}
-              className="min-h-40 resize-none border-0 bg-transparent p-4 text-lg shadow-none focus-visible:ring-0 md:text-xl"
+              spellCheck={false}
+              lang={source === "auto" ? undefined : source}
+              className={cn(
+                "min-h-44 resize-none border-0 bg-transparent p-4 pr-12 leading-relaxed shadow-none focus-visible:ring-0",
+                isLongInput
+                  ? "text-base leading-relaxed"
+                  : "text-xl leading-relaxed md:text-2xl",
+              )}
               maxLength={5000}
             />
             {text && (
@@ -211,7 +219,7 @@ export default function TranslatePage() {
                 type="button"
                 variant="ghost"
                 size="icon"
-                className="absolute top-2 right-2 size-9 rounded-full"
+                className="absolute top-3 right-3 size-9 rounded-full text-muted-foreground hover:text-foreground"
                 aria-label={t("analyzer.clear")}
                 onClick={() => {
                   setText("");
@@ -222,7 +230,7 @@ export default function TranslatePage() {
                 <X className="size-5" />
               </Button>
             )}
-            <div className="flex items-center justify-between border-t px-4 py-3">
+            <div className="flex items-center justify-between border-t border-border/60 px-4 py-3">
               <span className="flex items-baseline gap-3 text-sm text-muted-foreground">
                 <span className="tabular-nums">{text.length} / 5000</span>
                 <span className="hidden md:inline">
