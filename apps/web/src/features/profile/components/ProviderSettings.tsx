@@ -3,7 +3,7 @@ import type {
   CreateAiProviderInput,
   UpdateAiProviderInput,
 } from "@english-learning/shared";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -39,10 +39,16 @@ export function ProviderSettings() {
   const [editing, setEditing] = useState<AiProvider | null>(null);
   // Bumped after a successful create to remount (and clear) the add form.
   const [formKey, setFormKey] = useState(0);
-  const [testingId, setTestingId] = useState<string | null>(null);
+  const [testingIds, setTestingIds] = useState<ReadonlySet<string>>(
+    () => new Set(),
+  );
   const [testFeedback, setTestFeedback] = useState<
     Record<string, TestFeedback>
   >({});
+  // Each provider's configuration revision invalidates tests started before an
+  // edit; run tokens keep pending state scoped to the latest test per provider.
+  const testRevisionsRef = useRef<Record<string, number>>({});
+  const testRunsRef = useRef<Record<string, number>>({});
 
   useEffect(() => {
     if (window.location.hash === "#providers") {
@@ -52,34 +58,61 @@ export function ProviderSettings() {
     }
   }, []);
 
-  const handleTest = (providerId: string) => {
-    setTestingId(providerId);
+  const clearTestFeedback = (providerId: string) => {
     setTestFeedback((current) => {
+      if (!(providerId in current)) return current;
       const next = { ...current };
       delete next[providerId];
       return next;
     });
-    testMutation.mutate(providerId, {
-      onSuccess: () => {
-        setTestFeedback((current) => ({
-          ...current,
-          [providerId]: {
-            kind: "success",
-            message: t("providers.testSuccess"),
-          },
-        }));
-      },
-      onError: (err) => {
-        setTestFeedback((current) => ({
-          ...current,
-          [providerId]: {
-            kind: "error",
-            message: `${t("providers.testError")} ${(err as Error).message}`,
-          },
-        }));
-      },
-      onSettled: () => setTestingId(null),
+  };
+
+  const clearTesting = (providerId: string) => {
+    setTestingIds((current) => {
+      if (!current.has(providerId)) return current;
+      const next = new Set(current);
+      next.delete(providerId);
+      return next;
     });
+  };
+
+  const invalidateProviderTest = (providerId: string) => {
+    testRevisionsRef.current[providerId] =
+      (testRevisionsRef.current[providerId] ?? 0) + 1;
+    clearTestFeedback(providerId);
+    clearTesting(providerId);
+  };
+
+  const handleTest = async (providerId: string) => {
+    const run = (testRunsRef.current[providerId] ?? 0) + 1;
+    testRunsRef.current[providerId] = run;
+    const revision = testRevisionsRef.current[providerId] ?? 0;
+    setTestingIds((current) => new Set(current).add(providerId));
+    clearTestFeedback(providerId);
+    try {
+      await testMutation.mutateAsync(providerId);
+      if ((testRevisionsRef.current[providerId] ?? 0) !== revision) return;
+      setTestFeedback((current) => ({
+        ...current,
+        [providerId]: {
+          kind: "success",
+          message: t("providers.testSuccess"),
+        },
+      }));
+    } catch (err) {
+      if ((testRevisionsRef.current[providerId] ?? 0) !== revision) return;
+      setTestFeedback((current) => ({
+        ...current,
+        [providerId]: {
+          kind: "error",
+          message: `${t("providers.testError")} ${(err as Error).message}`,
+        },
+      }));
+    } finally {
+      if (testRunsRef.current[providerId] === run) {
+        clearTesting(providerId);
+      }
+    }
   };
 
   return (
@@ -105,7 +138,7 @@ export function ProviderSettings() {
         <ul className="space-y-3">
           {providers.map((provider: AiProvider) => {
             const feedback = testFeedback[provider.id];
-            const isTesting = testingId === provider.id;
+            const isTesting = testingIds.has(provider.id);
             return (
               <li
                 key={provider.id}
@@ -160,7 +193,7 @@ export function ProviderSettings() {
                     variant="outline"
                     className="h-11 flex-1 text-base sm:flex-none"
                     disabled={isTesting}
-                    onClick={() => handleTest(provider.id)}
+                    onClick={() => void handleTest(provider.id)}
                   >
                     {isTesting
                       ? t("providers.testing")
@@ -206,6 +239,7 @@ export function ProviderSettings() {
               : null
           }
           onSubmit={(values) => {
+            const providerId = editing.id;
             const input: UpdateAiProviderInput = {
               name: values.name,
               baseUrl: values.baseUrl,
@@ -213,8 +247,13 @@ export function ProviderSettings() {
               ...(values.apiKey ? { apiKey: values.apiKey } : {}),
             };
             updateMutation.mutate(
-              { id: editing.id, input },
-              { onSuccess: () => setEditing(null) },
+              { id: providerId, input },
+              {
+                onSuccess: () => {
+                  invalidateProviderTest(providerId);
+                  setEditing(null);
+                },
+              },
             );
           }}
           onCancel={() => setEditing(null)}

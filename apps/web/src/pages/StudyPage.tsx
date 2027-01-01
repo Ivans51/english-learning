@@ -69,6 +69,7 @@ export default function StudyPage() {
 
   const requestRef = useRef(0);
   const submitLockRef = useRef(false);
+  const completedItemIdRef = useRef<string | null>(null);
   const currentItem =
     session && session.index < session.items.length
       ? session.items[session.index]
@@ -114,6 +115,7 @@ export default function StudyPage() {
   const currentItemId = currentItem?.id;
   useEffect(() => {
     if (!currentItemId) return;
+    if (completedItemIdRef.current === currentItemId) return;
     if (noActiveProvider) {
       setExerciseLoading(false);
       setExerciseError(null);
@@ -145,6 +147,7 @@ export default function StudyPage() {
   const resetExerciseUi = () => {
     requestRef.current += 1;
     submitLockRef.current = false;
+    completedItemIdRef.current = null;
     setExercise(null);
     setExerciseLoading(false);
     setExerciseError(null);
@@ -193,6 +196,7 @@ export default function StudyPage() {
         exerciseId: exercise.id,
         answer,
       });
+      completedItemIdRef.current = currentItem.id;
       setResult(response);
       setSession((current) =>
         current
@@ -219,6 +223,7 @@ export default function StudyPage() {
   const handleRestart = async () => {
     const refreshed = await refetch();
     if (!refreshed.data) return;
+    completedItemIdRef.current = null;
     if (refreshed.data.items.length === 0) {
       setSession(null);
       return;
@@ -318,7 +323,10 @@ export default function StudyPage() {
   const canSubmitChoice = !!selectedOptionId && !submitting && !result;
   const submitErrorKind = classifyStudyError(submitError);
   const exerciseErrorKind = classifyStudyError(exerciseError);
-  const needsProvider = noActiveProvider || exerciseErrorKind === "no_provider";
+  // Keep a completed item's feedback visible and countable once, even if the
+  // provider list changes before the user advances to the next item.
+  const needsProvider =
+    !result && (noActiveProvider || exerciseErrorKind === "no_provider");
 
   return (
     <div className="mx-auto w-full max-w-2xl space-y-5 py-2">

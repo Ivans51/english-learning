@@ -110,7 +110,7 @@
   },
   "aiProviderRequired": {
     "title": "Connect an AI provider",
-    "body": "Add and activate your own OpenAI-compatible provider in Profile to use Analyze, Discover, and Study. Your saved words and reviews still work without it.",
+    "body": "Add and activate your own OpenAI-compatible provider in Profile to use Analyze, Discover, and Study. Your saved words remain accessible without it, but Study reviews require an active provider.",
     "cta": "Set up AI provider"
   },
   "study": {

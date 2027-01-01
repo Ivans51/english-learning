@@ -1,6 +1,6 @@
 import type { AnalyzerRequest } from "@english-learning/shared";
 import { ArrowRightLeft, Languages, Loader2, X } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AiErrorNotice } from "@/components/shared/AiErrorNotice";
 import { ProviderRequiredState } from "@/components/shared/ProviderRequiredState";
@@ -67,6 +67,11 @@ export default function TranslatePage() {
   const result = analyzeMutation.isPending ? null : analyzeMutation.data;
   const isLongInput = text.length > 120;
   const error = analyzeMutation.error as ApiError | null;
+  useEffect(() => {
+    if (!noActiveProvider && error?.code === "NO_AI_PROVIDER") {
+      analyzeMutation.reset();
+    }
+  }, [analyzeMutation, error, noActiveProvider]);
   const needsProvider = noActiveProvider || error?.code === "NO_AI_PROVIDER";
   const isStandardAiError =
     !error?.code ||

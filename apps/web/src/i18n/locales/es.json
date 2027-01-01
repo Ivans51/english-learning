@@ -110,7 +110,7 @@
   },
   "aiProviderRequired": {
     "title": "Conecta un proveedor de IA",
-    "body": "Agrega y activa tu propio proveedor compatible con OpenAI en Perfil para usar Analizador, Descubrir y Estudiar. Tus palabras y repasos guardados siguen funcionando sin él.",
+    "body": "Agrega y activa tu propio proveedor compatible con OpenAI en Perfil para usar Analizador, Descubrir y Estudiar. Tus palabras guardadas siguen siendo accesibles sin él, pero los repasos de estudio requieren un proveedor activo.",
     "cta": "Configurar proveedor de IA"
   },
   "study": {

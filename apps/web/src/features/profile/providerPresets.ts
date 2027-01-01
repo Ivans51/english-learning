@@ -37,13 +37,13 @@ export const PROVIDER_PRESETS: ProviderPreset[] = [
   {
     id: "ollama",
     name: "Ollama",
-    baseUrl: "http://localhost:11434/v1",
+    baseUrl: "http://127.0.0.1:11434/v1",
     model: "llama3.2",
   },
   {
     id: "lmstudio",
     name: "LM Studio",
-    baseUrl: "http://localhost:1234/v1",
+    baseUrl: "http://127.0.0.1:1234/v1",
     model: "local-model",
   },
 ];

@@ -63,6 +63,12 @@ export default function DiscoverPage() {
     setSeenTerms(readSeenTerms(userId, type));
   }, [userId, type]);
 
+  useEffect(() => {
+    if (!noActiveProvider && error?.code === "NO_AI_PROVIDER") {
+      setError(null);
+    }
+  }, [error, noActiveProvider]);
+
   const summary = summarizeDiscovery(cards, statuses);
   const trimmedTopic = topic.trim();
   const regenerateRequest = lastRequest ?? { type, topic: trimmedTopic };
